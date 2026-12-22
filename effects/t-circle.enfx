@@ -1,0 +1,4 @@
+//@id t-circle
+//@name 동그랗게 열기 | Circle
+//@kind transition
+float4 effect(float2 uv) { float2 d = (uv - 0.5) * float2(aspect, 1); float R = length(float2(aspect, 1)) * 0.5, r = progress * (R + 0.03) - 0.015; return lerp(src2.Sample(smp, uv), src.Sample(smp, uv), smoothstep(r - 0.012, r + 0.012, length(d))); }

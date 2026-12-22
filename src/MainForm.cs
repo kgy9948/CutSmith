@@ -40,7 +40,7 @@ namespace EditNow
         {
             T.DpiScale = T.FormScale(this); var t = T.Cur; Text = "EditNow"; try { Icon = Icon.ExtractAssociatedIcon(Kit.ExePath); } catch { } var wa = Screen.FromPoint(Cursor.Position).WorkingArea; ClientSize = new Size(Math.Min(T.Dpi(1320), wa.Width - 40), Math.Min(T.Dpi(840), wa.Height - 40)); MinimumSize = new Size(Math.Min(T.Dpi(980), wa.Width - 40), Math.Min(T.Dpi(620), wa.Height - 40)); StartPosition = FormStartPosition.CenterScreen; KeyPreview = true; AllowDrop = true;
             if (!_bounds.IsEmpty) { StartPosition = FormStartPosition.Manual; Bounds = _bounds; } SuspendLayout(); E.OpenPlayer();
-            _pv = new Preview(E) { Import = ImportDlg, FilesDropped = f => Files(f, -1) }; _tl = new TimelineView(E) { Dock = DockStyle.Bottom, FilesDropped = Files, ClipMenu = ClipMenu }; _bar = new NowBar(E, () => SilenceDialog.Run(E, this)) { CenterX = () => _tl.CenterX, ZoomBy = f => _tl.Zoom(f), Fit = () => _tl.Fit() }; _ins = new Inspector(E) { Export = ExportDlg };
+            _pv = new Preview(E) { Import = ImportDlg, FilesDropped = f => Files(f, -1) }; _tl = new TimelineView(E) { Dock = DockStyle.Bottom, FilesDropped = Files, ClipMenu = ClipMenu, TrackMenu = TrackMenu }; _bar = new NowBar(E, () => SilenceDialog.Run(E, this)) { CenterX = () => _tl.CenterX, ZoomBy = f => _tl.Zoom(f), Fit = () => _tl.Fit() }; _ins = new Inspector(E) { Export = ExportDlg, PickZoom = a => _pv.PickZoom(a) };
             _list = new MediaList(E) { Import = ImportDlg, FilesDropped = f => Files(f, -2) }; _left = new Panel { Dock = DockStyle.Left, Width = T.Dpi(248), BackColor = t.Window }; BuildLeft();
             _note = new Label { AutoSize = true, BackColor = Kit.Mix(t.Surface, t.Text, .12), ForeColor = t.Text, Padding = new Padding(T.Dpi(12), T.Dpi(7), T.Dpi(12), T.Dpi(7)), Visible = false };
             var mid = new Panel { Dock = DockStyle.Fill, BackColor = t.Window }; mid.Controls.Add(_pv); mid.Controls.Add(_note); _note.BringToFront(); Controls.Add(mid); Controls.Add(_ins); Controls.Add(_left); Controls.Add(_bar); Controls.Add(_tl); LayoutTl();
@@ -50,18 +50,17 @@ namespace EditNow
         }
         void OnRebuild() { _rebuild = true; _bounds = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds; }
         partial void BuildLeft();
-        partial void BuildLeft() { var imp = new TButton("가져오기", BtnKind.Normal, "\uE8B5") { AutoWidth = false }; imp.Click += (s, e) => ImportDlg(); var head = new Panel { Dock = DockStyle.Top, Height = T.Dpi(48), BackColor = T.Cur.Window }; head.Controls.Add(imp); head.Resize += (s, e) => imp.SetBounds(T.Dpi(12), T.Dpi(8), head.Width - T.Dpi(24), T.Dpi(34)); _left.Controls.Add(_list); _left.Controls.Add(head); _list.BringToFront(); }
         void LayoutTl() { if (_tl == null) return; int h = E.Edition == Edition.Cuts ? T.Dpi(184) : Math.Max(T.Dpi(250), (int)(ClientSize.Height * .36)); if (_tl.Height != h) _tl.Height = h; }
         void PlaceTop() { if (_top == null) return; _top.Fit(TitleH); _top.Location = new Point(ClientSize.Width - T.Dpi(46) * 3 - _top.Width - T.Dpi(8), 0); _sw.Location = new Point((ClientSize.Width - _sw.Width) / 2, (TitleH - _sw.Height) / 2); }
         protected override void OnResize(EventArgs e) { base.OnResize(e); PlaceTop(); LayoutTl(); }
         protected override bool HandlesDpi => true;
         protected override void OnMonitorDpi(int dpi, bool atOpen) { float ms = dpi / (float)T.SystemDpi; if (Math.Abs(ms - T.MonScale) < .01f) return; T.MonScale = ms; Kit.RequestRebuild(); }
-        void OnEd() { string s = (E.FilePath != null ? Path.GetFileNameWithoutExtension(E.FilePath) : I18n.T("새 프로젝트")) + (E.Dirty ? " •" : ""); if (s != Subtitle) { Subtitle = s; Invalidate(new Rectangle(0, 0, ClientSize.Width, TitleH)); } _top?.Invalidate(); LayoutTl(); }
+        void OnEd() { string s = (E.FilePath != null ? Path.GetFileNameWithoutExtension(E.FilePath) : I18n.T("새 프로젝트")) + (E.Dirty ? " •" : ""); if (E.FilePath != null) Names.Keep("EditNow  ·  " + s); if (s != Subtitle) { Subtitle = s; Invalidate(new Rectangle(0, 0, ClientSize.Width, TitleH)); } _top?.Invalidate(); LayoutTl(); }
         void OnSel() { }
         void Note(string s) { if (InvokeRequired) { BeginInvoke(new Action(() => Note(s))); return; } _note.Text = s; _note.Visible = true; _note.Location = new Point((_note.Parent.Width - _note.Width) / 2, _note.Parent.Height - _note.Height - T.Dpi(14)); _noteAt = DateTime.UtcNow.AddSeconds(Math.Max(2, s.Length / 14.0)); }
         void Tick()
         {
-            E.Poll(); _tl.Tick(); if (_note.Visible && DateTime.UtcNow > _noteAt) _note.Visible = false; if (E.Playing || !ContainsFocus) { if (E.Playing) _idle = 0; } if (++_idle == 60 * 45 && E.Player != IntPtr.Zero && !E.Playing) En.en_trim(E.Player);   // 45초 쉬면 디코더와 텍스처를 놓아 준다
+            E.Poll(); Levels.Poll(E); _tl.Tick(); if (_note.Visible && DateTime.UtcNow > _noteAt) _note.Visible = false; if (E.Playing || !ContainsFocus) { if (E.Playing) _idle = 0; } if (++_idle == 60 * 45 && E.Player != IntPtr.Zero && !E.Playing) En.en_trim(E.Player);   // 45초 쉬면 디코더와 텍스처를 놓아 준다
             if (_idle % 60 == 0) AutoSave.Tick(E);
         }
         void OnUpd() { if (InvokeRequired) { try { BeginInvoke(new Action(OnUpd)); } catch { } return; } if (Updater.Pending != null) Note(I18n.F("새 버전 v{0} 를 받아 두었습니다. 창을 닫으면 설치됩니다.", Updater.Pending.VerText)); }
@@ -78,7 +77,7 @@ namespace EditNow
         public void OpenFile(string p) { if (!Leave()) return; try { E.Open(p); _tl.Fit(); int n = E.P.Media.Count(m => m.Missing); if (n > 0) Note(I18n.F("찾을 수 없는 파일이 {0}개 있습니다. 미디어 선반에서 다시 연결하세요.", n)); } catch (Exception ex) { Dialogs.Error(this, ex.Message, "열 수 없음"); } }
         void OpenMenu()
         {
-            var m = Menu_(); Add(m, "새 프로젝트", () => { if (Leave()) E.New(); }, "Ctrl+N"); Add(m, "프로젝트 열기…", OpenDlg, "Ctrl+O"); Add(m, "다른 이름으로 저장…", () => Save(true), "Ctrl+Shift+S"); var rs = Ed.Recents.Where(File.Exists).ToList(); if (rs.Count > 0) { m.Items.Add(new ToolStripSeparator()); foreach (var r in rs) { var it = new ToolStripMenuItem(Path.GetFileNameWithoutExtension(r).Replace("&", "&&")) { ToolTipText = r }; string p = r; it.Click += (s, e) => OpenFile(p); m.Items.Add(it); } } m.Show(_top, new Point(0, _top.Height));
+            var m = Menu_(); Add(m, "새 프로젝트", () => { if (Leave()) E.New(); }, "Ctrl+N"); Add(m, "프로젝트 열기…", OpenDlg, "Ctrl+O"); Add(m, "다른 이름으로 저장…", () => Save(true), "Ctrl+Shift+S"); var rs = Ed.Recents.Where(File.Exists).ToList(); if (rs.Count > 0) { m.Items.Add(new ToolStripSeparator()); foreach (var r in rs) { var it = new ToolStripMenuItem(Names.Keep(Path.GetFileNameWithoutExtension(r)).Replace("&", "&&")) { ToolTipText = r }; string p = r; it.Click += (s, e) => OpenFile(p); m.Items.Add(it); } } m.Show(_top, new Point(0, _top.Height));
         }
         void OpenDlg() { using (var d = new OpenFileDialog { Filter = I18n.T("EditNow 프로젝트") + "|*.enow", InitialDirectory = Kit.Get("proj.dir", "") }) if (d.ShowDialog(this) == DialogResult.OK) { Kit.Set("proj.dir", Path.GetDirectoryName(d.FileName)); OpenFile(d.FileName); } }
         bool Save(bool ask)
@@ -118,7 +117,7 @@ namespace EditNow
         protected override bool ProcessCmdKey(ref Message msg, Keys k)
         {
             bool typing = ActiveCtl(this) is TextBox; _idle = 0; if (typing && (k & (Keys.Control | Keys.Alt)) == 0 && k != Keys.F11) return base.ProcessCmdKey(ref msg, k); if (typing && (k == (Keys.Control | Keys.C) || k == (Keys.Control | Keys.V) || k == (Keys.Control | Keys.X) || k == (Keys.Control | Keys.A) || k == (Keys.Control | Keys.Z) || k == (Keys.Control | Keys.Y))) return base.ProcessCmdKey(ref msg, k);
-            foreach (var x in Keymap.All) if (x.K == k || x.K2 == k) { Run(x.Id); return true; } return base.ProcessCmdKey(ref msg, k);
+            foreach (var x in Keymap.All) if (x.Min <= E.Edition && (x.K == k || x.K2 == k)) { Run(x.Id); return true; } return base.ProcessCmdKey(ref msg, k);
         }
         static Control ActiveCtl(ContainerControl c) { Control a = c.ActiveControl; while (a is ContainerControl x && x.ActiveControl != null) a = x.ActiveControl; if (a is TInput i && i.Box.Focused) return i.Box; return a != null && !(a is TextBox) ? Find(a) ?? a : a; }
         static Control Find(Control c) { foreach (Control x in c.Controls) { if (x is TextBox && x.Focused) return x; var r = Find(x); if (r != null) return r; } return null; }
@@ -140,13 +139,14 @@ namespace EditNow
     public static class Keymap
     {
         public sealed class Item { public string Id, Name, Group; public Keys K, K2; public Edition Min; }
-        static Item I(string g, string id, string n, Keys k, Keys k2 = Keys.None) => new Item { Group = g, Id = id, Name = n, K = k, K2 = k2 };
+        static Item I(string g, string id, string n, Keys k, Keys k2 = Keys.None, Edition min = Edition.Cuts) => new Item { Group = g, Id = id, Name = n, K = k, K2 = k2, Min = min };
         const Keys C = Keys.Control, S = Keys.Shift, A = Keys.Alt;
         public static readonly List<Item> All = new List<Item>
         {
             I("보기", "play", "재생 · 멈춤", Keys.Space), I("보기", "back1", "한 프레임 뒤로", Keys.Left), I("보기", "fwd1", "한 프레임 앞으로", Keys.Right), I("보기", "back10", "1초 뒤로", S | Keys.Left), I("보기", "fwd10", "1초 앞으로", S | Keys.Right), I("보기", "prev", "이전 이음매", Keys.Up), I("보기", "next", "다음 이음매", Keys.Down), I("보기", "home", "맨 앞", Keys.Home), I("보기", "end", "맨 끝", Keys.End), I("보기", "rev", "거꾸로 재생 (다시 누르면 더 빠르게)", Keys.H), I("보기", "stop", "멈춤", Keys.K), I("보기", "ff", "재생 (다시 누르면 더 빠르게)", Keys.L), I("보기", "full", "전체 화면", Keys.F11),
             I("자르기", "split", "지금 선에서 나누기", Keys.S, C | Keys.B), I("자르기", "head", "지금 선 앞쪽 지우기", Keys.Q), I("자르기", "tail", "지금 선 뒤쪽 지우기", Keys.W), I("자르기", "del", "고른 클립 지우기", Keys.Delete, Keys.Back), I("자르기", "join", "이음매 합치기", Keys.J), I("자르기", "mvl", "앞으로 옮기기", A | Keys.Left), I("자르기", "mvr", "뒤로 옮기기", A | Keys.Right), I("자르기", "mark", "표시 넣기 · 빼기", Keys.M),
             I("편집", "undo", "되돌리기", C | Keys.Z), I("편집", "redo", "다시 하기", C | Keys.Y, C | S | Keys.Z), I("편집", "copy", "복사", C | Keys.C), I("편집", "cut", "잘라내기", C | Keys.X), I("편집", "paste", "지금 선에 붙여넣기", C | Keys.V), I("편집", "dup", "복제", C | Keys.D), I("편집", "all", "모두 고르기", C | Keys.A),
+            I("Edits", "title", "지금 선에 자막 넣기", Keys.T, Keys.None, Edition.Edits), I("Edits", "trans", "가까운 이음매에 겹쳐 바꾸기", Keys.D, Keys.None, Edition.Edits), I("Edits", "splitall", "모든 트랙 나누기", S | Keys.S, Keys.None, Edition.Edits), I("Edits", "tab1", "미디어 보기", C | Keys.D1, Keys.None, Edition.Edits), I("Edits", "tab2", "자막 보기", C | Keys.D2, Keys.None, Edition.Edits), I("Edits", "tab3", "믹서 보기", C | Keys.D3, Keys.None, Edition.Edits),
             I("파일", "new", "새 프로젝트", C | Keys.N), I("파일", "open", "프로젝트 열기", C | Keys.O), I("파일", "save", "프로젝트 저장", C | Keys.S), I("파일", "saveas", "다른 이름으로 저장", C | S | Keys.S), I("파일", "import", "파일 가져오기", C | Keys.I), I("파일", "export", "내보내기", C | Keys.E), I("파일", "shot", "지금 화면을 사진으로 저장", C | S | Keys.E),
             I("화면", "zin", "크게 보기", Keys.Oemplus, Keys.Add), I("화면", "zout", "작게 보기", Keys.OemMinus, Keys.Subtract), I("화면", "fit", "전체 보기", S | Keys.Z), I("화면", "set", "설정", C | Keys.Oemcomma),
         };

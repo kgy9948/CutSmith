@@ -32,7 +32,7 @@ namespace EditNow
         {
             var one = E.One; if (one != null)
             {
-                long id = one.Id; Clip C() => E.P.Find(id, out _); var c = new TCard(I18n.T("고른 클립")); Val(c, null, () => C()?.Name ?? "").Font = T.Cur.Bold; Val(c, "길이", () => C() is Clip x ? E.P.Tc(x.Dur) : ""); if (one.Timed) Val(c, "원본", () => C() is Clip x ? E.P.Tc(x.In) + " → " + E.P.Tc(x.In + x.SrcLen) : ""); var bs = new FlowLayoutPanel { AutoSize = true, BackColor = Color.Transparent, WrapContents = true, MaximumSize = new Size(Width - T.Dpi(56), 0), Margin = new Padding(0, T.Dpi(4), 0, 0) };
+                long id = one.Id; Clip C() => E.P.Find(id, out _); var c = new TCard(I18n.T("고른 클립")); Val(c, null, () => Names.Keep(C()?.Name ?? "")).Font = T.Cur.Bold; Val(c, "길이", () => C() is Clip x ? E.P.Tc(x.Dur) : ""); if (one.Timed) Val(c, "원본", () => C() is Clip x ? E.P.Tc(x.In) + " → " + E.P.Tc(x.In + x.SrcLen) : ""); var bs = new FlowLayoutPanel { AutoSize = true, BackColor = Color.Transparent, WrapContents = true, MaximumSize = new Size(Width - T.Dpi(56), 0), Margin = new Padding(0, T.Dpi(4), 0, 0) };
                 void B(string s, Action a) { var b = new TButton(s) { Margin = new Padding(0, 0, T.Dpi(5), T.Dpi(5)) }; b.Click += (x, y) => { a(); FindForm()?.ActiveControl?.Focus(); }; bs.Controls.Add(b); } if (E.P.Main.Clips.Contains(one)) { B("← 앞으로", () => E.MoveBy(-1)); B("뒤로 →", () => E.MoveBy(1)); } B("복제", E.Duplicate); KitForm.Full(c, bs); f.Controls.Add(c);
                 if (E.Edition == Edition.Cuts && one.Type == "video")
                 {
@@ -55,7 +55,7 @@ namespace EditNow
         {
             if (c == null) return; var ks = Cache.Keyframes(E.P.MediaOf(c)); if (ks == null) return; long to = next ? ks.Where(k => k > c.In + En.TPS / 1000).DefaultIfEmpty(-1).Min() : ks.Where(k => k < c.In - En.TPS / 1000).DefaultIfEmpty(-1).Max(); if (to < 0 || to >= c.In + c.SrcLen - E.P.Frame) { E.Say(I18n.T("그쪽에는 키프레임이 없습니다.")); return; } long d = to - c.In; E.Do("키프레임에 맞추기", () => { E.TrimRaw(c, true, d); }); E.Seek(c.Start);
         }
-        partial void FillClip(FlowLayoutPanel f, Clip c); string ExtraKey(Clip c) => "";
+        partial void FillClip(FlowLayoutPanel f, Clip c);
     }
     public sealed partial class Ed { public void SetRate(int fn, int fd) { P.Fn = fn; P.Fd = fd; P.Auto = false; foreach (var t in P.Tracks) foreach (var c in t.Clips) { long e = P.Snap(c.End), s = P.Snap(c.Start); c.Start = s; c.Dur = Math.Max(P.Frame, e - s); } Pack(); foreach (var t in Others) Untangle(t); } }
 

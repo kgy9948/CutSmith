@@ -27,7 +27,7 @@ namespace EditNow
         static T Find<T>(Control c) where T : Control { foreach (Control x in c.Controls) { if (x is T t) return t; var r = Find<T>(x); if (r != null) return r; } return null; }
         public static int Run(string[] a)
         {
-            DevShot.On = true; Log.Path = a[1]; File.WriteAllText(a[1], ""); Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false); I18n.Init("ko"); Kit.Set("theme", "dark"); Kit.ApplyTheme(); Prefs.FixedNow = !a.Contains("--classic"); Prefs.Volume = 0; En.Init(); var files = a.Skip(2).Where(x => !x.StartsWith("--")).Select(Path.GetFullPath).ToArray();
+            DevShot.On = true; Log.Path = a[1]; File.WriteAllText(a[1], ""); Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false); I18n.Init("ko"); Kit.Set("theme", "dark"); Kit.ApplyTheme(); Prefs.FixedNow = !a.Contains("--classic"); Prefs.Volume = 0; Prefs.Edition = Edition.Cuts; En.Init(); var files = a.Skip(2).Where(x => !x.StartsWith("--")).Select(Path.GetFullPath).ToArray();
             F = new MainForm { StartPosition = FormStartPosition.Manual, Location = new Point(60, 40) }; F.Show(); Shot.Pump(500);
             try { if (a.Contains("--mem")) Mem(files); else { Cuts(files); Later(files); } } catch (Exception ex) { Ok(false, "예외 " + ex); }
             Shot.Take(F, a[1] + ".png"); Log.AppendLine("실패 " + _bad + "개"); Environment.Exit(_bad == 0 ? 0 : 1); return 0;

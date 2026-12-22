@@ -4,5 +4,6 @@ undo
 expect 1@0+90 1@270+270 1@540+60
 export G:/as/github/EditNow/tests/out/r_smart.mkv smart
 export G:/as/github/EditNow/tests/out/r_key.mp4 key
-quiet -30 0.5 0.1
-expect 1@0+6 1@27+3
+sel
+quiet -20 0.5 0.1
+quiet -38 0.5 0.1

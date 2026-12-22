@@ -113,7 +113,7 @@ namespace EditNow
     public static class EditionInfo
     {
         /// <summary>지금 버전에 들어 있는 가장 높은 판</summary>
-        public const Edition Max = Edition.Cuts;
+        public const Edition Max = Edition.Edits;
         public static readonly string[] Names = { "Cuts", "Edits", "Acts" };
         public static readonly string[] Desc = { "자르고 잇기", "트랙 · 자막 · 소리", "효과 · 합성 · 소리 효과" };
     }

@@ -46,7 +46,8 @@ namespace EditNow
         {
             if (_hold || !Prefs.FixedNow) { if (_auto != 0) AutoScroll(); return; } if (_view == E.Now) return; double d = (E.Now - _view) * K; if (E.Playing || _drag == Hit.Empty || _drag == Hit.Ruler || _drag == Hit.Map || Math.Abs(d) < 1.2 || Math.Abs(d) > Width * 3) _view = E.Now; else _view += (long)((E.Now - _view) * .34); Invalidate();
         }
-        int _auto; void AutoScroll() { _view += (long)(_auto / K); if (!Prefs.FixedNow) Bound(); else _view = Math.Max(0, Math.Min(E.P.Dur, _view)); OnMouseMove(new MouseEventArgs(MouseButtons.Left, 0, PointToClient(Cursor.Position).X, PointToClient(Cursor.Position).Y, 0)); Invalidate(); }
+        int _auto; void AutoScroll() { _view += (long)(_auto / K); if (!Prefs.FixedNow) Bound(); else _view = Math.Max(0, Math.Min(E.P.Dur, _view)); OnMouseMove(new MouseEventArgs(MouseButtons.Left, 0, _mp.X, _mp.Y, 0)); Invalidate(); }
+        Point _mp;
 
         static int RowH(Track t, bool cuts) => cuts ? T.Dpi(104) : t.Role == "sub" ? T.Dpi(28) : t.Video ? T.Dpi(50) : T.Dpi(42);
         void Rows()
@@ -67,7 +68,7 @@ namespace EditNow
         protected override void OnMouseDown(MouseEventArgs e)
         {
             Focus(); Rows(); var h = HitTest(e.Location, out var c, out var row); _d0 = e.Location; _sx = e.X; _moved = false; _dClip = c; _drop = -1;
-            if (e.Button == MouseButtons.Right) { if (c != null) { if (!E.Sel.Contains(c.Id)) E.Select(c.Id); ClipMenu?.Invoke(c)?.Show(this, e.Location); } return; }
+            if (e.Button == MouseButtons.Right) { if (h == Hit.TrackHead) { if (row != null) TrackMenu?.Invoke(row.T)?.Show(this, e.Location); return; } if (c != null) { if (!E.Sel.Contains(c.Id)) E.Select(c.Id); ClipMenu?.Invoke(c)?.Show(this, e.Location); } return; }
             if (e.Button == MouseButtons.Middle) { _drag = Hit.Empty; _t0 = Prefs.FixedNow ? E.Now : _view; return; } if (e.Button != MouseButtons.Left) return;
             _drag = h; _multi = (ModifierKeys & (Keys.Control | Keys.Shift)) != 0; Capture = true;
             switch (h)
@@ -88,7 +89,7 @@ namespace EditNow
             {
                 Rows(); var h = HitTest(e.Location, out var c, out var hr); if (h != _hot || c != _hotClip) { _hot = h; _hotClip = c; Cursor = h == Hit.Head || h == Hit.Tail ? Cursors.VSplit : h == Hit.Blade || h == Hit.Map || h == Hit.TrackHead ? Cursors.Hand : h == Hit.Ruler ? (Prefs.FixedNow ? Cursors.SizeWE : Cursors.Hand) : Cursors.Default; Invalidate(); } base.OnMouseMove(e); return;
             }
-            if (!_moved && Math.Abs(e.X - _d0.X) + Math.Abs(e.Y - _d0.Y) < T.Dpi(4)) return; _moved = true; long dt = (long)((e.X - _d0.X) / K);
+            _mp = e.Location; if (!_moved && Math.Abs(e.X - _d0.X) + Math.Abs(e.Y - _d0.Y) < T.Dpi(4)) return; _moved = true; long dt = (long)((e.X - _d0.X) / K);
             switch (_drag)
             {
                 case Hit.Map: MapTo(e.X); break;
@@ -146,12 +147,14 @@ namespace EditNow
         }
         // ── 끌어다 놓기 ──
         protected override void OnDragEnter(DragEventArgs e) { e.Effect = e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetDataPresent("EditNow.Media") ? DragDropEffects.Copy : DragDropEffects.None; base.OnDragEnter(e); }
-        protected override void OnDragOver(DragEventArgs e) { var p = PointToClient(new Point(e.X, e.Y)); Rows(); long t = At(p.X); var m = E.P.Main.Clips; int i = 0; while (i < m.Count && t > m[i].Start + m[i].Dur / 2) i++; _drop = i; _dropT = i < m.Count ? m[i].Start : E.P.Main.End; e.Effect = DragDropEffects.Copy; Invalidate(); base.OnDragOver(e); }
-        protected override void OnDragLeave(EventArgs e) { _drop = -1; Invalidate(); base.OnDragLeave(e); }
+        List<Media> DragMs(DragEventArgs e) => e.Data.GetData("EditNow.Media") is int[] ids ? ids.Select(i => E.P.Media.FirstOrDefault(m => m.Id == i)).Where(m => m != null).ToList() : e.Data.GetData(DataFormats.FileDrop) is string[] fs ? fs.Select(f => new Media { Path = f, Video = !AudExt.Contains(System.IO.Path.GetExtension(f).ToLowerInvariant()) }).ToList() : new List<Media>();
+        static readonly HashSet<string> AudExt = new HashSet<string>(".mp3 .m4a .aac .wav .flac .ogg .opus .wma .aiff .aif .ac3 .mka".Split(' ')); bool _free;
+        protected override void OnDragOver(DragEventArgs e) { var p = PointToClient(new Point(e.X, e.Y)); Rows(); if (_free = FreeDrop(p, DragMs(e))) { _drop = -1; e.Effect = DragDropEffects.Copy; Invalidate(); return; } long t = At(p.X); var m = E.P.Main.Clips; int i = 0; while (i < m.Count && t > m[i].Start + m[i].Dur / 2) i++; _drop = i; _dropT = i < m.Count ? m[i].Start : E.P.Main.End; e.Effect = DragDropEffects.Copy; Invalidate(); base.OnDragOver(e); }
+        protected override void OnDragLeave(EventArgs e) { _drop = -1; _free = false; _dropTrack = null; Invalidate(); base.OnDragLeave(e); }
         public Action<string[], int> FilesDropped;
         protected override void OnDragDrop(DragEventArgs e)
         {
-            int at = _drop; _drop = -1; Invalidate(); if (e.Data.GetData("EditNow.Media") is int[] ids) { var ms = ids.Select(i => E.P.Media.FirstOrDefault(m => m.Id == i)).Where(m => m != null).ToList(); if (ms.Count > 0) E.Do("넣기", () => E.PutMedia(ms, at)); } else if (e.Data.GetData(DataFormats.FileDrop) is string[] fs) FilesDropped?.Invoke(fs, at); base.OnDragDrop(e);
+            int at = _drop; _drop = -1; Invalidate(); if (_free) { _free = false; long t0 = _dropT; var tk = _dropTrack; _dropTrack = null; var l = e.Data.GetData("EditNow.Media") is int[] ? DragMs(e) : null; if (l == null && e.Data.GetData(DataFormats.FileDrop) is string[] fq) { if (fq.Any(f => !Ed.CanOpen(f))) { FilesDropped?.Invoke(fq, -2); return; } var had = new HashSet<int>(E.P.Media.Select(m => m.Id)); FilesDropped?.Invoke(fq, -2); l = fq.Select(f => E.P.Media.FirstOrDefault(m => m.Path.Equals(f, StringComparison.OrdinalIgnoreCase))).Where(m => m != null).ToList(); } if (l != null && l.Count > 0) E.PutAt(l, t0, tk); return; } if (e.Data.GetData("EditNow.Media") is int[] ids) { var ms = ids.Select(i => E.P.Media.FirstOrDefault(m => m.Id == i)).Where(m => m != null).ToList(); if (ms.Count > 0) E.Do("넣기", () => E.PutMedia(ms, at)); } else if (e.Data.GetData(DataFormats.FileDrop) is string[] fs) FilesDropped?.Invoke(fs, at); base.OnDragDrop(e);
         }
 
         // ── 그리기 ──
@@ -162,8 +165,9 @@ namespace EditNow
             g.SetClip(new Rectangle(HeadW, 0, Width - HeadW, Height - MapH)); PaintRuler(g);
             if (E.P.Dur == 0) { TextRenderer.DrawText(g, I18n.T("영상 파일을 여기로 끌어다 놓으세요"), t.CardTitle, film, t.SubText, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter); }
             else { g.SetClip(film); long a = At(HeadW), b = At(Width) + 1; foreach (var r in _rows) { if (r.Y > Height - MapH || r.Y + r.H < RulerH) continue; if (r.T != E.P.Main || E.Edition != Edition.Cuts) using (var br = new SolidBrush(Kit.Mix(t.Window, t.Text, t.Dark ? .05 : .035))) g.FillRectangle(br, HeadW, r.Y, Width - HeadW, r.H); foreach (var c in r.T.Over(a, b)) PaintClip(g, r, c); } }
+            if (_free) { var r = _dropTrack != null ? _rows.FirstOrDefault(q => q.T == _dropTrack) : null; using (var br = new SolidBrush(Color.FromArgb(110, t.Accent))) g.FillRectangle(br, X(_dropT), r?.Y ?? Math.Max(RulerH, Math.Min(Height - MapH - T.Dpi(40), PointToClient(Cursor.Position).Y - T.Dpi(20))), T.Dpi(120), r?.H ?? T.Dpi(40)); }
             if (_drop >= 0) { int x = X(_dropT); var r = _rows.First(q => q.T == E.P.Main); using (var br = new SolidBrush(t.Accent)) { g.FillRectangle(br, x - T.Dpi(2), r.Y - T.Dpi(6), T.Dpi(4), r.H + T.Dpi(12)); g.FillEllipse(br, x - T.Dpi(6), r.Y - T.Dpi(12), T.Dpi(12), T.Dpi(12)); } }
-            else if ((_dropTrack != null || _dropNew) && _dClip != null) { var r = _dropTrack != null ? _rows.First(q => q.T == _dropTrack) : null; int w = (int)(_dClip.Dur * K), h = r?.H ?? T.Dpi(40), y = r?.Y ?? Math.Max(RulerH, Math.Min(Height - MapH - h, PointToClient(Cursor.Position).Y - h / 2)); using (var br = new SolidBrush(Color.FromArgb(90, t.Accent))) g.FillRectangle(br, X(_dropT), y, w, h); using (var p = new Pen(t.Accent, 2) { DashStyle = _dropNew ? DashStyle.Dash : DashStyle.Solid }) g.DrawRectangle(p, X(_dropT), y, w, h); }
+            else if ((_dropTrack != null || _dropNew) && _dClip != null) { var r = _dropTrack != null ? _rows.First(q => q.T == _dropTrack) : null; int w = (int)(_dClip.Dur * K), h = r?.H ?? T.Dpi(40), y = r?.Y ?? Math.Max(RulerH, Math.Min(Height - MapH - h, _mp.Y - h / 2)); using (var br = new SolidBrush(Color.FromArgb(90, t.Accent))) g.FillRectangle(br, X(_dropT), y, w, h); using (var p = new Pen(t.Accent, 2) { DashStyle = _dropNew ? DashStyle.Dash : DashStyle.Solid }) g.DrawRectangle(p, X(_dropT), y, w, h); }
             g.SetClip(new Rectangle(HeadW, 0, Width - HeadW, E.P.Dur == 0 ? RulerH + T.Dpi(8) : Height - MapH)); PaintNow(g, now); g.ResetClip(); if (HeadW > 0) PaintHeads(g); PaintMap(g); base.OnPaint(e);
         }
         void PaintRuler(Graphics g)

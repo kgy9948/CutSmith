@@ -1,0 +1,41 @@
+// 효과 · 전환 목록: effects\*.enfx 의 머리글을 읽는다 (사용자가 넣은 것은 설정 폴더의 effects\)
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using NowKit;
+
+namespace EditNow
+{
+    public sealed class FxPar { public string Id, Ko, En; public double Min, Max, Def; public bool Color; public string Name => I18n.En ? En : Ko; }
+    public sealed class FxDef
+    {
+        public string Id, Ko, En, Kind = "video", GroupKo = "", GroupEn = "", File; public bool User; public List<FxPar> Pars = new List<FxPar>(); public string Name => I18n.En ? En : Ko; public string Group => I18n.En ? GroupEn : GroupKo;
+        static string[] Two(string s) { var p = s.Split('|'); return new[] { p[0].Trim(), (p.Length > 1 ? p[1] : p[0]).Trim() }; }
+        static double D(string s) => double.Parse(s, CultureInfo.InvariantCulture);
+        public static FxDef Read(string path)
+        {
+            var d = new FxDef { Id = Path.GetFileNameWithoutExtension(path), File = path }; d.Ko = d.En = d.Id;
+            foreach (var l0 in System.IO.File.ReadLines(path)) { string l = l0.TrimStart('\uFEFF'); if (!l.StartsWith("//@")) { if (l.Trim() != "" && !l.StartsWith("//")) break; continue; } int i = l.IndexOf(' '); if (i < 0) continue; string k = l.Substring(3, i - 3), v = l.Substring(i + 1).Trim(); try { switch (k) { case "name": var n = Two(v); d.Ko = n[0]; d.En = n[1]; break; case "kind": d.Kind = v; break; case "group": var g = Two(v); d.GroupKo = g[0]; d.GroupEn = g[1]; break; case "param": { var w = v.Split(new[] { ' ' }, 5, StringSplitOptions.RemoveEmptyEntries); var q = Two(w.Length > 4 ? w[4] : w[0]); d.Pars.Add(new FxPar { Id = w[0], Min = D(w[1]), Max = D(w[2]), Def = D(w[3]), Ko = q[0], En = q[1] }); break; } case "color": { var w = v.Split(new[] { ' ' }, 3, StringSplitOptions.RemoveEmptyEntries); var q = Two(w.Length > 2 ? w[2] : w[0]); d.Pars.Add(new FxPar { Id = w[0], Color = true, Def = Convert.ToInt32(w[1].TrimStart('#'), 16), Ko = q[0], En = q[1] }); break; } } } catch (Exception e) { Kit.Log("효과 머리글 " + path + ": " + e.Message); } }
+            return d;
+        }
+    }
+    /// <summary>사용자가 지은 이름(파일 · 프로젝트)은 영어 화면에서도 번역하지 않는다. 공용 번역기가 낱말을 바꿔 버리지 않게 '그대로' 로 등록해 둔다</summary>
+    static class Names
+    {
+        static readonly System.Collections.Generic.Dictionary<string, string> _ex = typeof(I18n).GetField("Exact", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)?.GetValue(null) as System.Collections.Generic.Dictionary<string, string>; static readonly object _lk = typeof(I18n).GetField("Lock", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)?.GetValue(null) ?? new object();
+        public static string Keep(string s) { if (I18n.En && _ex != null && !string.IsNullOrEmpty(s)) lock (_lk) if (!_ex.ContainsKey(s)) _ex[s] = s; return s; }
+    }
+    public static class FxCat
+    {
+        static List<FxDef> _all; public static string Builtin => Path.Combine(Kit.ExeDir, "effects"); public static string UserDir => Path.Combine(Kit.DataDir, "effects");
+        public static List<FxDef> All { get { if (_all == null) Reload(); return _all; } }
+        public static void Reload() { var l = new List<FxDef>(); foreach (var d in new[] { Builtin, UserDir }) if (Directory.Exists(d)) foreach (var f in Directory.GetFiles(d, "*.enfx").OrderBy(x => x)) try { var x = FxDef.Read(f); x.User = d == UserDir; if (l.All(y => y.Id != x.Id)) l.Add(x); } catch (Exception e) { Kit.Log("효과 " + f + ": " + e.Message); } _all = l; }
+        public static FxDef Get(string id) => All.FirstOrDefault(x => x.Id == id);
+        static readonly string[] Ord = { "t-dissolve", "t-black", "t-white", "t-wipe", "t-push", "t-slide", "t-zoom", "t-blur", "t-circle" };
+        public static List<FxDef> Transitions => All.Where(x => x.Kind == "transition").OrderBy(x => { int i = Array.IndexOf(Ord, x.Id); return i < 0 ? 99 : i; }).ToList();
+        /// <summary>효과 하나를 기본값으로</summary>
+        public static FxI Make(string id) { var f = new FxI { Id = id }; var d = Get(id); if (d != null) foreach (var p in d.Pars) if (p.Color) { int c = (int)p.Def; f.Par[p.Id + ".r"] = new P((c >> 16 & 255) / 255.0); f.Par[p.Id + ".g"] = new P((c >> 8 & 255) / 255.0); f.Par[p.Id + ".b"] = new P((c & 255) / 255.0); } else f.Par[p.Id] = new P(p.Def); return f; }
+    }
+}

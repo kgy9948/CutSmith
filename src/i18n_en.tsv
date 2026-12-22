@@ -301,3 +301,114 @@ PC 가 느리면 4K 영상을 작은 사본(프록시)으로 편집하고, 내�
 영상 파일을 여기로 끌어다 놓으세요	Drop video files here
 본편으로	To main track
 옮기기	Move
+초	 s
+전환	Transition
+앞 클립과의 이음매	At the cut from the previous clip
+나타날 때	When it appears
+없음	None
+전환 길이	Transition length
+사라질 때	When it disappears
+끝 전환	End transition
+위치 · 크기	Position and size
+가로 위치	Horizontal
+세로 위치	Vertical
+회전	Rotation
+불투명도	Opacity
+밝아지며 시작	Fade in
+어두워지며 끝	Fade out
+화면 맞춤	Fit
+화면에 맞추기	Fit inside
+화면 가득 채우기	Fill the frame
+늘여서 채우기	Stretch
+원본 크기	Original size
+좌우 뒤집기	Flip horizontally
+상하 뒤집기	Flip vertically
+가장자리 잘라 내기	Crop
+왼쪽	Left
+위	Top
+오른쪽	Right
+아래	Bottom
+색	Colour
+색 되돌리기	Reset colour
+속도	Speed
+빠르기	Rate
+거꾸로 재생	Play in reverse
+목소리 높이 그대로	Keep pitch
+음량	Volume
+좌우	Pan
+가운데	Centre
+점점 크게	Fade in
+점점 작게	Fade out
+소리 끄기	Mute
+소리 줄기	Audio stream
+소리 줄기 {0}	Audio stream {0}
+소리 떼어 내기	Detach audio
+자막	Captions
+자막 고치기	Edit caption
+글꼴	Font
+글자 크기	Text size
+굵게	Bold
+글자색	Text colour
+외곽선	Outline
+외곽선 굵기	Outline width
+그림자	Shadow
+배경 상자	Background box
+줄 간격	Line spacing
+정렬	Alignment
+자막 위치	Caption position
+모든 자막에 적용	Apply to all captions
+모양과 위치를 모든 자막에 적용했습니다.	Style and position applied to all captions.
+지금 선에 자막 넣기	Add caption at the Now line
+가까운 이음매에 겹쳐 바꾸기	Cross dissolve at the nearest cut
+모든 트랙 나누기	Split all tracks
+미디어 보기	Show media
+자막 보기	Show captions
+믹서 보기	Show mixer
+무엇을 하려고 하나요?	What would you like to do?
+창 위쪽에서 언제든 바꿀 수 있습니다. 프로젝트는 그대로 이어집니다	Switch any time at the top of the window. Your project carries over
+T 를 누르면 지금 선에 자막이 들어갑니다.\nSRT · ASS 파일은 창에 끌어다 놓으세요.	Press T to add a caption at the Now line.\nDrop SRT or ASS files on the window.
+소리 넘침 막기	Limiter
+트랙 소리	Track audio
+이 트랙만 듣기	Solo track
+전체	Master
+자막 넣기	Add caption
+미디어	Media
+믹서	Mixer
+자막 파일 불러오기…	Import caption file…
+SRT 로 저장…	Save as SRT…
+ASS 로 저장 (모양 포함)…	Save as ASS (with styles)…
+자막 {0}개를 불러왔습니다.	Imported {0} caption(s).
+자막은 Edits 판부터 쓸 수 있습니다. 창 위쪽에서 판을 바꾼 뒤 다시 놓아 주세요.	Captions need the Edits edition or higher. Switch at the top of the window, then drop the file again.
+여기에 겹쳐 바꾸기 넣기	Add cross dissolve here
+전환 빼기	Remove transition
+위에 겹치는 트랙으로 올리기	Lift to an overlay track
+본편으로 내리기	Drop to the main track
+트랙 이름 바꾸기…	Rename track…
+트랙 이름	Track name
+위로	Move up
+아래로	Move down
+트랙의 클립 모두 고르기	Select all clips on track
+트랙 지우기	Delete track
+겹쳐 바꾸기를 넣었습니다.	Cross dissolve added.
+자막을 찾을 수 없습니다.	No captions were found.
+자막 불러오기	Import captions
+자막을 입력하세요	Type your caption
+전환 넣기	Add transition
+본편	Main
+겹침	Overlay
+트랙 보이기	Track visibility
+트랙 잠그기	Track lock
+트랙 순서	Track order
+확대할 곳을 네모로 그리세요 (Esc 취소)	Draw a box around what to zoom into (Esc to cancel)
+부드럽게 확대	Smooth zoom
+움직임 지우기	Clear motion
+움직임 점	Motion point
+부드러운 확대 · 이동	Smooth zoom and pan
+지금 선을 이 클립 위에 놓아 주세요.	Put the Now line over this clip first.
+확대할 곳 그리기	Draw zoom area
+지금 선부터 그 자리로 부드럽게 확대합니다.	Zooms smoothly into that area from the Now line.
+원래 크기로 돌아오기	Back to full size
+움직이는 시간	Move duration
+천천히 다가가기 (클립 내내)	Slow push-in (whole clip)
+◇ 는 지금 선에 움직임 점을 넣습니다. 점이 있으면 크기 · 위치를 바꿀 때마다 그 자리에 점이 생기고 사이는 부드럽게 이어집니다.	◇ adds a motion point at the Now line. Once there is one, changing size or position adds points as you go, with smooth movement in between.
+움직임 점 {0}개	{0} motion point(s)

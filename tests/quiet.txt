@@ -1,0 +1,8 @@
+edition Cuts
+add G:/as/github/EditNow/tests/media/a_h264.mp4
+now 3
+tail
+quiet -38 0.5 0.1
+expect 1@0+90
+quiet -20 0.5 0.1
+expect 1@0+4 1@27+7 1@57+7

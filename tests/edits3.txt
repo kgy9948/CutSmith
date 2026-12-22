@@ -1,0 +1,16 @@
+edition Edits
+add G:/as/github/EditNow/tests/media/a_h264.mp4
+now 6
+tail
+zoom 0 1 1 0.5 0.5 0.5
+zoomout 0 4 1
+needs Edits
+export G:/as/github/EditNow/tests/out/e_zoom.mp4 encode
+now 3
+split
+export G:/as/github/EditNow/tests/out/e_zoom2.mp4 encode
+undo
+undo
+undo
+crop 0 0.25 0 0.25 0
+export G:/as/github/EditNow/tests/out/e_crop.mp4 encode

@@ -1,0 +1,4 @@
+//@id t-slide
+//@name 덮어 밀기 | Slide over
+//@kind transition
+float4 effect(float2 uv) { float p = 1 - (1 - progress) * (1 - progress); float x = uv.x - (1 - p); float4 a = src.Sample(smp, uv); if (x < 0) return float4(a.rgb * (1 - 0.35 * saturate(1 + x * 14) * (1 - p)), a.a); return src2.Sample(smp, float2(x, uv.y)); }

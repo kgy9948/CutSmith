@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.1.0 (2026-12-22) — Edits 판 · The Edits edition
+- **Edits 판**: 창 위쪽에서 Cuts ↔ Edits 를 바꿉니다. 프로젝트는 그대로 이어집니다
+- **여러 트랙**: 영상 · 사진 · 소리 트랙을 원하는 만큼. 끌어 올리면 트랙이 생기고, 본편을 자르면 다른 트랙도 따라옵니다
+- **부드러운 확대 · 이동**: 미리보기에 네모를 그리면 그곳으로 미끄러져 들어갑니다. 움직임 점으로 크기 · 위치 · 회전을 이어 움직일 수도 있습니다
+- **크롭 · 위치 · 크기 · 회전 · 불투명도 · 뒤집기**: 미리보기에서 바로 끌고 휠로 크기 조절
+- **자막**: SRT · VTT · ASS 불러오기, SRT · ASS 저장, 글꼴 · 외곽선 · 상자 · 위치, 모든 자막에 한 번에 적용
+- **볼륨 믹서**: 트랙별 음량 · 좌우 · 혼자 듣기, 레벨 미터, 넘침 막기, 페이드, 소리 떼어 내기
+- **전환 9가지**, 속도 0.1~16배 · 거꾸로 재생, 색 보정 8가지
+- 고침: 긴 영상을 여러 조각으로 나눈 프로젝트의 메모리와 끊김, 영어 화면에서 파일 이름이 번역되던 문제
+
+---
+- **Edits edition**: switch at the top of the window; projects carry over
+- **Unlimited tracks** for video, photos and audio; other tracks follow when you cut the main track
+- **Smooth zoom and pan**: draw a box on the preview and the shot glides into it, or animate size, position and rotation with motion points
+- **Crop, position, size, rotation, opacity, flip**, directly on the preview
+- **Captions**: import SRT, VTT, ASS; save SRT, ASS; fonts, outline, box, position, apply to all
+- **Mixer**: per-track volume, pan and solo, level meters, limiter, fades, detach audio
+- **Nine transitions**, speed 0.1–16× and reverse, eight colour controls
+- Fixed: memory use and stutter in heavily cut projects, file names being translated in the English interface
+
 ## 1.0.0 (2026-12-22) — 첫 공개 · First release: Cuts
 - **Cuts 판**: 나누기 · 앞 지우기 · 뒤 지우기 · 끌어서 순서 바꾸기 · 가장자리 끌기 · 복제 · 이음매 합치기 · 조용한 구간 한 번에 지우기
 - **'지금' 선**: 자를 곳이 늘 화면 가운데. 선이 움직이는 방식으로도 바꿀 수 있음

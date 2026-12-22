@@ -33,7 +33,9 @@ namespace EditNow
         public void Pause() { if (!Playing) return; Playing = false; if (Player != IntPtr.Zero) { En.en_pause(Player); En.en_state(Player, out var s); Now = P.Snap(s.Pos); } NowChanged?.Invoke(); }
         public void Toggle() { if (Playing) Pause(); else Play(); }
         /// <summary>화면 타이머가 부른다: 재생 위치를 따라간다</summary>
-        public void Poll() { if (!Playing || Player == IntPtr.Zero) return; En.en_state(Player, out var s); if (s.Playing == 0) { Playing = false; Now = s.Pos >= P.Dur - P.Frame * 3 / 2 && Rate > 0 ? P.Dur : s.Pos; NowChanged?.Invoke(); return; } Now = s.Pos; }
+        /// <summary>엔진의 전체 소리 최고값은 읽는 순간 지워지므로 여기서만 읽어 모아 둔다</summary>
+        public float PeakL, PeakR;
+        public void Poll() { if (!Playing || Player == IntPtr.Zero) return; En.en_state(Player, out var s); PeakL = Math.Max(PeakL, s.L); PeakR = Math.Max(PeakR, s.R); if (s.Playing == 0) { Playing = false; Now = s.Pos >= P.Dur - P.Frame * 3 / 2 && Rate > 0 ? P.Dur : s.Pos; NowChanged?.Invoke(); return; } Now = s.Pos; }
 
         // ── 바꾸기 틀 ──
         /// <summary>프로젝트를 바꾸고 되돌리기에 기록한다. what = 되돌리기 이름</summary>

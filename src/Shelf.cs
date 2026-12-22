@@ -60,15 +60,26 @@ namespace EditNow
     }
 
     /// <summary>엔진이 그리는 화면. 빈 프로젝트일 때만 안내 글을 우리가 그린다</summary>
-    public sealed class Preview : Control
+    public sealed partial class Preview : Control
     {
         readonly Ed E; readonly Surface _s; Form _full; static IntPtr _at; public Action Import; public Action<string[]> FilesDropped;
         sealed class Surface : Control { public Surface() { SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.Opaque | ControlStyles.Selectable, true); } protected override void OnPaintBackground(PaintEventArgs e) { } protected override void OnPaint(PaintEventArgs e) { } }
         public Preview(Ed e)
         {
-            E = e; SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true); BackColor = Back; Dock = DockStyle.Fill; AllowDrop = true; _s = new Surface { Dock = DockStyle.Fill, Visible = false, AllowDrop = true }; Controls.Add(_s); _s.Resize += (s, a) => Attach(); _s.HandleCreated += (s, a) => Attach(); _s.MouseDown += (s, a) => { Focus(); if (a.Button == MouseButtons.Left && a.Clicks == 1) E.Toggle(); }; _s.DoubleClick += (s, a) => Full(); foreach (Control c in new Control[] { this, _s }) { c.DragEnter += (s, a) => a.Effect = a.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None; c.DragDrop += (s, a) => { if (a.Data.GetData(DataFormats.FileDrop) is string[] f) FilesDropped?.Invoke(f); }; }
+            E = e; SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true); BackColor = Back; Dock = DockStyle.Fill; AllowDrop = true; _s = new Surface { Dock = DockStyle.Fill, Visible = false, AllowDrop = true }; Controls.Add(_s); _s.Resize += (s, a) => Attach(); _s.HandleCreated += (s, a) => Attach(); _s.MouseDown += PvDown; _s.MouseMove += PvMove; _s.MouseUp += PvUp; _s.MouseWheel += PvWheel; _s.DoubleClick += (s, a) => Full(); foreach (Control c in new Control[] { this, _s }) { c.DragEnter += (s, a) => a.Effect = a.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None; c.DragDrop += (s, a) => { if (a.Data.GetData(DataFormats.FileDrop) is string[] f) FilesDropped?.Invoke(f); }; }
             Click += (s, a) => { if (E.P.Dur == 0) Import?.Invoke(); }; E.Changed += Sync; E.Reopened += Attach; Sync();
         }
+        // 고른 자막 · 겹친 화면을 미리보기에서 바로 끌어 옮긴다 (Edits 부터). 끌지 않고 누르면 재생 · 멈춤
+        Point _p0; long _pid; double _px, _py; bool _pm, _pd; double ViewW { get { double k = Math.Min(_s.Width / (double)E.P.W, _s.Height / (double)E.P.H); return Math.Max(1, E.P.W * k); } } double ViewH => ViewW * E.P.H / E.P.W;
+        Clip Grab() { if (E.Edition == Edition.Cuts) return null; var c = E.One; return c != null && c.Visual && c.Start <= E.Now && c.End > E.Now && E.TrackOf(c) is Track t && !t.Lock && (t != E.P.Main || c.Scale.V != 1) ? c : null; }
+        void PvDown(object o, MouseEventArgs a) { Focus(); if (a.Button != MouseButtons.Left || a.Clicks > 1) return; _pd = true; _pm = false; _p0 = a.Location; var c = Grab(); _pid = c?.Id ?? 0; if (c != null) { long t = E.Now - c.Start; _px = c.X.At(t); _py = c.Y.At(t); } }
+        void PvMove(object o, MouseEventArgs a)
+        {
+            if (!_pd) { _s.Cursor = Grab() != null ? Cursors.SizeAll : Cursors.Default; return; } if (_pid == 0 || (!_pm && Math.Abs(a.X - _p0.X) + Math.Abs(a.Y - _p0.Y) < T.Dpi(4))) return; _pm = true; var c = E.P.Find(_pid, out _); if (c == null) return; E.Pause(); double x = _px + (a.X - _p0.X) / ViewW, y = _py + (a.Y - _p0.Y) / ViewH; if ((ModifierKeys & Keys.Alt) == 0) { if (Math.Abs(x) < .012) x = 0; if (Math.Abs(y) < .015) y = 0; } if ((ModifierKeys & Keys.Shift) != 0) { if (Math.Abs(a.X - _p0.X) > Math.Abs(a.Y - _p0.Y)) y = _py; else x = _px; }
+            E.Do("옮기기", () => { long t = E.Now - c.Start; c.X.Set(t, Math.Round(x, 4), E.P.Frame / 2); c.Y.Set(t, Math.Round(y, 4), E.P.Frame / 2); }, "pv" + _pid);
+        }
+        void PvUp(object o, MouseEventArgs a) { if (_pd && !_pm && a.Button == MouseButtons.Left) E.Toggle(); _pd = false; }
+        void PvWheel(object o, MouseEventArgs a) { var c = Grab(); if (c == null) return; double k = Math.Pow(1.05, a.Delta / 120.0); E.Do("크기", () => { long t = E.Now - c.Start; if (c.Type == "title") c.Text.Size = Math.Round(Math.Max(1, Math.Min(40, c.Text.Size * k)), 2); else c.Scale.Set(t, Math.Round(Math.Max(.05, Math.Min(4, c.Scale.At(t) * k)), 3), E.P.Frame / 2); }, "ps" + c.Id); }
         static Color Back => T.Cur.Dark ? Color.FromArgb(14, 14, 18) : Color.FromArgb(226, 228, 234);
         protected override void Dispose(bool d) { if (d) { E.Changed -= Sync; E.Reopened -= Attach; if (E.Player != IntPtr.Zero && _s.IsHandleCreated && _at == _s.Handle) { En.en_attach(E.Player, IntPtr.Zero, 0, 0, 0); _at = IntPtr.Zero; } } base.Dispose(d); }
         void Sync() { if (IsDisposed) return; bool v = E.P.Dur > 0 && E.Player != IntPtr.Zero; if (_s.Visible != v) { _s.Visible = v; Attach(); } Cursor = E.P.Dur == 0 ? Cursors.Hand : Cursors.Default; if (!v) Invalidate(); }

@@ -1,0 +1,4 @@
+//@id t-zoom
+//@name 확대하며 바꾸기 | Zoom
+//@kind transition
+float4 effect(float2 uv) { float p = progress; float2 a = (uv - 0.5) / (1 + p * p * 1.6) + 0.5, b = (uv - 0.5) / (1.6 - 0.6 * (1 - (1 - p) * (1 - p))) + 0.5; return lerp(src.Sample(smp, a), src2.Sample(smp, b), smoothstep(0.3, 0.7, p)); }

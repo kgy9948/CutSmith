@@ -1,0 +1,33 @@
+fxcheck
+edition Edits
+add G:/as/github/EditNow/tests/media/a_h264.mp4 G:/as/github/EditNow/tests/media/b_h264.mp4
+now 5
+tail
+tracks M[0+150,150+360]
+needs Cuts
+trans 1 t-dissolve 1
+needs Edits
+save G:/as/github/EditNow/tests/out/e1.enow
+export G:/as/github/EditNow/tests/out/e_trans.mp4 encode
+undo
+speed 0 2
+tracks M[0+75,75+360]
+speed 0 1.5
+speed 0 2.35
+speed 0 1
+tracks M[0+150,150+360]
+speed 0 2
+rev 1
+export G:/as/github/EditNow/tests/out/e_speed.mp4 encode
+undo
+undo
+undo
+undo
+undo
+undo
+tracks M[0+150,150+360]
+needs Cuts
+subs G:/as/github/EditNow/tests/out/t.srt
+subout G:/as/github/EditNow/tests/out/t_out.srt
+subout G:/as/github/EditNow/tests/out/t_out.ass
+export G:/as/github/EditNow/tests/out/e_sub.mp4 encode

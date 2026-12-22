@@ -97,7 +97,7 @@ void Compositor::draw(ID3D11PixelShader* ps, ID3D11RenderTargetView* rtv, int w,
     ID3D11ShaderResourceView* z[4] = {}; c->PSSetShaderResources(0, 4, z); ID3D11RenderTargetView* zr = nullptr; c->OMSetRenderTargets(1, &zr, nullptr);
 }
 template <class X> static void put(ID3D11DeviceContext* c, ID3D11Buffer* b, const X& v) { D3D11_MAPPED_SUBRESOURCE m; if (SUCCEEDED(c->Map(b, 0, D3D11_MAP_WRITE_DISCARD, 0, &m))) { memcpy(m.pData, &v, sizeof v); c->Unmap(b, 0); } }
-static tick srcTime(const Clip& c, tick t) { double l = (double)(t - c.start) * c.speed; return c.in + (tick)std::llround(c.rev ? (double)c.dur * c.speed - l - (double)TPS / 1000 : l); }
+static tick srcTime(const Clip& c, tick t) { double l = (double)(t - c.start) * c.speed; return c.in + (tick)std::llround(c.rev ? (double)c.dur * c.speed - l - (double)TPS / 400 : l); }
 FrameP Compositor::frameOf(const Clip& c, tick t, int w, int h)
 {
     if (c.type == Clip::VIDEO)
@@ -168,7 +168,7 @@ std::shared_ptr<GTex> Compositor::place(FrameP f, int rot, double par, const Cli
 // ── 효과 (내장 · 확장 모두 같은 .enfx 파일) ──
 struct FxCB { float size[2], px[2]; float time, progress, pass, lutN; float P[4][4]; float alt[4]; float pad[4]; };
 static const char* FX_HEAD = R"(
-cbuffer F:register(b1){float2 size;float2 px;float time;float progress;float pass;float lutN;float4 P_[4];float4 alt_;float4 pad_;}
+cbuffer F:register(b1){float2 size;float2 px;float time;float progress;float passNo;float lutN;float4 P_[4];float4 alt_;float4 pad_;}
 Texture2D src:register(t0);Texture2D src2:register(t1);Texture3D lut:register(t2);SamplerState smp:register(s0);SamplerState smpPoint:register(s1);SamplerState smpMirror:register(s2);
 #define aspect (size.x/size.y)
 float luma(float3 c){return dot(c,float3(0.2126,0.7152,0.0722));}

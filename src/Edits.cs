@@ -1,0 +1,108 @@
+// Edits 판의 클립 조절판: 글자 · 위치와 크기 · 색 · 속도 · 소리 · 전환
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Text;
+using System.Linq;
+using System.Windows.Forms;
+using NowKit;
+using NowKit.UI;
+
+namespace EditNow
+{
+    /// <summary>색 고르기 단추</summary>
+    public sealed class ColorBtn : Control
+    {
+        Color _c; public event EventHandler Changed; public Color Value { get => _c; set { if (_c == value) return; _c = value; Invalidate(); } }
+        public ColorBtn(Color c, int w = 46) { _c = c; SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true); Size = new Size(T.Dpi(w), T.Dpi(26)); Cursor = Cursors.Hand; Margin = new Padding(0, 0, T.Dpi(6), 0); }
+        protected override void OnPaint(PaintEventArgs e) { var g = e.Graphics; g.Clear(T.BackOf(Parent)); g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; using (var p = Theme.RoundRect(new RectangleF(.5f, .5f, Width - 1.5f, Height - 1.5f), T.Dpi(6))) using (var b = new SolidBrush(_c)) using (var n = new Pen(T.Cur.Border)) { g.FillPath(b, p); g.DrawPath(n, p); } }
+        protected override void OnClick(EventArgs e) { using (var d = new ColorDialog { Color = _c, FullOpen = true, AnyColor = true }) if (d.ShowDialog(FindForm()) == DialogResult.OK) { Value = Color.FromArgb(255, d.Color); Changed?.Invoke(this, EventArgs.Empty); } base.OnClick(e); }
+    }
+    /// <summary>이름 · 값 · 막대가 한 덩어리인 조절 막대. 두 번 누르면 기본값</summary>
+    public sealed class Dial : Control
+    {
+        readonly string _n; readonly double _a, _b, _d, _step; readonly Func<double, string> _f; double _v; bool _drag, _hot; public Action<double> Set; readonly double _pow;
+        public Dial(string name, double a, double b, double def, Func<double, string> f, int w, double step = 1, double pow = 1) { _n = name; _a = a; _b = b; _d = def; _f = f; _step = step; _pow = pow; _v = def; SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.Selectable, true); Font = T.Cur.Font; Size = new Size(w, T.Fh(36)); Margin = new Padding(0, 0, 0, T.Dpi(3)); Cursor = Cursors.Hand; }
+        public double Value { get => _v; set { if (_drag || Math.Abs(value - _v) < 1e-9) return; _v = value; Invalidate(); } }
+        double U => Math.Pow(Math.Max(0, Math.Min(1, (_v - _a) / (_b - _a))), 1 / _pow); int BarY => Height - T.Dpi(9);
+        void To(int x) { double u = Math.Max(0, Math.Min(1, (x - T.Dpi(6)) / (double)Math.Max(1, Width - T.Dpi(12)))); double v = _a + Math.Pow(u, _pow) * (_b - _a); if (Math.Abs(v - _d) < (_b - _a) * .012 && (ModifierKeys & Keys.Alt) == 0) v = _d; Put(v); }
+        void Put(double v) { v = Math.Max(_a, Math.Min(_b, Math.Round(v / _step) * _step)); if (v == _v) return; _v = v; Invalidate(); Set?.Invoke(v); }
+        protected override void OnMouseDown(MouseEventArgs e) { Focus(); if (e.Button == MouseButtons.Left) { if (e.Clicks == 2) { _drag = false; Put(_d); } else { _drag = true; To(e.X); } } base.OnMouseDown(e); }
+        protected override void OnMouseMove(MouseEventArgs e) { if (_drag) To(e.X); else if (!_hot) { _hot = true; Invalidate(); } base.OnMouseMove(e); } protected override void OnMouseUp(MouseEventArgs e) { _drag = false; base.OnMouseUp(e); } protected override void OnMouseLeave(EventArgs e) { _hot = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnMouseWheel(MouseEventArgs e) { if ((ModifierKeys & Keys.Control) != 0) { Put(_v + Math.Sign(e.Delta) * _step * (_b - _a > 60 * _step ? 2 : 1)); ((HandledMouseEventArgs)e).Handled = true; } base.OnMouseWheel(e); }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics; var t = T.Cur; g.Clear(T.BackOf(Parent)); int h = T.Fh(20); TextRenderer.DrawText(g, _f(_v), t.Font, new Rectangle(0, 0, Width, h), _v == _d ? t.SubText : t.Accent, TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding); TextRenderer.DrawText(g, I18n.T(_n), t.Font, new Rectangle(0, 0, Width - T.Dpi(64), h), t.Text, TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; float x0 = T.Dpi(6), x1 = Width - T.Dpi(6), y = BarY, x = x0 + (float)U * (x1 - x0); double du = Math.Pow(Math.Max(0, Math.Min(1, (_d - _a) / (_b - _a))), 1 / _pow); float dx = x0 + (float)du * (x1 - x0);
+            using (var p = new Pen(t.Dark ? t.Border : Kit.Mix(t.InputBorder, t.Window, .3), T.Dpi(4)) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round }) g.DrawLine(p, x0, y, x1, y); if (Math.Abs(x - dx) > 1) using (var p = new Pen(t.Accent, T.Dpi(4))) g.DrawLine(p, dx, y, x, y); float r = T.Dpi(_drag || _hot ? 7 : 6); using (var b = new SolidBrush(t.Dark ? Color.FromArgb(236, 236, 240) : Color.White)) g.FillEllipse(b, x - r, y - r, r * 2, r * 2); using (var p = new Pen(t.Border)) g.DrawEllipse(p, x - r, y - r, r * 2, r * 2);
+        }
+    }
+
+    public sealed partial class Inspector
+    {
+        string ExtraKey(Clip c) => E.Edition == Edition.Cuts ? "" : "|" + (E.TrackOf(c)?.Role) + (E.TrackOf(c)?.Prev(c) != null) + (c.TIn != "") + E.Edition; public static readonly HashSet<string> Folded = new HashSet<string>((Kit.Get("ins.fold", "crop") ?? "").Split(','));
+        int InW => Width - T.Dpi(62);
+        /// <summary>클립 값 하나를 다루는 막대. 끄는 동안의 변경은 되돌리기 한 번으로 묶인다</summary>
+        Dial D(TCard c, long id, string name, double a, double b, double def, Func<double, string> f, Func<Clip, double> get, Action<Clip, double> set, double step = 1, double pow = 1)
+        {
+            var d = new Dial(name, a, b, def, f, InW, step, pow); d.Set = v => { var x = E.P.Find(id, out var tr); if (x == null || _busy || tr.Lock) return; E.Do(name, () => { foreach (var y in Same(x)) set(y, v); }, name + id); }; _live.Add(() => { var x = E.P.Find(id, out _); if (x != null) d.Value = get(x); }); KitForm.Full(c, d); return d;
+        }
+        /// <summary>여러 개를 골랐다면 같은 종류에 함께</summary>
+        IEnumerable<Clip> Same(Clip x) => E.Sel.Contains(x.Id) && E.Sel.Count > 1 ? E.SelClips.Where(c => c.Type == x.Type) : new[] { x };
+        TCheck Chk(TCard c, long id, string name, Func<Clip, bool> get, Action<Clip, bool> set) { var k = new TCheck(name); k.CheckedChanged += (s, e) => { var x = E.P.Find(id, out _); if (x == null || _busy || get(x) == k.Checked) return; E.Do(name, () => { foreach (var y in Same(x)) set(y, k.Checked); }); }; _live.Add(() => { var x = E.P.Find(id, out _); if (x != null && k.Checked != get(x)) k.Checked = get(x); }); KitForm.Full(c, k); return k; }
+        TCombo Cmb(TCard c, long id, string name, string[] items, Func<Clip, int> get, Action<Clip, int> set) { var k = new TCombo((int)(InW / T.Dpi(100) * 100.0), items.Select(s => (object)I18n.T(s)).ToArray()); k.Width = InW; k.SelectedIndexChanged += (s, e) => { var x = E.P.Find(id, out _); if (x == null || _busy || k.SelectedIndex < 0 || get(x) == k.SelectedIndex) return; E.Do(name, () => { foreach (var y in Same(x)) set(y, k.SelectedIndex); }); }; _live.Add(() => { var x = E.P.Find(id, out _); if (x != null && k.SelectedIndex != get(x)) k.SelectedIndex = get(x); }); KitForm.Full(c, k); return k; }
+        long Lt(Clip c) => Math.Max(0, Math.Min(c.Dur, E.Now - c.Start)); static string Pc(double v) => v.ToString("0") + "%"; static string Sg(double v) => v > 0 ? "+" + v.ToString("0") : v.ToString("0"); static string Sec(double v) => v.ToString("0.0") + I18n.T("초");
+        public static double Db(double v) => v <= .001 ? -60 : 20 * Math.Log10(v); public static double Lin(double db) => db <= -60 ? 0 : Math.Pow(10, db / 20); public static string DbS(double v) => v <= -60 ? "-∞" : (v > 0 ? "+" : "") + v.ToString("0.0") + " dB";
+        /// <summary>접을 수 있는 카드</summary>
+        TCard Card(FlowLayoutPanel f, string key, string title, Action<TCard> fill) { bool fold = Folded.Contains(key); var c = new TCard((fold ? "▸ " : "▾ ") + I18n.T(title)); if (!fold) fill(c); c.Cursor = Cursors.Hand; c.MouseClick += (s, e) => { if (e.Y > T.Fh(42)) return; if (!Folded.Remove(key)) Folded.Add(key); Kit.Set("ins.fold", string.Join(",", Folded)); BeginInvoke(new Action(Build)); }; f.Controls.Add(c); return c; }
+        partial void FillClip(FlowLayoutPanel f, Clip c)
+        {
+            if (E.Edition == Edition.Cuts) return; long id = c.Id; var tr = E.TrackOf(c); bool sub = c.Type == "title";
+            if (sub) TextCard(f, id);
+            if (c.Visual) Card(f, "trans", "전환", k =>
+            {
+                var ts = FxCat.Transitions; var ids = new[] { "" }.Concat(ts.Select(t => t.Id)).ToList(); bool seam = tr.Prev(c) != null; KitForm.Full(k, KitForm.Sub(seam ? "앞 클립과의 이음매" : "나타날 때")); Cmb(k, id, "전환", new[] { "없음" }.Concat(ts.Select(t => t.Name)).ToArray(), x => Math.Max(0, ids.IndexOf(x.TIn)), (x, i) => { x.TIn = ids[i]; x.TInDur = i == 0 ? 0 : Math.Min(x.TInDur > 0 ? x.TInDur : E.P.Snap(En.TPS * 3 / 4), E.MaxTrans(x)); });
+                if (c.TIn != "") D(k, id, "전환 길이", .1, 5, .8, Sec, x => x.TInDur / (double)En.TPS, (x, v) => x.TInDur = Math.Max(E.P.Frame * 2, Math.Min(E.P.Snap((long)(v * En.TPS)), E.MaxTrans(x))), .1, 1.6);
+                if (tr.Clips.IndexOf(c) == tr.Clips.Count - 1 || tr.Clips[tr.Clips.IndexOf(c) + 1].Start > c.End) { KitForm.Full(k, KitForm.Sub("사라질 때")); Cmb(k, id, "끝 전환", new[] { "없음" }.Concat(ts.Select(t => t.Name)).ToArray(), x => Math.Max(0, ids.IndexOf(x.TOut)), (x, i) => { x.TOut = ids[i]; x.TOutDur = i == 0 ? 0 : Math.Min(E.P.Snap(En.TPS * 3 / 4), x.Dur); }); }
+            });
+            if (c.Visual && !sub) MoveCard(f, id);
+            if (c.Visual) Card(f, "pos", "위치 · 크기", k =>
+            {
+                if (!sub) D(k, id, "크기", 5, 400, 100, Pc, x => x.Scale.At(Lt(x)) * 100, (x, v) => x.Scale.Set(Lt(x), v / 100, E.P.Frame / 2), 1, 2); D(k, id, "가로 위치", -100, 100, 0, Sg, x => x.X.At(Lt(x)) * 100, (x, v) => x.X.Set(Lt(x), v / 100, E.P.Frame / 2)); D(k, id, "세로 위치", -100, 100, 0, Sg, x => x.Y.At(Lt(x)) * 100, (x, v) => x.Y.Set(Lt(x), v / 100, E.P.Frame / 2)); D(k, id, "회전", -180, 180, 0, v => v.ToString("0") + "°", x => x.Rot.At(Lt(x)), (x, v) => x.Rot.Set(Lt(x), v, E.P.Frame / 2)); D(k, id, "불투명도", 0, 100, 100, Pc, x => x.Opacity.At(Lt(x)) * 100, (x, v) => x.Opacity.Set(Lt(x), v / 100, E.P.Frame / 2));
+                D(k, id, "밝아지며 시작", 0, 5, 0, Sec, x => x.VIn / (double)En.TPS, (x, v) => x.VIn = Math.Min(x.Dur, (long)(v * En.TPS)), .1); D(k, id, "어두워지며 끝", 0, 5, 0, Sec, x => x.VOut / (double)En.TPS, (x, v) => x.VOut = Math.Min(x.Dur, (long)(v * En.TPS)), .1);
+                if (!sub && c.Type != "color") { Cmb(k, id, "화면 맞춤", new[] { "화면에 맞추기", "화면 가득 채우기", "늘여서 채우기", "원본 크기" }, x => x.Fit, (x, i) => x.Fit = i); Chk(k, id, "좌우 뒤집기", x => x.FlipH, (x, v) => x.FlipH = v); Chk(k, id, "상하 뒤집기", x => x.FlipV, (x, v) => x.FlipV = v); }
+            });
+            if (c.Visual && !sub && c.Type != "color") Card(f, "crop", "가장자리 잘라 내기", k => { string[] n = { "왼쪽", "위", "오른쪽", "아래" }; for (int i = 0; i < 4; i++) { int q = i; D(k, id, n[i], 0, 90, 0, Pc, x => x.Crop[q] * 100, (x, v) => x.Crop[q] = Math.Min(v / 100, .95 - x.Crop[(q + 2) % 4])); } });
+            if (c.Visual && !sub) Card(f, "color", "색", k =>
+            {
+                var d = FxCat.Get("color"); if (d == null) return; foreach (var p in d.Pars) { string pid = p.Id; var q = p; D(k, id, p.Name, p.Min, p.Max, p.Def, v => q.Id == "exposure" ? (v > 0 ? "+" : "") + (v / 100).ToString("0.00") : Sg(v), x => E.ColorFx(x, false)?.Par.TryGetValue(pid, out var y) == true ? y.At(Lt(x)) : q.Def, (x, v) => { var fx = E.ColorFx(x, true); if (!fx.Par.TryGetValue(pid, out var y)) fx.Par[pid] = y = new P(q.Def); y.Set(Lt(x), v, E.P.Frame / 2); if (fx.Par.All(z => !z.Value.Animated && z.Value.V == (d.Pars.FirstOrDefault(r => r.Id == z.Key)?.Def ?? 0))) x.Fx.Remove(fx); }); }
+                var rs = new TButton("색 되돌리기"); rs.Click += (s, e) => { var x = E.P.Find(id, out _); if (x != null) E.Do("색 되돌리기", () => { foreach (var y in Same(x)) y.Fx.RemoveAll(z => z.Id == "color"); }); }; KitForm.Full(k, rs);
+            });
+            if (c.Timed) Card(f, "speed", "속도", k =>
+            {
+                D(k, id, "빠르기", .1, 8, 1, v => v.ToString("0.00") + "×", x => x.Speed, (x, v) => E.SetSpeed(x, v), .05, 2.6); var fl = new FlowLayoutPanel { AutoSize = true, BackColor = Color.Transparent, MaximumSize = new Size(InW, 0) }; foreach (double v in new[] { .25, .5, 1, 2, 4 }) { var b = new TButton(v + "×") { Margin = new Padding(0, 0, T.Dpi(4), T.Dpi(4)) }; b.Click += (s, e) => { var x = E.P.Find(id, out _); if (x != null) E.Do("빠르기", () => { foreach (var y in Same(x).ToList()) E.SetSpeed(y, v); }); }; fl.Controls.Add(b); } KitForm.Full(k, fl); Chk(k, id, "거꾸로 재생", x => x.Rev, (x, v) => x.Rev = v); if (c.Type == "audio" || E.P.MediaOf(c)?.Audio > 0) Chk(k, id, "목소리 높이 그대로", x => x.Pitch, (x, v) => x.Pitch = v);
+            });
+            if (c.Type == "audio" || (c.Type == "video" && E.P.MediaOf(c)?.Audio > 0)) Card(f, "audio", "소리", k =>
+            {
+                D(k, id, "음량", -60, 12, 0, DbS, x => Math.Max(-60, Db(x.Vol.At(Lt(x)))), (x, v) => x.Vol.Set(Lt(x), Lin(v), E.P.Frame / 2), .5, .5); D(k, id, "좌우", -100, 100, 0, v => v == 0 ? I18n.T("가운데") : Sg(v), x => x.Pan.At(Lt(x)) * 100, (x, v) => x.Pan.Set(Lt(x), v / 100, E.P.Frame / 2)); D(k, id, "점점 크게", 0, 10, 0, Sec, x => x.AIn / (double)En.TPS, (x, v) => x.AIn = Math.Min(x.Dur, (long)(v * En.TPS)), .1, 1.6); D(k, id, "점점 작게", 0, 10, 0, Sec, x => x.AOut / (double)En.TPS, (x, v) => x.AOut = Math.Min(x.Dur, (long)(v * En.TPS)), .1, 1.6); Chk(k, id, "소리 끄기", x => x.Mute, (x, v) => x.Mute = v);
+                int na = E.P.MediaOf(c)?.Audio ?? 0; if (na > 1) Cmb(k, id, "소리 줄기", Enumerable.Range(1, na).Select(i => I18n.F("소리 줄기 {0}", i)).ToArray(), x => Math.Max(0, x.AStream), (x, i) => x.AStream = i); if (c.Type == "video") { var b = new TButton("소리 떼어 내기"); b.Click += (s, e) => { var x = E.P.Find(id, out _); if (x != null) E.DetachAudio(x); }; KitForm.Full(k, b); }
+            });
+        }
+        static string[] _fonts; static string[] Fonts { get { if (_fonts == null) using (var f = new InstalledFontCollection()) _fonts = f.Families.Select(x => x.Name).Where(x => x != "").ToArray(); return _fonts; } }
+        public TextBox TextBox_;
+        void TextCard(FlowLayoutPanel f, long id) => Card(f, "text", "자막", k =>
+        {
+            Clip C() { var x = E.P.Find(id, out _); return x?.Text == null ? null : x; } void Up(string n, Action<TextS> a) { var x = C(); if (x == null || _busy) return; E.Do(n, () => { foreach (var y in Same(x)) a(y.Text); }, n + id); Subs.Style = x.Text; }
+            var tb = new TextBox { Multiline = true, AcceptsReturn = true, BorderStyle = BorderStyle.FixedSingle, BackColor = T.Cur.Input, ForeColor = T.Cur.InputText, Font = T.Cur.Font, Width = InW, Height = T.Fh(66), ScrollBars = ScrollBars.None }; TextBox_ = tb; tb.TextChanged += (s, e) => { var x = C(); if (x == null || _busy) return; string v = tb.Text.Replace("\r\n", "\n"); if (v != x.Text.Text) E.Do("자막 고치기", () => x.Text.Text = v, "tx" + id); }; _live.Add(() => { var x = C(); if (x != null && !tb.Focused) { string v = x.Text.Text.Replace("\n", "\r\n"); if (tb.Text != v) tb.Text = v; } }); KitForm.Full(k, tb);
+            var fn = Fonts.ToList(); var cf = new TCombo(100, fn.Cast<object>().ToArray()) { Width = InW }; cf.SelectedIndexChanged += (s, e) => { if (cf.SelectedIndex >= 0) Up("글꼴", t => t.Font = fn[cf.SelectedIndex]); }; _live.Add(() => { var x = C(); if (x == null) return; int i = fn.IndexOf(x.Text.Font); if (i < 0) i = fn.FindIndex(q => q == "Malgun Gothic" && x.Text.Font == "맑은 고딕" || q == "맑은 고딕" && x.Text.Font == "Malgun Gothic"); if (cf.SelectedIndex != i) cf.SelectedIndex = i; }); KitForm.Full(k, cf);
+            void Ds(string n, double a, double b, double d, Func<double, string> fmt, Func<TextS, double> g, Action<TextS, double> st, double step = .1, double pow = 1) => D(k, id, n, a, b, d, fmt, x => g(x.Text), (x, v) => { st(x.Text, v); Subs.Style = x.Text; }, step, pow); Ds("글자 크기", 1, 30, 5.2, v => v.ToString("0.0"), t => t.Size, (t, v) => t.Size = v, .1, 2);
+            ColorBtn Cb(Func<TextS, uint> g, Action<TextS, uint> st, string n) { var b = new ColorBtn(Color.White); b.Changed += (s, e) => { uint rgb = (uint)b.Value.ToArgb() & 0xFFFFFF; Up(n, t => { uint al = g(t) & 0xFF000000; st(t, (al == 0 ? 0xFF000000 : al) | rgb); }); }; _live.Add(() => { var x = C(); if (x != null) b.Value = Color.FromArgb((int)(g(x.Text) | 0xFF000000)); }); return b; }
+            Control Rw(string n, params Control[] cs) { var p = new FlowLayoutPanel { AutoSize = true, BackColor = Color.Transparent, WrapContents = false }; p.Controls.Add(new Label { Text = I18n.T(n), AutoSize = false, Width = T.Dpi(76), Height = T.Dpi(28), TextAlign = ContentAlignment.MiddleLeft, ForeColor = T.Cur.Text, BackColor = Color.Transparent, Margin = new Padding(0) }); p.Controls.AddRange(cs); KitForm.Full(k, p); return p; }
+            var bd = new TCheck("굵게"); bd.CheckedChanged += (s, e) => Up("굵게", t => t.Bold = bd.Checked); _live.Add(() => { var x = C(); if (x != null && bd.Checked != x.Text.Bold) bd.Checked = x.Text.Bold; }); Rw("글자색", Cb(t => t.Color, (t, v) => t.Color = v, "글자색"), bd); Rw("외곽선", Cb(t => t.Outline, (t, v) => t.Outline = v, "외곽선")); Ds("외곽선 굵기", 0, 3, .35, v => v.ToString("0.00"), t => t.OutlineW, (t, v) => t.OutlineW = v, .05); Ds("그림자", 0, 3, 0, v => v.ToString("0.00"), t => t.ShadowD, (t, v) => { t.ShadowD = v; if (t.Shadow >> 24 == 0) t.Shadow = 0xA0000000; }, .05);
+            Ds("배경 상자", 0, 100, 0, Pc, t => Math.Round((t.Box >> 24) / 2.55), (t, v) => t.Box = (uint)Math.Round(v * 2.55) << 24 | t.Box & 0xFFFFFF, 1); Ds("줄 간격", .8, 2.5, 1.2, v => v.ToString("0.00"), t => t.LineH, (t, v) => t.LineH = v, .05);
+            var al = new TSegment("왼쪽", "가운데", "오른쪽"); al.SelectedIndexChanged += (s, e) => Up("정렬", t => t.Align = al.SelectedIndex); _live.Add(() => { var x = C(); if (x != null && al.SelectedIndex != x.Text.Align) al.SelectedIndex = x.Text.Align; }); KitForm.Full(k, al);
+            var ps = new TSegment("위", "가운데", "아래"); ps.SelectedIndexChanged += (s, e) => { var x = C(); if (x == null || _busy) return; int v = ps.SelectedIndex; E.Do("자막 위치", () => { foreach (var y in Same(x)) { y.Text.VAlign = v; y.X = new P(0); y.Y = new P(v == 0 ? -.43 : v == 1 ? 0 : .43); } }); Subs.Style = x.Text; }; _live.Add(() => { var x = C(); if (x != null && ps.SelectedIndex != x.Text.VAlign) ps.SelectedIndex = x.Text.VAlign; }); KitForm.Full(k, ps);
+            var all = new TButton("모든 자막에 적용"); all.Click += (s, e) => { var x = C(); if (x == null) return; Subs.Style = x.Text; if (x.Text.VAlign != 1) Subs.StyleY = Math.Abs(x.Y.V); E.StyleAll(x); E.Say(I18n.T("모양과 위치를 모든 자막에 적용했습니다.")); }; KitForm.Full(k, all);
+        });
+    }
+}

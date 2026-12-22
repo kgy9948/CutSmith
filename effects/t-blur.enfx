@@ -1,0 +1,8 @@
+//@id t-blur
+//@name 흐리며 바꾸기 | Blur
+//@kind transition
+float4 effect(float2 uv)
+{
+    float r = sin(progress * 3.14159265) * 0.035; float4 a = 0, b = 0; float n = 0; for (int i = 0; i < 24; i++) { float q = sqrt((i + 0.5) / 24), t = i * 2.39996; float2 o = float2(cos(t) / aspect, sin(t)) * q * r; a += src.SampleLevel(smpMirror, uv + o, 0); b += src2.SampleLevel(smpMirror, uv + o, 0); n++; }
+    return lerp(a / n, b / n, smoothstep(0.25, 0.75, progress));
+}

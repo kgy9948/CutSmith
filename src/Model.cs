@@ -103,7 +103,8 @@ namespace EditNow
 
     public sealed class Clip
     {
-        public long Id; public string Type = "video", Name = ""; public int Media = -1; public long Start, Dur, In; public double Speed = 1; public bool Rev, Mute, Pitch = true; public int AStream = -1;
+        public long Id; public string Type = "video", Name = ""; public int Media = -1; public long Start, Dur, In, SrcKeep;   // SrcKeep: 빠르기를 거듭 바꿔도 원본 길이가 줄지 않게 기억 (저장하지 않음)
+         public double Speed = 1; public bool Rev, Mute, Pitch = true; public int AStream = -1;
         public P Opacity = new P(1), X = new P(0), Y = new P(0), Scale = new P(1), Rot = new P(0), Vol = new P(1), Pan = new P(0); public double[] Crop = new double[4]; public int Fit, Blend; public bool FlipH, FlipV; public long AIn, AOut, VIn, VOut;
         public string TIn = "", TOut = ""; public long TInDur, TOutDur; public List<FxI> Fx = new List<FxI>(), AFx = new List<FxI>(); public uint Color = 0xFF000000; public TextS Text; public MaskS Mask; public int Tint;
         public long End => Start + Dur;
@@ -215,8 +216,8 @@ namespace EditNow
         public Edition Needs()
         {
             var cs = Tracks.SelectMany(t => t.Clips).ToList();
-            if (cs.Any(c => c.Fx.Any(f => f.Id != "color") || c.AFx.Count > 0 || (c.Mask?.Type ?? 0) > 0 || c.Blend > 0 || c.Type == "adjust" || c.Params.Any(p => p.Animated)) || Tracks.Any(t => t.Dsp.On)) return Edition.Acts;
-            if (Tracks.Count(t => t.Clips.Count > 0) > 1 || cs.Any(c => c.Type != "video" || c.Speed != 1 || c.Rev || c.TIn != "" || c.TOut != "" || c.Fx.Count > 0 || c.Vol.V != 1 || c.AIn + c.AOut + c.VIn + c.VOut > 0 || c.Scale.V != 1 || c.X.V != 0 || c.Y.V != 0 || c.Rot.V != 0 || c.Opacity.V != 1 || c.Crop.Any(v => v != 0))) return Edition.Edits; return Edition.Cuts;
+            if (cs.Any(c => c.Fx.Any(f => f.Id != "color") || c.AFx.Count > 0 || (c.Mask?.Type ?? 0) > 0 || c.Blend > 0 || c.Type == "adjust" || c.Params.Any(p => p.Animated && p != c.Scale && p != c.X && p != c.Y && p != c.Rot && p != c.Opacity)) || Tracks.Any(t => t.Dsp.On)) return Edition.Acts;
+            if (Tracks.Count(t => t.Clips.Count > 0) > 1 || cs.Any(c => c.Type != "video" || c.Speed != 1 || c.Rev || c.TIn != "" || c.TOut != "" || c.Fx.Count > 0 || c.Vol.V != 1 || c.AIn + c.AOut + c.VIn + c.VOut > 0 || c.Scale.V != 1 || c.Params.Any(p => p.Animated) || c.X.V != 0 || c.Y.V != 0 || c.Rot.V != 0 || c.Opacity.V != 1 || c.Crop.Any(v => v != 0))) return Edition.Edits; return Edition.Cuts;
         }
     }
 

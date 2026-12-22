@@ -1,0 +1,4 @@
+//@id t-wipe
+//@name 밀어 닦기 | Wipe
+//@kind transition
+float4 effect(float2 uv) { float e = 0.04, m = smoothstep(uv.x - e, uv.x + e, progress * (1 + 2 * e) - e); return lerp(src.Sample(smp, uv), src2.Sample(smp, uv), m); }

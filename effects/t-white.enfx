@@ -1,0 +1,4 @@
+//@id t-white
+//@name 하얗게 바꾸기 | Dip to white
+//@kind transition
+float4 effect(float2 uv) { float4 k = float4(1, 1, 1, 1); return progress < 0.5 ? lerp(src.Sample(smp, uv), k, smoothstep(0, 0.5, progress)) : lerp(k, src2.Sample(smp, uv), smoothstep(0.5, 1, progress)); }

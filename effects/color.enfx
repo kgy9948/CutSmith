@@ -1,0 +1,21 @@
+//@id color
+//@name 색 보정 | Colour
+//@kind video
+//@group 색 | Colour
+//@param exposure -200 200 0 노출 | Exposure
+//@param contrast -100 100 0 대비 | Contrast
+//@param saturation -100 100 0 채도 | Saturation
+//@param temp -100 100 0 색온도 | Temperature
+//@param tint -100 100 0 색조 | Tint
+//@param highlights -100 100 0 밝은 곳 | Highlights
+//@param shadows -100 100 0 어두운 곳 | Shadows
+//@param vignette 0 100 0 가장자리 어둡게 | Vignette
+float4 effect(float2 uv)
+{
+    float4 s = src.Sample(smp, uv); if (s.a <= 0.0001) return s; float4 c = unpre(s); float3 k = pow(saturate(c.rgb), 2.2);
+    k *= exp2(exposure / 100); k *= float3(1 + temp * 0.0025, 1 - abs(temp) * 0.0003 - tint * 0.0018, 1 - temp * 0.0025) ; k = pow(max(k, 0), 1 / 2.2);
+    float y = luma(k); k += highlights / 100 * 0.35 * smoothstep(0.35, 1, y) * (1 - 0.35 * y) + shadows / 100 * 0.35 * (1 - smoothstep(0, 0.6, y)) * saturate(y * 6 + 0.15);
+    k = (k - 0.5) * (contrast >= 0 ? 1 + contrast / 100 * 1.2 : 1 + contrast / 100 * 0.8) + 0.5; y = luma(k); k = lerp(y.xxx, k, 1 + saturation / 100 * (saturation > 0 ? 1.4 : 1));
+    float2 d = (uv - 0.5) * float2(aspect, 1) / max(aspect, 1); k *= 1 - vignette / 100 * smoothstep(0.25, 0.75, length(d) * 1.2);
+    return pre(float4(saturate(k), c.a));
+}

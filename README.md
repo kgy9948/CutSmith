@@ -13,7 +13,7 @@
 | 판 | 하는 일 | 상태 |
 |---|---|---|
 | **Cuts** | 자르기 · 나누기 · 순서 바꾸기 · 이어 붙이기 · 원본 화질 그대로 내보내기 | ✅ 1.0 |
-| **Edits** | 여러 트랙 · 자막 · 볼륨 믹서 · 전환 · 속도 · 색 보정 | 🚧 만드는 중 |
+| **Edits** | 여러 트랙 · 부드러운 확대 · 크롭 · 자막 · 볼륨 믹서 · 전환 · 속도 · 색 보정 | ✅ 1.1 |
 | **Acts** | 크로마키 · 효과 · 마스크 · 키프레임 · 소리 효과 · LUT · 확장 | 🚧 만드는 중 |
 
 아직 만들지 않은 판은 앱에 보이지 않습니다. 판별 기능과 참고한 오픈 소스 편집기는 [docs/DESIGN.md](docs/DESIGN.md) 에 있습니다.
@@ -25,6 +25,14 @@
 - **조용한 구간 지우기**: 말소리 사이의 빈 시간을 찾아 한 번에
 - **다시 인코딩**: H.264 · HEVC · AV1 · ProRes 422 HQ, 8 · 10비트, MP4 · MKV · MOV · WebM
 - 되돌리기 · 다시 하기, 자동 저장, 갑자기 꺼진 뒤 되살리기, 한국어 · 영어, 심플 다크 · 심플 라이트
+
+## Edits 로 할 수 있는 것
+- **여러 트랙**: 영상 · 사진 · 소리 트랙 개수 제한 없음. 본편을 자르면 다른 트랙이 함께 따라옵니다
+- **부드러운 확대 · 이동**: 미리보기에 네모를 그리면 그곳으로 미끄러져 들어가고, 단추 하나로 돌아옵니다
+- **화면**: 크롭 · 위치 · 크기 · 회전 · 불투명도 · 뒤집기, 전환 9가지, 색 보정 8가지
+- **자막**: SRT · VTT · ASS 불러오기, SRT · ASS 저장, 글꼴 · 외곽선 · 상자 · 위치
+- **소리**: 트랙별 음량 · 좌우 · 혼자 듣기 · 레벨 미터, 페이드, 소리 떼어 내기, 넘침 막기
+- **속도**: 0.1~16배, 거꾸로 재생, 목소리 높이 유지
 
 ## 하드웨어 가속
 영상을 풀 때는 Direct3D 11(D3D11VA)로 Intel · AMD · NVIDIA GPU 를 모두 씁니다. 압축할 때는 실제로 한 장을 압축해 보고 되는 것만 고릅니다. 안 되면 다음 장치, 마지막에는 CPU 가 맡습니다.
@@ -83,12 +91,12 @@ EditNow 는 **GPL-3.0-or-later** 입니다. x264 · x265 가 들어간 FFmpeg �
 2. `engine\build.cmd` (Visual Studio 2022 C++ x64) → `engine\build\EditNow.Engine.dll`
 3. `dotnet build -c Release`
 
-시험: `tests\t_*.py` (엔진), `tests\run.sh cuts` (편집 동작), `EditNow.exe --uitest` (화면 조작).
+시험: `tests\t_*.py` (엔진), `tests\run.sh cuts` · `edits1` (편집 동작), `EditNow.exe --uitest` (화면 조작).
 
 ## English
 EditNow keeps the cut point — the **Now line** — fixed in the middle of the screen while the film moves under it. Line it up and press `S` to split, `Q` to trim before, `W` to trim after. **Smart cut** exports at original quality, re-encoding only a few frames at each cut; **keyframe cut** re-encodes nothing. You can also re-encode to H.264, HEVC, AV1 or ProRes.
 
-One install and one project format cover three editions: **Cuts** (available now), **Edits** (tracks, captions, mixer, transitions, speed, colour) and **Acts** (chroma key, effects, masks, keyframes, sound FX, LUTs, extensions). Edits and Acts are in progress and stay hidden until they work.
+One install and one project format cover three editions: **Cuts**, **Edits** (tracks, smooth zoom and pan, crop, captions, mixer, transitions, speed, colour) and **Acts** (chroma key, effects, masks, keyframes, sound FX, LUTs, extensions). Cuts and Edits are out; Acts is in progress and stays hidden until it works.
 
 Decoding uses D3D11VA on any GPU; encoding tries NVENC, AMF or Quick Sync and falls back to the CPU. AMD was tested on an RX 6800. **NVIDIA and Intel paths are implemented but have not been tested on real hardware.**
 
