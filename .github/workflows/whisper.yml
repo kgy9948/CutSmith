@@ -1,0 +1,45 @@
+# 자동 자막에 쓰는 음성 인식 엔진 whisper.cpp (MIT) 를 공식 소스에서 빌드한다.
+# CPU 는 명령어 집합별로 골라 쓰고, Vulkan 이 되는 GPU(AMD · Intel · NVIDIA)가 있으면 그것으로 가속한다.
+name: whisper
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/whisper.yml']
+env:
+  TAG: v1.9.6
+  SHA: 00c1630c14fc8fc187aa4c5ae3975d81ac2e6517
+  VULKAN: 1.4.328.1
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - name: source
+        shell: bash
+        run: |
+          git clone --depth 1 -b "$TAG" https://github.com/ggml-org/whisper.cpp w
+          test "$(git -C w rev-parse HEAD)" = "$SHA" || test "$(git -C w rev-parse "$TAG^{commit}")" = "$(git -C w rev-parse HEAD)"
+          git -C w rev-parse HEAD
+      - name: vulkan sdk
+        shell: pwsh
+        run: |
+          curl.exe -fL -o vk.exe "https://sdk.lunarg.com/sdk/download/$env:VULKAN/windows/vulkansdk-windows-X64-$env:VULKAN.exe"
+          .\vk.exe --accept-licenses --default-answer --confirm-command install | Out-Null
+          "VULKAN_SDK=C:\VulkanSDK\$env:VULKAN" >> $env:GITHUB_ENV
+          "C:\VulkanSDK\$env:VULKAN\Bin" >> $env:GITHUB_PATH
+      - name: build
+        shell: pwsh
+        run: |
+          cmake -S w -B b -A x64 -DBUILD_SHARED_LIBS=ON -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DGGML_NATIVE=OFF -DGGML_VULKAN=ON -DGGML_OPENMP=OFF -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=OFF -DWHISPER_SDL2=OFF -DWHISPER_CURL=OFF "-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded" -DCMAKE_POLICY_DEFAULT_CMP0091=NEW
+          cmake --build b --config Release -j 4 --target whisper-cli
+          cmake --build b --config Release -j 4
+      - name: pack
+        shell: bash
+        run: |
+          mkdir out; find b/bin/Release -maxdepth 1 \( -name '*.dll' -o -name 'whisper-cli.exe' \) -exec cp {} out/ \;
+          cp w/LICENSE out/LICENSE-whisper.txt; git -C w rev-parse HEAD > out/SOURCE.txt
+          curl -fL -o out/vad.bin https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin
+          echo "29940d98d42b91fbd05ce489f3ecf7c72f0a42f027e4875919a28fb4c04ea2cf  out/vad.bin" | sha256sum -c
+          ls -la out; ./out/whisper-cli.exe --help | head -60 || true
+      - uses: actions/upload-artifact@v4
+        with: { name: whisper, path: out }
