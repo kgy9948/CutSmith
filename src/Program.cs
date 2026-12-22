@@ -88,7 +88,7 @@ namespace EditNow
         {
             Kit.Set("sub.style", null); Kit.Set("sub.y", null); e.H.Reset(e.P); int ln = 0, bad = 0; long T(string s) => (long)Math.Round(double.Parse(s, System.Globalization.CultureInfo.InvariantCulture) * En.TPS); foreach (var raw in File.ReadAllLines(file))
             {
-                ln++; var w = Cli.Parse(Split(raw)); if (w.Count == 0 || w[0].StartsWith("#")) continue; string c = w[0]; w.RemoveAt(0); try
+                ln++; var w = Cli.Parse(Split(raw)); if (w.Count == 0 || w[0].StartsWith("#")) continue; string c = w[0]; w.RemoveAt(0); var t0 = System.Diagnostics.Stopwatch.StartNew(); try
                 {
                     switch (c)
                     {
@@ -100,7 +100,7 @@ namespace EditNow
                         default: if (!More(e, c, w)) { Console.WriteLine("?? " + c); bad++; } break;
                     }
                 }
-                catch (Exception ex) { Console.WriteLine("FAIL " + ln + ": " + raw + " → " + ex.Message); bad++; }
+                catch (Exception ex) { Console.WriteLine("FAIL " + ln + ": " + raw + " → " + ex.Message); bad++; } if (t0.ElapsedMilliseconds > 2500) Console.WriteLine("  느림 " + raw + " " + t0.ElapsedMilliseconds + "ms");
             }
             Console.WriteLine("실패 " + bad + "개"); return bad == 0 ? 0 : 1;
         }
@@ -125,6 +125,7 @@ namespace EditNow
             foreach (var th in a.Contains("--dark") ? new[] { "dark" } : new[] { "light", "dark" })
             {
                 Kit.Set("theme", th); Kit.ApplyTheme(); var f = new MainForm { StartPosition = FormStartPosition.Manual, Location = new Point(30, 20) }; f.Show(); Pump(400); if (pj == null) Take(f, Path.Combine(dir, "empty-" + th + suf + ".png")); else { if (pj.EndsWith(".enow")) f.OpenFile(Path.GetFullPath(pj)); else f.AddOnStart(new[] { Path.GetFullPath(pj) }); f.Shot(at); int tab = a.Contains("--fx") ? 3 : a.Contains("--mixer") ? 2 : a.Contains("--subs") ? 1 : 0; f.Tab(tab); Pump(1800); if (tab == 2) { Prefs.Volume = 0; Ed.I.ApplyPlayer(); Ed.I.Play(); Pump(900); } Take(f, Path.Combine(dir, "main-" + (tab == 3 ? "fx-" : tab == 2 ? "mixer-" : tab == 1 ? "subs-" : "") + th + suf + ".png")); }
+                if (a.Contains("--tools")) { var m = f.ToolsMenuX(); m.Show(f, new Point(760, 40)); Pump(500); using (var b = new Bitmap(m.Width, m.Height)) { m.DrawToBitmap(b, new Rectangle(0, 0, b.Width, b.Height)); b.Save(Path.Combine(dir, "tools-" + th + suf + ".png")); } m.Close(); Queue.Items.Add(new Queue.Item { Out = "C:\\영상\\여행.mp4", P = 1, State = 2 }); Queue.Items.Add(new Queue.Item { Out = "C:\\영상\\여행 세로.mp4", P = .42, State = 1 }); QueueForm.Show_(f); Pump(300); var qf = Application.OpenForms.OfType<QueueForm>().First(); Take(qf, Path.Combine(dir, "queue-" + th + suf + ".png")); qf.Close(); Queue.Items.Clear(); var sc = new ScopeForm(Ed.I, f); sc.Show(); Pump(700); Take(sc, Path.Combine(dir, "scope-" + th + suf + ".png")); sc.Close(); }
                 if (all) { void Dlg(string n, Form d, Action pre = null) { d.StartPosition = FormStartPosition.Manual; d.Location = new Point(80, 60); d.Show(f); Pump(500); pre?.Invoke(); Pump(300); Take(d, Path.Combine(dir, n + "-" + th + suf + ".png")); d.Close(); d.Dispose(); } if (pj != null) { Dlg("export", new ExportDialog(Ed.I)); Dlg("export-enc", new ExportDialog(Ed.I, 2)); } var s = new SettingsForm(); s.StartPosition = FormStartPosition.Manual; s.Location = new Point(80, 60); s.Show(f); foreach (var k in s.NavKeys()) { s.ShowPage(k); Pump(350); Take(s, Path.Combine(dir, "set-" + k + "-" + th + suf + ".png")); } s.MarkRebuilding(); s.Close(); s.Dispose(); for (int i = 0; i < 3; i++) Dlg("setup" + i, new SetupWizard(i)); }
                 f.Close(); f.Dispose(); Pump(200);
             }

@@ -1,0 +1,6 @@
+edition Acts
+add G:/as/github/EditNow/tests/media/mover.mp4
+track2 0 0 0.109 0.333 0.094 0.167
+export G:/as/github/EditNow/tests/out/s_track.mp4 encode
+fx 0 blur
+preset 0 시험묶음 0

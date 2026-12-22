@@ -7,5 +7,5 @@ for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\
 call "%VS%\VC\Auxiliary\Build\vcvars64.bat" >nul 2>&1
 cd /d "%~dp0"
 if not exist build mkdir build
-cl /nologo /MP /std:c++17 /EHsc /O2 /Oi /GL /MT /utf-8 /W3 /wd4244 /wd4267 /wd4305 /wd4390 /DUNICODE /D_UNICODE /D_CRT_SECURE_NO_WARNINGS /I"%FF%\include" /Fobuild\ /LD util.cpp gpu.cpp reader.cpp audio.cpp comp.cpp text.cpp tools.cpp export.cpp lossless.cpp api.cpp /Fe:build\EditNow.Engine.dll /link /LTCG /OPT:REF /OPT:ICF /LIBPATH:"%FF%\lib" user32.lib ole32.lib
+cl /nologo /MP /std:c++17 /EHsc /O2 /Oi /GL /MT /utf-8 /W3 /wd4244 /wd4267 /wd4305 /wd4390 /DUNICODE /D_UNICODE /D_CRT_SECURE_NO_WARNINGS /I"%FF%\include" /Fobuild\ /LD util.cpp gpu.cpp reader.cpp audio.cpp comp.cpp text.cpp tools.cpp export.cpp bake.cpp lossless.cpp api.cpp /Fe:build\EditNow.Engine.dll /link /LTCG /OPT:REF /OPT:ICF /LIBPATH:"%FF%\lib" user32.lib ole32.lib
 exit /b %errorlevel%

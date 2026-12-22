@@ -91,7 +91,7 @@ struct Mask { int type = 0; bool inv = false; Param x, y, w, h, rot, feather, ro
 struct TextStyle
 {
     std::string text, font; float size = 6; uint32_t color = 0xFFFFFFFF, outline = 0xFF000000, box = 0, shadow = 0; float outlineW = 0.4f, shadowD = 0, spacing = 0, lineH = 1.2f;
-    bool bold = false, italic = false; int align = 1; float boxPad = 1; int valign = 1; float maxW = 90;
+    bool bold = false, italic = false; int align = 1; float boxPad = 1; int valign = 1; float maxW = 90; int anim = 0; float animT = 0; uint32_t color2 = 0xFFFFD84A; int vis = -1;   // anim: 1 타자기 · 2 노래방(색이 차오름). vis: 드러난 글자 수 (-1 = 모두)
     std::string key() const;
 };
 struct Clip
@@ -247,6 +247,8 @@ int waveFile(const std::string& path, int stream, const std::string& out, Progre
 int keyframes(const std::string& path, std::vector<tick>& out, ProgressFn cb, void* user);
 int exportTimeline(const J& job, ProgressFn cb, void* user);
 int makeProxy(const J& job, ProgressFn cb, void* user);
+int bakeFile(const J& job, ProgressFn cb, void* user); int findScenes(const J& job, ProgressFn cb, void* user);
+std::vector<std::string> encoderOrder(const std::string& codec, const std::string& want, UINT vendor); AVCodecContext* openVideoEnc(const std::string& name, int w, int h, AVRational fps, AVRational tb, const J& o, bool ten, bool global, GpuP gpu, bool d3d);
 int losslessCut(const J& job, ProgressFn cb, void* user);
 int stabilize(const J& job, ProgressFn cb, void* user);
 extern thread_local std::string gInfo;   // 끝난 작업의 결과 (JSON)

@@ -1,0 +1,10 @@
+edition Acts
+add G:/as/github/EditNow/tests/media/cam.mp4
+put "G:/as/github/EditNow/tests/out/demo/잔잔한 음악.wav" 0
+len 0:0 12
+mute 0
+export G:/as/github/EditNow/tests/out/s_mus0.mp4 encode --height 180
+undo
+duck 0:0 12
+mute 0
+export G:/as/github/EditNow/tests/out/s_mus1.mp4 encode --height 180

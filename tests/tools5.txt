@@ -1,0 +1,9 @@
+edition Edits
+add G:/as/github/EditNow/tests/media/a_h264.mp4
+now 2
+tail
+gif G:/as/github/EditNow/tests/out/w.gif gif 180 12
+gif G:/as/github/EditNow/tests/out/w.apng.png apng 180 12
+frames G:/as/github/EditNow/tests/out/seq
+reframe 1080 1920
+export G:/as/github/EditNow/tests/out/w_vert.mp4 encode

@@ -1,0 +1,39 @@
+edition Edits
+add G:/as/github/EditNow/tests/media/a_h264.mp4 G:/as/github/EditNow/tests/media/b_h264.mp4
+now 6
+tail
+slip 0 2
+expect 1@60+180 2@0+360
+roll 1 1
+expect 1@60+210 2@30+330
+roll 1 -1
+roll 1 -1
+expect 1@60+180 2@0+360
+undo
+undo
+expect 1@0+180 2@0+360
+now 3
+freeze 2
+expect 1@0+90 3@0+60 1@90+90 2@0+360
+export G:/as/github/EditNow/tests/out/w_freeze.mp4 encode
+undo
+ramp 0 2
+undo
+now 3
+split
+jl 1 j 0.5
+tracks M[0+90,90+90,180+360] A[75+105]
+undo
+jl 0 l 0.5
+tracks M[0+90,90+90,180+360] A[0+105]
+undo
+undo
+mark 2
+mark 4
+splitmarks
+expect 1@0+60 1@60+60 1@120+60 2@0+360
+chapters
+edl G:/as/github/EditNow/tests/out/w.edl
+fcpxml G:/as/github/EditNow/tests/out/w.fcpxml
+queue G:/as/github/EditNow/tests/out/q1.mp4 G:/as/github/EditNow/tests/out/q2.mp4
+collect G:/as/github/EditNow/tests/out/collect

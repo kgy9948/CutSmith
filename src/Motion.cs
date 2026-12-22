@@ -32,7 +32,7 @@ namespace EditNow
     /// <summary>미리보기 위에 떠서 확대할 네모를 고르는 판 (비율은 화면과 같게)</summary>
     sealed class ZoomPick : Control
     {
-        readonly Bitmap _b; Point _a; Rectangle _r; bool _d; public Action<RectangleF> Done; Rectangle _v;
+        readonly Bitmap _b; Point _a; Rectangle _r; bool _d; public Action<RectangleF> Done; Rectangle _v; public bool Aspect = true;
         public ZoomPick(Bitmap b, Rectangle view) { _b = b; _v = view; Cursor = Cursors.Cross; SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.Selectable, true); }
         protected override void Dispose(bool d) { if (d) _b?.Dispose(); base.Dispose(d); }
         void End(RectangleF r) { var f = Done; Done = null; f?.Invoke(r); }
@@ -40,21 +40,21 @@ namespace EditNow
         protected override void OnMouseDown(MouseEventArgs e) { if (e.Button != MouseButtons.Left) { End(RectangleF.Empty); return; } _d = true; _a = new Point(Math.Max(_v.X, Math.Min(_v.Right, e.X)), Math.Max(_v.Y, Math.Min(_v.Bottom, e.Y))); }
         protected override void OnMouseMove(MouseEventArgs e)
         {
-            if (!_d) return; double asp = _v.Width / (double)_v.Height; int sx = e.X < _a.X ? -1 : 1, sy = e.Y < _a.Y ? -1 : 1; double w = Math.Max(Math.Abs(e.X - _a.X), Math.Abs(e.Y - _a.Y) * asp); w = Math.Min(w, Math.Min(sx > 0 ? _v.Right - _a.X : _a.X - _v.X, (sy > 0 ? _v.Bottom - _a.Y : _a.Y - _v.Y) * asp)); int W = (int)w, H = (int)(w / asp); _r = new Rectangle(sx > 0 ? _a.X : _a.X - W, sy > 0 ? _a.Y : _a.Y - H, W, H); Invalidate();
+            if (!_d) return; if (!Aspect) { int X = Math.Max(_v.X, Math.Min(_v.Right, e.X)), Y = Math.Max(_v.Y, Math.Min(_v.Bottom, e.Y)); _r = Rectangle.FromLTRB(Math.Min(X, _a.X), Math.Min(Y, _a.Y), Math.Max(X, _a.X), Math.Max(Y, _a.Y)); Invalidate(); return; } double asp = _v.Width / (double)_v.Height; int sx = e.X < _a.X ? -1 : 1, sy = e.Y < _a.Y ? -1 : 1; double w = Math.Max(Math.Abs(e.X - _a.X), Math.Abs(e.Y - _a.Y) * asp); w = Math.Min(w, Math.Min(sx > 0 ? _v.Right - _a.X : _a.X - _v.X, (sy > 0 ? _v.Bottom - _a.Y : _a.Y - _v.Y) * asp)); int W = (int)w, H = (int)(w / asp); _r = new Rectangle(sx > 0 ? _a.X : _a.X - W, sy > 0 ? _a.Y : _a.Y - H, W, H); Invalidate();
         }
-        protected override void OnMouseUp(MouseEventArgs e) { _d = false; if (_r.Width < T.Dpi(24)) { _r = Rectangle.Empty; Invalidate(); return; } End(new RectangleF((_r.X - _v.X) / (float)_v.Width, (_r.Y - _v.Y) / (float)_v.Height, _r.Width / (float)_v.Width, _r.Height / (float)_v.Height)); }
+        protected override void OnMouseUp(MouseEventArgs e) { _d = false; if (_r.Width < T.Dpi(Aspect ? 24 : 10) || _r.Height < T.Dpi(8)) { _r = Rectangle.Empty; Invalidate(); return; } End(new RectangleF((_r.X - _v.X) / (float)_v.Width, (_r.Y - _v.Y) / (float)_v.Height, _r.Width / (float)_v.Width, _r.Height / (float)_v.Height)); }
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics; g.Clear(Color.Black); if (_b != null) g.DrawImage(_b, _v); using (var rg = new Region(_v)) { if (_r.Width > 0) rg.Exclude(_r); using (var b = new SolidBrush(Color.FromArgb(130, 0, 0, 0))) g.FillRegion(b, rg); } if (_r.Width > 0) using (var p = new Pen(T.Cur.Accent, T.Dpi(2))) g.DrawRectangle(p, _r);
-            string s = I18n.T("확대할 곳을 네모로 그리세요 (Esc 취소)"); var z = TextRenderer.MeasureText(s, T.Cur.Font); var q = new Rectangle((Width - z.Width) / 2 - T.Dpi(12), T.Dpi(12), z.Width + T.Dpi(24), z.Height + T.Dpi(12)); g.SmoothingMode = SmoothingMode.AntiAlias; using (var p = Theme.RoundRect(q, q.Height / 2f)) using (var b = new SolidBrush(Color.FromArgb(215, 20, 20, 24))) g.FillPath(b, p); TextRenderer.DrawText(g, s, T.Cur.Font, q, Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            string s = I18n.T(Aspect ? "확대할 곳을 네모로 그리세요 (Esc 취소)" : "따라갈 곳을 네모로 그리세요 (Esc 취소)"); var z = TextRenderer.MeasureText(s, T.Cur.Font); var q = new Rectangle((Width - z.Width) / 2 - T.Dpi(12), T.Dpi(12), z.Width + T.Dpi(24), z.Height + T.Dpi(12)); g.SmoothingMode = SmoothingMode.AntiAlias; using (var p = Theme.RoundRect(q, q.Height / 2f)) using (var b = new SolidBrush(Color.FromArgb(215, 20, 20, 24))) g.FillPath(b, p); TextRenderer.DrawText(g, s, T.Cur.Font, q, Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         }
     }
     public sealed partial class Preview
     {
         /// <summary>지금 화면에서 네모를 고르게 한다</summary>
-        public void PickZoom(Action<RectangleF> done)
+        public void PickZoom(Action<RectangleF> done, bool aspect = true)
         {
-            if (E.P.Dur == 0 || E.Player == IntPtr.Zero) return; E.Pause(); double k = Math.Min(Width / (double)E.P.W, Height / (double)E.P.H); int w = Math.Max(16, (int)(E.P.W * k)) & ~1, h = Math.Max(16, (int)(E.P.H * k)) & ~1; var b = MainForm.Frame(E, E.Now, w, h); ZoomPick z = null; z = new ZoomPick(b, new Rectangle((Width - w) / 2, (Height - h) / 2, w, h)) { Dock = DockStyle.Fill, Done = r => { BeginInvoke(new Action(() => { Controls.Remove(z); z.Dispose(); if (r.Width > 0) done(r); })); } }; Controls.Add(z); z.BringToFront(); z.Focus();
+            if (E.P.Dur == 0 || E.Player == IntPtr.Zero) return; E.Pause(); double k = Math.Min(Width / (double)E.P.W, Height / (double)E.P.H); int w = Math.Max(16, (int)(E.P.W * k)) & ~1, h = Math.Max(16, (int)(E.P.H * k)) & ~1; var b = MainForm.Frame(E, E.Now, w, h); ZoomPick z = null; z = new ZoomPick(b, new Rectangle((Width - w) / 2, (Height - h) / 2, w, h)) { Dock = DockStyle.Fill, Aspect = aspect, Done = r => { BeginInvoke(new Action(() => { Controls.Remove(z); z.Dispose(); if (r.Width > 0) done(r); })); } }; Controls.Add(z); z.BringToFront(); z.Focus();
         }
     }
     public sealed partial class Inspector

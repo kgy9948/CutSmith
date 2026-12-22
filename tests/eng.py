@@ -5,7 +5,7 @@ FF = os.environ.get('EN_FF', os.path.join(ROOT, 'ffmpeg', 'bin'))
 if not os.path.exists(FF): FF = os.path.dirname(os.path.realpath(__import__('shutil').which('ffmpeg')))
 FFM, FFP = 'ffmpeg', 'ffprobe'
 os.add_dll_directory(FF)
-D = C.CDLL(os.path.join(ROOT, 'engine', 'build', 'EditNow.Engine.dll'))
+D = C.CDLL(os.environ.get('EN_DLL', os.path.join(ROOT, 'engine', 'build', 'EditNow.Engine.dll')))
 TPS = 705600000
 M = lambda n: os.path.join(ROOT, 'tests', 'media', n)
 O = lambda n: os.path.join(ROOT, 'tests', 'out', n)

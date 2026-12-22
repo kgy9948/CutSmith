@@ -1,0 +1,8 @@
+edition Acts
+add "G:/as/github/EditNow/tests/out/demo/노을 산.mp4" G:/as/github/EditNow/tests/media/cold.mp4
+len 0 4
+match 1 0
+export G:/as/github/EditNow/tests/out/s_match.mp4 encode
+undo
+autocolor 1
+export G:/as/github/EditNow/tests/out/s_auto.mp4 encode

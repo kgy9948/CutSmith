@@ -1,0 +1,5 @@
+edition Edits
+add G:/as/github/EditNow/tests/media/shaky.mp4
+bake 0 stab
+export G:/as/github/EditNow/tests/out/w_stab.mp4 encode
+bake 0 smooth2

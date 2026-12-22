@@ -77,7 +77,7 @@ namespace EditNow
                 case Hit.Map: E.Pause(); MapTo(e.X); break;
                 case Hit.Ruler: case Hit.Empty: E.Pause(); _t0 = Prefs.FixedNow ? E.Now : _view; if (!Prefs.FixedNow && h == Hit.Ruler) E.Seek(At(e.X)); break;
                 case Hit.Head: case Hit.Tail: E.Pause(); if (!E.Sel.Contains(c.Id)) E.Select(c.Id); _undo = E.P.ToJson(); _trimD = 0; _hold = true; break;
-                case Hit.Clip: if (_multi) E.SelToggle(c.Id); break;
+                case Hit.Clip: if (_multi) E.SelToggle(c.Id); else if (!E.Sel.Contains(c.Id)) { E.Select(c.Id); if ((ModifierKeys & Keys.Alt) == 0) E.Mates(); } break;
             }
             base.OnMouseDown(e);
         }
@@ -131,8 +131,9 @@ namespace EditNow
                     if (_trimD != 0) { var after = E.P; var before = Project.FromJson(_undo); E.P = after; E.Do("길이 바꾸기", () => { }); }
                     break;
                 case Hit.Clip:
-                    if (!_moved) { if (!_multi) E.Select(_dClip.Id); if (!Prefs.FixedNow) { } }
+                    if (!_moved) { if (!_multi) { E.Select(_dClip.Id); if ((ModifierKeys & Keys.Alt) == 0) E.Mates(); } }
                     else if (_drop >= 0) { var ids = E.P.Main.Clips.Where(c => E.Sel.Contains(c.Id)).Select(c => c.Id).ToList(); if (E.P.Main.Clips.Contains(_dClip)) { E.MoveMain(ids, _drop); E.Seek(E.P.Find(_dClip.Id, out _).Start); } else E.ToMain(_dClip, _drop); }
+                    else if (E.Sel.Count > 1 && E.Sel.Contains(_dClip.Id) && E.TrackOf(_dClip) != E.P.Main && E.MoveTogether(_dropT - _dClip.Start)) { }
                     else if (_dropTrack != null || _dropNew) E.MoveFree(_dClip, _dropT, _dropNew ? null : _dropTrack);
                     break;
             }

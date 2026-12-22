@@ -490,3 +490,171 @@ LUT 파일 고르기 (.cube)…	Choose LUT file (.cube)…
 작은 소리 끊기	Gate
 트랙 소리 다듬기	Track audio processing
 트랙 소리 다듬기 (EQ · 컴프레서)…	Track audio processing (EQ, compressor)…
+움직임	Motion
+차오를 색	Fill colour
+대기열에 넣기	Add to queue
+빠른 설정	Presets
+직접 고르기	Custom
+유튜브 1080p	YouTube 1080p
+유튜브 4K	YouTube 4K
+쇼츠 · 릴스 · 틱톡 (세로 1080×1920)	Shorts, Reels, TikTok (vertical 1080×1920)
+인스타그램 정사각형 (1080×1080)	Instagram square (1080×1080)
+디스코드 10 MB 이하	Discord under 10 MB
+카카오톡 · 문자 (작게)	Messaging (small)
+편집용 원본 (ProRes)	Editing master (ProRes)
+용도	Purpose
+지금 프로젝트의 화면 비율이 달라 위아래에 검은 띠가 생깁니다. 도구 › 화면에서 비율을 먼저 바꾸면 화면이 가득 찹니다.	The project has a different shape, so black bars will appear. Change it first in Tools › Picture to fill the frame.
+같은 이름의 파일이 이미 대기열에 있습니다.	A file with this name is already in the queue.
+대기열에 넣었습니다: {0}	Added to queue: {0}
+도구	Tools
+내보내기 대기열이 아직 끝나지 않았습니다. 닫으면 멈춥니다. 닫을까요?	The export queue isn't finished. Closing will stop it. Close anyway?
+정지 화면 2초 넣기	Insert 2-second freeze frame
+내용 한 프레임 앞으로 (슬립)	Slip content back one frame
+내용 한 프레임 뒤로 (슬립)	Slip content forward one frame
+이음매 한 프레임 앞으로 (롤)	Roll cut back one frame
+이음매 한 프레임 뒤로 (롤)	Roll cut forward one frame
+묶기	Group
+묶음 풀기	Ungroup
+스코프 (화면 분석)	Scopes
+시작	Start
+장면 {0}	Scene {0}
+내보내기 대기열	Export queue
+끝난 것 지우기	Clear finished
+비어 있습니다. 내보내기 창에서 '대기열에 넣기' 를 누르면 여기에 쌓입니다.	The queue is empty. Press Add to queue in the export window to fill it.
+기다리는 중	Waiting
+만드는 중	Exporting
+끝	Done
+실패	Failed
+소리만 내보내기	Export audio only
+1분이 넘으면 파일이 아주 커집니다. 계속할까요?	Over a minute the file gets very large. Continue?
+계속	Continue
+그림을 담을 폴더	Folder for the images
+그림 연속	Image sequence
+챕터를 복사했습니다. 유튜브 설명란에 붙여넣으세요.	Chapters copied. Paste them into the YouTube description.
+프로젝트를 모을 폴더	Folder to collect the project into
+프로젝트 모으기	Collect project
+내용 밀기 (슬립)	Slip
+이음매 옮기기 (롤)	Roll
+지금 선을 영상 클립 위에 놓아 주세요.	Put the Now line over a video clip first.
+정지 화면	Freeze frame
+느렸다 빨라지기	Slow to fast
+빨랐다 느려지기	Fast to slow
+가운데만 느리게 (히어로)	Slow in the middle (hero)
+가운데만 빠르게 (점프)	Fast in the middle (jump)
+느림 · 빠름 번갈아	Alternate slow and fast
+속도 램프	Speed ramp
+클립 {0}개를 묶었습니다.	Grouped {0} clips.
+소리가 있는 영상 클립을 먼저 고르세요.	Select a video clip with audio first.
+원본에 여분이 없어 소리를 늘릴 수 없습니다.	The source has no spare audio to extend into.
+소리 먼저 (J 컷)	J-cut
+소리 늦게 (L 컷)	L-cut
+음량 맞추기	Match loudness
+맞는 자리가 프로젝트 시작보다 앞입니다.	The match falls before the start of the project.
+소리로 맞추기	Sync by sound
+박자에 표시	Beat markers
+표시마다 나누기	Split at markers
+장면마다 나누기	Split at scene changes
+화면 비율 바꾸기	Change frame shape
+서서히	Fade
+아래에서 위로	Rise up
+튀어나오기	Pop
+타자기	Typewriter
+노래방 (색이 차오름)	Karaoke (colour fill)
+엔딩 롤 (아래→위)	Credit roll (upwards)
+흘러가기 (오른쪽→왼쪽)	Ticker (right to left)
+흔들흔들	Wiggle
+글자 움직임	Text motion
+큰 제목	Big title
+이름표 (왼쪽 아래)	Name tag (lower left)
+뉴스 띠	News strip
+인용문	Quote
+엔딩 크레딧	End credits
+이모지 스티커	Emoji sticker
+제목을 입력하세요	Type your title
+이름 · 직함	Name · Role
+속보  여기에 소식을 적으세요	BREAKING  Type the news here
+“마음에 남는 한마디”	“A line worth remembering”
+만든 사람들\n\n기획  이름\n촬영  이름\n편집  이름\n\n고맙습니다	Credits\n\nDirected by  Name\nFilmed by  Name\nEdited by  Name\n\nThank you
+제목 넣기	Add title
+흔들림 보정	Stabilize
+손떨림을 분석해 부드럽게 만듭니다. 가장자리가 조금 잘립니다.	Analyses hand shake and smooths it. The edges are cropped slightly.
+부드러운 슬로모션용 (프레임 2배)	Smooth slow motion (2× frames)
+없는 화면을 계산해 끼워 넣습니다. CPU 로 처리해 오래 걸립니다.	Calculates the missing frames in between. Runs on the CPU, so it takes a while.
+아주 부드러운 슬로모션용 (프레임 4배)	Extra smooth slow motion (4× frames)
+없는 화면을 계산해 끼워 넣습니다. CPU 로 처리해 매우 오래 걸립니다.	Calculates the missing frames in between. Runs on the CPU and takes a long time.
+강한 노이즈 제거	Strong noise removal
+여러 화면을 비교해 어두운 영상의 알갱이를 지웁니다.	Compares several frames to clean grain from dark footage.
+깜빡임 없애기	Remove flicker
+타임랩스 · 형광등의 밝기 출렁임을 고르게 합니다.	Evens out brightness pulsing from time-lapses or fluorescent light.
+가로줄 없애기 (디인터레이스)	Deinterlace
+옛 방송 · 캠코더 영상의 빗살 무늬를 없앱니다.	Removes the comb pattern of old broadcast and camcorder video.
+움직임 잔상	Motion trails
+앞 화면을 겹쳐 움직이는 것이 길게 남습니다.	Blends previous frames so movement leaves a trail.
+계단 무늬 없애기	Remove banding
+하늘 같은 곳의 색 띠를 부드럽게 합니다.	Smooths colour steps in areas such as skies.
+스코프	Scopes
+히스토그램	Histogram
+파형	Waveform
+벡터	Vector
+영상 클립을 먼저 고르세요.	Select a video clip first.
+클립을 먼저 고르세요.	Select a clip first.
+원본은 그대로 두고 새 파일을 만들어 바꿔 끼웁니다.	Your source stays as it is; a new file is made and swapped in.
+새 파일로 바꿨습니다. 되돌리기로 원본에 돌아갈 수 있습니다.	Swapped in the new file. Undo returns to the source.
+장면이 바뀌는 곳을 찾아 나눕니다. 얼마나 예민하게 찾을까요?	Finds scene changes and splits there. How sensitive should it be?
+크게 바뀔 때만	Only big changes
+조금만 바뀌어도	Even small changes
+장면 찾는 중	Finding scenes
+장면이 바뀌는 곳을 찾지 못했습니다.	No scene changes were found.
+장면 {0}개로 나눴습니다.	Split into {0} scenes.
+본편이 아닌 트랙의 클립을 고르세요. 본편 소리에 맞춰 옮깁니다.	Select a clip that isn't on the main track. It will be moved to match the main audio.
+같은 소리를 찾지 못했습니다.	No matching sound was found.
+{0:0.00}초 옮겨 맞췄습니다.	Moved {0:0.00} s to match.
+장면마다 나누기…	Split at scene changes…
+{0}곳을 나눴습니다.	Split in {0} place(s).
+소리 먼저 0.5초 (J 컷)	J-cut, audio 0.5 s early
+소리 늦게 0.5초 (L 컷)	L-cut, audio 0.5 s late
+고른 클립 음량 맞추기 (-1 dB)	Match loudness of selection (-1 dB)
+클립 {0}개의 음량을 맞췄습니다.	Matched {0} clip(s).
+본편 소리에 자동으로 맞추기	Sync to main audio
+박자에 표시 넣기	Mark beats
+박자 {0}곳에 표시했습니다.	Marked {0} beats.
+제목 · 글자	Titles
+세로 화면으로 (9:16)	Vertical (9:16)
+정사각형으로 (1:1)	Square (1:1)
+가로 화면으로 (16:9)	Landscape (16:9)
+다른 형식으로 내보내기	Export other formats
+소리만…	Audio only…
+움직이는 PNG…	Animated PNG…
+그림 연속 (PNG)…	Image sequence (PNG)…
+편집 목록 (EDL)…	Edit list (EDL)…
+유튜브 챕터 복사	Copy YouTube chapters
+프로젝트와 원본 한 폴더로 모으기…	Collect project and sources…
+내보내기 대기열…	Export queue…
+따라갈 곳을 네모로 그리세요 (Esc 취소)	Draw a box around what to follow (Esc to cancel)
+따라가며 가리기	Tracked censor
+따라다니기	Follow motion
+말할 때 음악 줄이기	Duck music under speech
+색 맞추기	Match colour
+자동 색 보정	Auto colour
+효과 묶음	Effect presets
+따라다닐 자막이나 겹친 화면을 지금 선 위에 먼저 놓아 주세요.	Put the caption or overlay that should follow over the Now line first.
+따라갈 곳을 네모로 그리세요.	Draw a box around what to follow.
+움직임 따라가는 중	Tracking motion
+따라갈 수 없었습니다. 무늬가 뚜렷한 곳을 골라 보세요.	Tracking failed. Try an area with a clear pattern.
+{0:0.0}초까지 따라간 뒤 놓쳤습니다. 거기서부터 다시 할 수 있습니다.	Followed for {0:0.0} s, then lost it. You can continue from there.
+끝까지 따라갔습니다.	Tracked to the end.
+바꿀 클립을 고르고, 기준으로 삼을 클립 위에 지금 선을 놓아 주세요.	Select the clip to change, then put the Now line over the reference clip.
+지금 선 아래 클립의 색에 맞췄습니다.	Matched to the clip under the Now line.
+따라가며 모자이크…	Tracked mosaic…
+따라가며 흐리게…	Tracked blur…
+자막 · 겹친 화면이 따라다니게…	Make caption or overlay follow…
+지금 선의 클립에 색 맞추기	Match colour to clip at Now line
+말할 때 이 음악 줄이기 (-12 dB)	Duck this music under speech (-12 dB)
+다른 트랙에서 말소리를 찾지 못했습니다.	No speech was found on other tracks.
+말소리 {0}곳에서 음악을 줄였습니다.	Ducked the music in {0} place(s).
+고른 클립의 효과를 저장…	Save effects of selected clip…
+이 클립에는 효과가 없습니다.	This clip has no effects.
+묶음 이름	Preset name
+묶음 지우기…	Delete preset…
+지울 묶음	Preset to delete
+이 PC 에는 무거운 화면이라 끊깁니다. 미디어 목록에서 오른쪽 클릭 › 프록시 만들기를 하면 부드러워집니다. 결과물은 원본으로 만듭니다.	This scene is heavy for your PC, so playback stutters. Right-click the media and choose Create proxy to smooth it out. Exports still use the originals.

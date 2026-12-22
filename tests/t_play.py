@@ -20,4 +20,7 @@ if 'cut' in which: run('0.5초마다 자른 클립', tl(dict(clips=[clip(M('a_h2
 if 'back' in which: run('거꾸로 재생', one('a_h264.mp4', 20), 3, -1.0, t(10), .15)
 if 'two' in which: run('겹친 두 트랙', tl(dict(clips=[clip(M('a_h264.mp4'), 0, t(10))]), dict(clips=[clip(M('c_hevc.mp4'), 0, t(10), scale=.4, x=25, y=25)])))
 if 'x2' in which: run('2배 빨리 재생', one('a_h264.mp4', 20), 3, 2.0)
+if 'three' in which:
+    px = O('p3.enproxy.mkv'); r, i = job('proxy', dict(src=M('h_4k60.mp4'), out=px, h=540)); assert r == 0, i
+    q = lambda k: dict(clip(M('h_4k60.mp4'), 0, t(8), t(k * 3), scale=1 if k == 0 else .4, x=0 if k == 0 else (.25 if k == 1 else -.25)), proxy=px); T3 = tl(*[dict(clips=[q(k)]) for k in range(3)], w=3840, h=2160, fn=60); D.en_set(p.h, C.c_double(1), 1, C.c_float(0), 0, 0); run('4K60 세 겹 (프록시)', T3, 4)
 D.en_close(p.h); done()

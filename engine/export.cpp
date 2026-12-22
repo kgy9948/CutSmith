@@ -21,7 +21,7 @@ AVCodecContext* openVideoEnc(const std::string& name, int w, int h, AVRational f
     if (name == "libx264") { S("preset", speed == 0 ? "veryfast" : speed == 2 ? "slow" : "medium"); if (!br) I("crf", q); }
     else if (name == "libx265") { S("preset", speed == 0 ? "ultrafast" : speed == 2 ? "medium" : "fast"); if (!br) I("crf", q + 2); S("x265-params", "log-level=none"); }
     else if (name == "libsvtav1") { I("preset", speed == 0 ? 9 : speed == 2 ? 6 : 8); if (!br) I("crf", std::min(63, q * 3 / 2 + 2)); }
-    else if (prores) { I("profile", (int)o.num("prores", 2)); S("vendor", "apl0"); }
+    else if (prores) { I("profile", (int)o.num("prores", 3)); S("vendor", "apl0"); }
     else if (name.find("_nvenc") != std::string::npos) { S("preset", speed == 0 ? "p3" : speed == 2 ? "p6" : "p5"); S("tune", "hq"); S("rc", "vbr"); if (!br) { I("cq", name[0] == 'a' ? q * 3 / 2 + 2 : q); e->bit_rate = 0; } I("spatial-aq", 1); }
     else if (name.find("_amf") != std::string::npos) { S("usage", "transcoding"); S("quality", speed == 0 ? "speed" : speed == 2 ? "quality" : "balanced"); if (!br) { S("rc", "cqp"); int k = name[0] == 'a' ? q * 5 : q; I("qp_i", k); I("qp_p", k + (name[0] == 'a' ? 10 : 2)); if (name[1] == '2') I("qp_b", k + 4); } else S("rc", "vbr_peak"); if (name[0] == 'h' && name[1] == 'e') S("header_insertion_mode", "gop"); }
     else if (name.find("_qsv") != std::string::npos) { S("preset", speed == 0 ? "veryfast" : speed == 2 ? "slow" : "medium"); if (!br) e->global_quality = q + 2; }

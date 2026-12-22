@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.3.0 (2026-12-22) — 심화 도구 · Advanced tools
+- **도구 메뉴**(창 오른쪽 위)에 심화 기능을 모았습니다
+- **자르기**: 장면마다 나누기, 표시마다 나누기, 슬립 · 롤, J · L 컷, 묶기, 본편 소리에 자동으로 맞추기, 박자에 표시
+- **속도**: 정지 화면(F), 속도 램프 5가지, 프레임을 계산해 채우는 슬로모션
+- **움직임 추적**: 따라가며 모자이크 · 흐리게, 자막이나 겹친 화면이 따라다니게
+- **화면**: 흔들림 보정, 강한 노이즈 제거, 깜빡임 · 가로줄 · 계단 무늬 없애기, 세로 · 정사각 전환, 자동 색 보정, 화면끼리 색 맞추기, 스코프 4가지(F9)
+- **글자**: 움직임 8가지(타자기 · 노래방 · 엔딩 롤 등), 제목 6가지
+- **소리**: 말할 때 음악 줄이기, 음량 맞추기
+- **내보내기**: 유튜브 · 쇼츠 · 디스코드 등 빠른 설정, 대기열, 소리만, GIF · 움직이는 PNG · 그림 연속, EDL · FCPXML, 유튜브 챕터, 한 폴더로 모으기
+- 고침: ProRes 422 HQ 가 Standard 로 만들어지던 문제
+- 효과 묶음 저장, 효과를 두 번째부터 바로 표시, 재생 중에는 뒤 분석을 멈춰 덜 끊김, 무거운 화면이면 프록시 권유
+
+---
+- **Tools menu** at the top right gathers the advanced features
+- **Cutting**: split at scene changes or markers, slip, roll, J/L-cuts, grouping, sync by sound, beat markers
+- **Speed**: freeze frame (F), five speed ramps, frame-interpolated slow motion
+- **Motion tracking**: tracked mosaic or blur, captions and overlays that follow
+- **Picture**: stabilization, strong denoise, deflicker, deinterlace, deband, vertical and square reframing, auto colour, colour matching, four scopes (F9)
+- **Titles**: eight text motions including typewriter, karaoke and credit roll, six templates
+- **Audio**: ducking under speech, loudness matching
+- **Export**: presets for YouTube, Shorts, Discord and more, a queue, audio only, GIF, animated PNG, image sequences, EDL, FCPXML, YouTube chapters, project collection
+- Fixed: ProRes 422 HQ was written as Standard
+- Effect presets, faster effect loading, background analysis pauses during playback, proxy suggestion for heavy scenes
+
 ## 1.2.0 (2026-12-22) — Acts 판 · The Acts edition
 - **Acts 판**: Cuts · Edits · Acts 를 창 위쪽에서 오갑니다
 - **크로마키**: 화면에서 지울 색을 바로 찍고 허용 범위 · 부드러움 · 색 번짐을 맞춥니다. 밝기 · 한 가지 색으로 지우기도 됩니다

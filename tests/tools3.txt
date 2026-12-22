@@ -1,0 +1,4 @@
+edition Edits
+add G:/as/github/EditNow/tests/media/scenes.mp4
+scenes 0 50 split
+expect 1@0+40 1@40+50 1@90+40

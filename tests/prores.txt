@@ -1,0 +1,5 @@
+edition Cuts
+add G:/as/github/EditNow/tests/media/a_h264.mp4
+now 3
+tail
+export G:/as/github/EditNow/tests/out/pr.mov encode --codec prores --audio pcm24

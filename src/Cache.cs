@@ -15,6 +15,8 @@ namespace EditNow
 {
     public static class Cache
     {
+        /// <summary>재생 중에는 뒤에서 하는 분석(파형 · 키프레임)을 잠깐 멈춰 디스크와 CPU 를 양보한다</summary>
+        public static volatile bool Hold; static void Wait() { while (Hold && !_quit) Thread.Sleep(60); }
         public static string Dir { get { if (_dir == null) { _dir = Kit.Portable ? Path.Combine(Kit.DataDir, "cache") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NAMU.LABS", "EditNow", "cache"); try { Directory.CreateDirectory(_dir); } catch (Exception ex) { Kit.Log("캐시 폴더: " + ex.Message); } } return _dir; } }
         static string _dir;
         /// <summary>새로 준비된 것이 있음 (백그라운드 스레드에서 부름)</summary>
@@ -121,7 +123,7 @@ namespace EditNow
                 try { j.Value(); } catch (Exception ex) { Kit.Log("분석: " + ex.Message); } Busy = ""; lock (_jobs) _jobKeys.Remove(j.Key); Notify();
             }
         }
-        static En.Progress Prog(string what) { Busy = what; BusyPct = 0; return (f, i, u) => { BusyPct = (int)(f * 100); return _quit ? 1 : 0; }; }
+        static En.Progress Prog(string what) { Busy = what; BusyPct = 0; return (f, i, u) => { BusyPct = (int)(f * 100); Wait(); return _quit ? 1 : 0; }; }
         public sealed class Wave { public byte[] D; public int N; public long Used; public sbyte Lo(int i) => (sbyte)D[16 + i * 2]; public sbyte Hi(int i) => (sbyte)D[17 + i * 2]; }
         static readonly Dictionary<string, Wave> _wave = new Dictionary<string, Wave>(); static readonly HashSet<string> _bad = new HashSet<string>(); static long _tick;
         /// <summary>1초에 100칸, 칸마다 최소 · 최대. 아직 없으면 null</summary>

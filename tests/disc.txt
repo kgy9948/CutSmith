@@ -1,0 +1,3 @@
+edition Cuts
+add G:/as/github/EditNow/tests/media/a_h264.mp4 G:/as/github/EditNow/tests/media/b_h264.mp4
+export G:/as/github/EditNow/tests/out/disc.mp4 encode --kbps 2306 --audio aac

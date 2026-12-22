@@ -1,0 +1,15 @@
+edition Edits
+add G:/as/github/EditNow/tests/media/cam.mp4
+put G:/as/github/EditNow/tests/media/mic.wav 0
+sync 0:0
+undo
+loud -1
+beats 0 0.2
+title 가나다라마바사아자차 2
+anim 0:0 4
+export G:/as/github/EditNow/tests/out/w_type.mp4 encode
+anim 0:0 5
+export G:/as/github/EditNow/tests/out/w_kara.mp4 encode
+audio G:/as/github/EditNow/tests/out/w.mp3
+audio G:/as/github/EditNow/tests/out/w.flac
+scope G:/as/github/EditNow/tests/out/scope.png 1

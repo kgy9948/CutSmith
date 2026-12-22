@@ -109,9 +109,9 @@ FrameP Compositor::frameOf(const Clip& c, tick t, int w, int h)
         const std::string& p = useProxy && !c.proxy.empty() ? c.proxy : c.src; tick s = std::max<tick>(0, srcTime(c, t));
         auto r = pool->get(c.id, p, s); if (!r) return nullptr; r->paceUs = 0; r->ready = -1; return r->at(s, c.rev != backHint);
     }
-    char k[64]; int md = std::min(8192, std::max(w, h) * 2); snprintf(k, sizeof k, "|%d|%d", w, h); std::string key = c.type == Clip::IMAGE ? "i" + c.src + k : "t" + c.text.key() + k;
+    char k[64]; int md = std::min(8192, std::max(w, h) * 2); snprintf(k, sizeof k, "|%d|%d", w, h); TextStyle ts; if (c.type == Clip::TITLE) { ts = c.text; if (ts.anim) { int n = (int)wide(ts.text).size(); double T = ts.animT > 0 ? ts.animT : std::max(0.05, sec(c.dur) * (ts.anim == 2 ? 0.92 : 0.6)); ts.vis = std::max(0, std::min(n, (int)std::floor(sec(t - c.start) / T * n + 0.0001))); if (ts.anim == 1 && ts.vis >= n) { ts.anim = 0; ts.vis = -1; } } } std::string key = c.type == Clip::IMAGE ? "i" + c.src + k : "t" + ts.key() + k;
     for (auto it = stills.begin(); it != stills.end(); ++it) if (it->first == key) { stills.splice(stills.begin(), stills, it); return stills.front().second; }
-    FrameP f = c.type == Clip::IMAGE ? loadImage(*gpu, c.src, md) : renderText(*gpu, c.text, h, w);
+    FrameP f = c.type == Clip::IMAGE ? loadImage(*gpu, c.src, md) : renderText(*gpu, ts, h, w);
     stills.emplace_front(key, f); if (f) stillBytes += f->g->bytes;
     while (stills.size() > 1 && (stillBytes > (160u << 20) || stills.size() > 400)) { if (stills.back().second) stillBytes -= stills.back().second->g->bytes; stills.pop_back(); }
     return f;
