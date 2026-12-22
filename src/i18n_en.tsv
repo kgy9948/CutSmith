@@ -826,3 +826,5 @@ Ctrl+Shift+F9 로 끝내기	Ctrl+Shift+F9 to stop
 Windows 기본 장치	Windows default
 {0} 장치를 찾지 못했습니다: {1}	{0} not found: {1}
 창을 찾지 못했습니다: {0}	Window not found: {0}
+이 마이크는 Windows 에서 음소거돼 있습니다. Windows 설정 › 시스템 › 소리에서 켜 주세요.	This microphone is muted in Windows. Turn it on in Windows Settings › System › Sound.
+마이크에서 소리가 들어오지 않습니다. 마이크의 음소거 단추와 고른 마이크를 확인해 주세요.	No sound is coming from the microphone. Check its mute button and that the right microphone is selected.

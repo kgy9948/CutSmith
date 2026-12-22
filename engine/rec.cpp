@@ -14,6 +14,7 @@
 #include <mfreadwrite.h>
 #include <audioclient.h>
 #include <mmdeviceapi.h>
+#include <endpointvolume.h>
 #include <functiondiscoverykeys_devpkey.h>
 #include <dwmapi.h>
 #include <timeapi.h>
@@ -207,7 +208,7 @@ static std::string devices()
     for (int k = 0; k < 2; k++)
     {
         r += k ? ",\"outs\":[" : "\"mics\":["; ComPtr<IMMDeviceCollection> c; ComPtr<IMMDevice> df; LPWSTR did = nullptr; std::wstring def; if (en) { if (SUCCEEDED(en->GetDefaultAudioEndpoint(k ? eRender : eCapture, eConsole, &df)) && SUCCEEDED(df->GetId(&did))) { def = did; CoTaskMemFree(did); } en->EnumAudioEndpoints(k ? eRender : eCapture, DEVICE_STATE_ACTIVE, &c); } UINT n = 0; if (c) c->GetCount(&n); bool first = true;
-        for (UINT i = 0; i < n; i++) { ComPtr<IMMDevice> d; c->Item(i, &d); LPWSTR id = nullptr; if (FAILED(d->GetId(&id))) continue; ComPtr<IPropertyStore> ps; PROPVARIANT v; PropVariantInit(&v); std::string nm; if (SUCCEEDED(d->OpenPropertyStore(STGM_READ, &ps)) && SUCCEEDED(ps->GetValue(PKEY_Device_FriendlyName, &v)) && v.vt == VT_LPWSTR) nm = utf8(v.pwszVal); PropVariantClear(&v); r += std::string(first ? "" : ",") + "{\"id\":" + jesc(utf8(id)) + ",\"name\":" + jesc(nm) + ",\"def\":" + (def == id ? "true" : "false") + "}"; first = false; CoTaskMemFree(id); } r += "]";
+        for (UINT i = 0; i < n; i++) { ComPtr<IMMDevice> d; c->Item(i, &d); LPWSTR id = nullptr; if (FAILED(d->GetId(&id))) continue; ComPtr<IPropertyStore> ps; PROPVARIANT v; PropVariantInit(&v); std::string nm; if (SUCCEEDED(d->OpenPropertyStore(STGM_READ, &ps)) && SUCCEEDED(ps->GetValue(PKEY_Device_FriendlyName, &v)) && v.vt == VT_LPWSTR) nm = utf8(v.pwszVal); PropVariantClear(&v); r += std::string(first ? "" : ",") + "{\"id\":" + jesc(utf8(id)) + ",\"name\":" + jesc(nm) + ",\"def\":" + (def == id ? "true" : "false"); ComPtr<IAudioEndpointVolume> ev; BOOL mt = FALSE; float lv = 1; if (SUCCEEDED(d->Activate(__uuidof(IAudioEndpointVolume), CLSCTX_ALL, nullptr, (void**)ev.GetAddressOf()))) { ev->GetMute(&mt); ev->GetMasterVolumeLevelScalar(&lv); } char vb[64]; snprintf(vb, sizeof vb, ",\"mute\":%s,\"vol\":%.3f}", mt ? "true" : "false", lv); r += vb; first = false; CoTaskMemFree(id); } r += "]";
     }
     r += ",\"cams\":["; if (!mfOk()) return r + "]}"; MFStartup(MF_VERSION, MFSTARTUP_LITE); ComPtr<IMFAttributes> a; MFCreateAttributes(&a, 1); a->SetGUID(MF_DEVSOURCE_ATTRIBUTE_SOURCE_TYPE, MF_DEVSOURCE_ATTRIBUTE_SOURCE_TYPE_VIDCAP_GUID); IMFActivate** l = nullptr; UINT32 n = 0; bool first = true; if (SUCCEEDED(MFEnumDeviceSources(a.Get(), &l, &n))) { for (UINT32 i = 0; i < n; i++) { WCHAR *nm = nullptr, *id = nullptr; UINT32 z; l[i]->GetAllocatedString(MF_DEVSOURCE_ATTRIBUTE_FRIENDLY_NAME, &nm, &z); l[i]->GetAllocatedString(MF_DEVSOURCE_ATTRIBUTE_SOURCE_TYPE_VIDCAP_SYMBOLIC_LINK, &id, &z); if (id) { r += std::string(first ? "" : ",") + "{\"id\":" + jesc(utf8(id)) + ",\"name\":" + jesc(nm ? utf8(nm) : "") + "}"; first = false; } CoTaskMemFree(nm); CoTaskMemFree(id); l[i]->Release(); } CoTaskMemFree(l); } MFShutdown(); return r + "]}";
 }
