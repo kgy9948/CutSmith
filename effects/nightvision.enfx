@@ -1,0 +1,6 @@
+//@id nightvision
+//@name 야간 투시 | Night vision
+//@kind video
+//@group 스타일 | Stylize
+//@param amt 0 100 100 세기 | Amount
+float4 effect(float2 uv) { float4 c = src.Sample(smp, uv); float y = pow(luma(c.rgb), 0.65); y += (hash(uv * size + floor(time * 30)) - 0.5) * 0.22; y *= 0.85 + 0.15 * sin(uv.y * size.y * 1.5); y *= smoothstep(0.95, 0.45, length((uv - 0.5) * float2(aspect, 1))); return float4(lerp(c.rgb, saturate(float3(0.12, 1.05, 0.25) * y) * c.a, amt / 100), c.a); }

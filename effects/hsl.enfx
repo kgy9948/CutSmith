@@ -1,0 +1,11 @@
+//@id hsl
+//@name 한 색만 바꾸기 | Selective colour
+//@kind video
+//@group 색 | Colour
+//@color tgt #ff3030 고를 색 | Target colour
+//@param rng 1 100 25 범위 | Range
+//@param dh -180 180 0 색상 | Hue
+//@param ds -100 100 0 채도 | Saturation
+//@param dl -100 100 0 밝기 | Lightness
+//@param only 0 1 0 이 색만 남기기 | Keep only this
+float4 effect(float2 uv) { float4 c = unpre(src.Sample(smp, uv)); float3 h = rgb2hsv(c.rgb), k = rgb2hsv(tgt); float d = abs(h.x - k.x); d = min(d, 1 - d); float r = rng / 100 * 0.35, m = (1 - smoothstep(r * 0.6, r, d)) * smoothstep(0.04, 0.16, h.y); if (only > 0.5) return pre(float4(lerp(luma(c.rgb).xxx, c.rgb, m), c.a)); float3 q = h; q.x = frac(q.x + dh / 360 + 1); q.y = saturate(q.y * (1 + ds / 100)); q.z = saturate(q.z * (1 + dl / 100)); return pre(float4(lerp(c.rgb, hsv2rgb(q), m), c.a)); }

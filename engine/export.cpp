@@ -81,7 +81,7 @@ static int runOnce(const J& job, const Timeline& tl, const std::string& vname, b
         int r = avformat_alloc_output_context2(&o, nullptr, fmtOf(cont), part.c_str()); if (r < 0) { setErr("형식 %s: %s", cont.c_str(), averr(r).c_str()); early = false; break; } bool gh = o->oformat->flags & AVFMT_GLOBALHEADER;
         if (video)
         {
-            comp = std::make_unique<Compositor>(); comp->depth = ten ? 10 : 8; comp->hq = job.b("hq"); comp->fxDir = job.str("fxDir"); if (!comp->init(gpu)) break; ve = openVideoEnc(vname, w, h, fps, av_inv_q(fps), job, ten || vname == "prores_ks", gh, gpu, d3d); if (!ve) break;
+            comp = std::make_unique<Compositor>(); comp->depth = ten ? 10 : 8; comp->hq = job.b("hq"); comp->fxDir = job.str("fxDir"); comp->cacheDir = job.str("cacheDir"); if (!comp->init(gpu)) break; ve = openVideoEnc(vname, w, h, fps, av_inv_q(fps), job, ten || vname == "prores_ks", gh, gpu, d3d); if (!ve) break;
             vs = avformat_new_stream(o, nullptr); vs->time_base = ve->time_base; vs->avg_frame_rate = fps; avcodec_parameters_from_context(vs->codecpar, ve); fm.gpu = gpu; fm.comp = comp.get(); fm.w = w; fm.h = h; fm.ten = ten || vname == "prores_ks"; fm.d3d = d3d; fm.enc = ve; if (!fm.init()) break;
         }
         if (audio)

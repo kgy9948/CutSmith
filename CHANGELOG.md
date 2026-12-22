@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.2.0 (2026-12-22) — Acts 판 · The Acts edition
+- **Acts 판**: Cuts · Edits · Acts 를 창 위쪽에서 오갑니다
+- **크로마키**: 화면에서 지울 색을 바로 찍고 허용 범위 · 부드러움 · 색 번짐을 맞춥니다. 밝기 · 한 가지 색으로 지우기도 됩니다
+- **영상 효과 84가지**: 흐림 · 선명 · 노이즈 줄이기, 커브 · 색상환 · 레벨 · 색상별 조절 · LUT(.cube), 글리치 · VHS · 만화 · 유화, 네 모서리 고정 · 렌즈 바로잡기 · 360도, 눈 · 비 · 불티 · 빛줄기, 모자이크 · 로고 지우기 · 그림자 등
+- **효과 쌓기**: 순서 바꾸기 · 켜고 끄기, 거의 모든 값에 키프레임과 다섯 가지 빠르기 모양
+- **마스크 3가지 · 섞기 방식 20가지 · 조정 레이어 · 단색 배경**, 꾸밈만 붙여넣기
+- **소리 효과 43가지**: 잡음 · 웅 소리 · 치찰음 줄이기, 7밴드 EQ, 컴프레서, 울림 · 메아리, 목소리 높이, 전화 · 로봇 등. 트랙마다 EQ · 컴프레서 · 게이트
+- **전환 23가지**로 늘어남
+- `.enfx` 효과 파일을 설정 폴더의 `effects` 에 넣으면 목록에 나타납니다
+
+---
+- **Acts edition**: switch between Cuts, Edits and Acts at the top
+- **Chroma key** with an on-screen colour picker, tolerance, softness and spill control; luma and colour keys too
+- **84 video effects**, including blur, denoise, curves, wheels, levels, selective colour, LUT (.cube), glitch, VHS, cartoon, corner pin, lens correction, 360 view, snow, rain, light rays, mosaic and logo removal
+- **Effect stacks** with reorder and bypass, and keyframes with five easings on almost every value
+- **Three mask shapes, 20 blend modes, adjustment layers, solids**, paste look
+- **43 audio effects**: noise, hum and sibilance reduction, 7-band EQ, compressor, reverb, echo, pitch, telephone, robot and more; per-track EQ, compressor and gate
+- **23 transitions**
+- Drop `.enfx` files into `effects` in the settings folder to add your own
+
 ## 1.1.0 (2026-12-22) — Edits 판 · The Edits edition
 - **Edits 판**: 창 위쪽에서 Cuts ↔ Edits 를 바꿉니다. 프로젝트는 그대로 이어집니다
 - **여러 트랙**: 영상 · 사진 · 소리 트랙을 원하는 만큼. 끌어 올리면 트랙이 생기고, 본편을 자르면 다른 트랙도 따라옵니다

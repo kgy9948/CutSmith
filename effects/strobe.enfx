@@ -1,0 +1,7 @@
+//@id strobe
+//@name 번쩍번쩍 | Strobe
+//@kind video
+//@group 빛 · 입자 | Light and particles
+//@param amt 0 100 60 세기 | Amount
+//@param hz 0.5 6 2 초당 횟수 (빛 과민 주의) | Flashes per second (photosensitivity)
+float4 effect(float2 uv) { float4 c = src.Sample(smp, uv); return float4(lerp(c.rgb, c.a, amt / 100 * step(frac(time * hz), 0.18)), c.a); }

@@ -1,0 +1,7 @@
+//@id lut
+//@name LUT 입히기 (.cube) | LUT (.cube)
+//@kind video
+//@group 색 | Colour
+//@param amt 0 100 100 세기 | Amount
+//@file cube
+float4 effect(float2 uv) { float4 s = src.Sample(smp, uv), c = unpre(s); if (lutN < 2) return s; float3 q = saturate(c.rgb) * (lutN - 1) / lutN + 0.5 / lutN; return pre(float4(lerp(c.rgb, saturate(lut.SampleLevel(smp, q, 0).rgb), amt / 100), c.a)); }

@@ -14,9 +14,9 @@
 |---|---|---|
 | **Cuts** | 자르기 · 나누기 · 순서 바꾸기 · 이어 붙이기 · 원본 화질 그대로 내보내기 | ✅ 1.0 |
 | **Edits** | 여러 트랙 · 부드러운 확대 · 크롭 · 자막 · 볼륨 믹서 · 전환 · 속도 · 색 보정 | ✅ 1.1 |
-| **Acts** | 크로마키 · 효과 · 마스크 · 키프레임 · 소리 효과 · LUT · 확장 | 🚧 만드는 중 |
+| **Acts** | 크로마키 · 효과 84가지 · 마스크 · 키프레임 · 소리 효과 43가지 · LUT · 확장 | ✅ 1.2 |
 
-아직 만들지 않은 판은 앱에 보이지 않습니다. 판별 기능과 참고한 오픈 소스 편집기는 [docs/DESIGN.md](docs/DESIGN.md), 앞으로 채울 기능 목록은 [docs/FEATURES.md](docs/FEATURES.md) 에 있습니다.
+판별 기능과 참고한 오픈 소스 편집기는 [docs/DESIGN.md](docs/DESIGN.md), 앞으로 채울 기능 목록은 [docs/FEATURES.md](docs/FEATURES.md) 에 있습니다.
 
 ## Cuts 로 할 수 있는 것
 - **지금 선**: 자를 곳이 늘 화면 가운데에 있습니다. 필름을 밀어 맞추고 `S`(나누기) · `Q`(앞 지우기) · `W`(뒤 지우기)
@@ -33,6 +33,13 @@
 - **자막**: SRT · VTT · ASS 불러오기, SRT · ASS 저장, 글꼴 · 외곽선 · 상자 · 위치
 - **소리**: 트랙별 음량 · 좌우 · 혼자 듣기 · 레벨 미터, 페이드, 소리 떼어 내기, 넘침 막기
 - **속도**: 0.1~16배, 거꾸로 재생, 목소리 높이 유지
+
+## Acts 로 할 수 있는 것
+- **키**: 크로마키(화면에서 색 찍기 · 색 번짐 지우기), 밝기 · 색으로 지우기
+- **효과 84가지**: 흐림 · 선명 · 노이즈, 커브 · 색상환 · 레벨 · LUT, 스타일, 변형, 빛 · 입자, 가리기. 쌓고 순서를 바꾸고 키프레임을 넣습니다
+- **합성**: 마스크 3가지, 섞기 방식 20가지, 조정 레이어, 단색 배경
+- **소리 효과 43가지**: 잡음 · 웅 소리 · 치찰음 줄이기, EQ, 컴프레서, 울림, 목소리 높이 등
+- **확장**: HLSL 로 쓴 `.enfx` 파일을 설정 폴더의 `effects` 에 넣으면 목록에 나타납니다. 형식은 `effects\*.enfx` 와 `tools\make_fx.py` 를 참고하세요
 
 ## 하드웨어 가속
 영상을 풀 때는 Direct3D 11(D3D11VA)로 Intel · AMD · NVIDIA GPU 를 모두 씁니다. 압축할 때는 실제로 한 장을 압축해 보고 되는 것만 고릅니다. 안 되면 다음 장치, 마지막에는 CPU 가 맡습니다.
@@ -96,7 +103,7 @@ EditNow 는 **GPL-3.0-or-later** 입니다. x264 · x265 가 들어간 FFmpeg �
 ## English
 EditNow keeps the cut point — the **Now line** — fixed in the middle of the screen while the film moves under it. Line it up and press `S` to split, `Q` to trim before, `W` to trim after. **Smart cut** exports at original quality, re-encoding only a few frames at each cut; **keyframe cut** re-encodes nothing. You can also re-encode to H.264, HEVC, AV1 or ProRes.
 
-One install and one project format cover three editions: **Cuts**, **Edits** (tracks, smooth zoom and pan, crop, captions, mixer, transitions, speed, colour) and **Acts** (chroma key, effects, masks, keyframes, sound FX, LUTs, extensions). Cuts and Edits are out; Acts is in progress and stays hidden until it works.
+One install and one project format cover three editions: **Cuts**, **Edits** (tracks, smooth zoom and pan, crop, captions, mixer, transitions, speed, colour) and **Acts** (chroma key, effects, masks, keyframes, sound FX, LUTs, extensions). All three are out. Acts adds chroma key, 84 video effects, 43 audio effects, 20 blend modes, masks, adjustment layers and keyframes.
 
 Decoding uses D3D11VA on any GPU; encoding tries NVENC, AMF or Quick Sync and falls back to the CPU. AMD was tested on an RX 6800. **NVIDIA and Intel paths are implemented but have not been tested on real hardware.**
 

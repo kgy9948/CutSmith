@@ -1,0 +1,6 @@
+//@id vhs
+//@name VHS | VHS tape
+//@kind video
+//@group 스타일 | Stylize
+//@param amt 0 100 60 세기 | Amount
+float4 effect(float2 uv) { float k = amt / 100; float2 u = uv; u.x += (noise(float2(uv.y * 90, time * 9)) - 0.5) * 0.006 * k; float band = smoothstep(0.02, 0, abs(frac(uv.y + time * 0.13) - 0.5) - 0.02); u.x += band * (hash(float2(floor(uv.y * size.y / 2), floor(time * 30))) - 0.5) * 0.06 * k; float4 c = src.Sample(smp, u); float3 s = 0; for (int i = -5; i <= 5; i++) s += src.SampleLevel(smp, u + float2(i * 0.0022 * k + 0.004 * k, 0), 0).rgb; s /= 11; float y = luma(c.rgb); float3 o = y + (s - luma(s)) * 1.15; o += (hash(uv * size + frac(time) * 91) - 0.5) * 0.13 * k; o *= 1 - 0.10 * k * step(0.5, frac(uv.y * size.y / 4)); o = o * (1 - 0.08 * k) + 0.05 * k; return float4(clamp(lerp(c.rgb, o, k > 0 ? 1 : 0), 0, c.a), c.a); }

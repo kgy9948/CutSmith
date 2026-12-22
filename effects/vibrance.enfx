@@ -1,0 +1,6 @@
+//@id vibrance
+//@name 생동감 | Vibrance
+//@kind video
+//@group 색 | Colour
+//@param amt -100 100 50 세기 | Amount
+float4 effect(float2 uv) { float4 c = unpre(src.Sample(smp, uv)); float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)); return pre(float4(saturate(lerp(luma(c.rgb).xxx, c.rgb, 1 + amt / 100 * 1.6 * (1 - (mx - mn)))), c.a)); }

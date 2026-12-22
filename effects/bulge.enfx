@@ -1,0 +1,10 @@
+//@id bulge
+//@name 볼록 · 오목 | Bulge
+//@kind video
+//@group 변형 | Distort
+//@param amt -100 100 50 세기 | Amount
+//@param rad 5 100 45 크기 | Radius
+//@param cenx -50 50 0 가운데 가로 | Centre X
+//@param ceny -50 50 0 가운데 세로 | Centre Y
+float2 cen() { return 0.5 + float2(cenx, ceny) / 100; }
+float4 effect(float2 uv) { float2 c = cen(), d = (uv - c) * float2(aspect, 1); float r = length(d) / (rad / 100); if (r < 1) d *= amt > 0 ? lerp(1, r * r * 0.7 + 0.3, amt / 100 * (1 - r) * 1.2) : 1 - amt / 100 * (1 - r) * 0.9; return src.Sample(smpMirror, d / float2(aspect, 1) + c); }

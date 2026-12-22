@@ -1,0 +1,13 @@
+//@id wheels
+//@name 색상환 | Colour wheels
+//@kind video
+//@group 색 | Colour
+//@color lift #808080 어두운 곳 | Lift
+//@color gam #808080 중간 | Gamma
+//@color gan #808080 밝은 곳 | Gain
+//@param liftv -100 100 0 어두운 곳 밝기 | Lift level
+//@param gamv -100 100 0 중간 밝기 | Gamma level
+//@param ganv -100 100 0 밝은 곳 밝기 | Gain level
+//@param satv -100 100 0 채도 | Saturation
+float3 tone(float3 k) { return k - luma(k); }
+float4 effect(float2 uv) { float4 c = unpre(src.Sample(smp, uv)); float3 x = c.rgb, g = 0.5019608; x = x * (1 + tone(lift - g) * 0 + (tone(gan - g) * 1.4 + ganv / 100 * 0.8)); x += (1 - x) * (tone(lift - g) * 0.7 + liftv / 100 * 0.35); x = pow(max(x, 0), 1 / max(0.1, 1 + tone(gam - g) * 1.6 + gamv / 100 * 0.8)); x = lerp(luma(x).xxx, x, 1 + satv / 100); return pre(float4(saturate(x), c.a)); }

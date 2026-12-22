@@ -1,0 +1,10 @@
+//@id blur-spin
+//@name 도는 흐림 | Spin blur
+//@kind video
+//@group 흐리게 · 선명하게 | Blur and sharpen
+//@param len 0 100 20 세기 | Amount
+//@param cenx -50 50 0 가운데 가로 | Centre X
+//@param ceny -50 50 0 가운데 세로 | Centre Y
+float2 cen() { return 0.5 + float2(cenx, ceny) / 100; }
+float2 rot2(float2 p, float a) { float s = sin(a), c = cos(a); return float2(p.x * c - p.y * s, p.x * s + p.y * c); }
+float4 effect(float2 uv) { float2 c = cen(), d = (uv - c) * float2(aspect, 1); float4 s = 0; for (int i = -16; i <= 16; i++) s += src.SampleLevel(smp, rot2(d, i / 16.0 * len * 0.004) * float2(1 / aspect, 1) + c, 0); return s / 33; }

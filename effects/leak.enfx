@@ -1,0 +1,9 @@
+//@id leak
+//@name 빛샘 | Light leak
+//@kind video
+//@group 빛 · 입자 | Light and particles
+//@param amt 0 200 80 세기 | Amount
+//@color lc1 #ff5a1f 색 1 | Colour 1
+//@color lc2 #ffcf4a 색 2 | Colour 2
+//@param spd 0 100 30 빠르기 | Speed
+float4 effect(float2 uv) { float t = time * spd / 100; float n = noise(float2(uv.x * 1.6 - t * 1.3, uv.y * 1.1 + t * 0.7)) * 0.6 + noise(uv * 3.1 + t) * 0.4; float e = smoothstep(0.55, 0, uv.x + (n - 0.5) * 0.5) + smoothstep(0.5, 0, 1 - uv.x + (noise(uv * 2 + t * 1.7) - 0.4) * 0.7) * 0.7; float3 s = lerp(lc1, lc2, n) * saturate(e) * amt / 100; float4 c = src.Sample(smp, uv); return float4(min(1 - (1 - c.rgb) * (1 - saturate(s)), max(c.a, luma(s))), max(c.a, saturate(luma(s)))); }

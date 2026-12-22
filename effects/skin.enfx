@@ -1,0 +1,8 @@
+//@id skin
+//@name 피부 매끄럽게 | Skin smooth
+//@kind video
+//@group 흐리게 · 선명하게 | Blur and sharpen
+//@passes 2
+//@param amt 0 100 50 세기 | Amount
+float skinm(float3 c) { float3 h = rgb2hsv(c); float d = min(abs(h.x - 0.05), 1 - abs(h.x - 0.05)); return smoothstep(0.09, 0.03, d) * smoothstep(0.08, 0.2, h.y) * smoothstep(0.15, 0.35, h.z); }
+float4 effect(float2 uv) { float4 c = src.Sample(smp, uv), s = 0; float w = 0, sg = 0.07; float st = (passNo + 1) * max(1, size.y / 1080); for (int y = -3; y <= 3; y++) for (int x = -3; x <= 3; x++) { float4 q = src.SampleLevel(smp, uv + px * float2(x, y) * st, 0); float3 d = q.rgb - c.rgb; float g = exp(-dot(d, d) / (2 * sg * sg) - (x * x + y * y) / 9.0); s += q * g; w += g; } return lerp(c, s / w, amt / 100 * skinm(unpre(c).rgb)); }

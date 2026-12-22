@@ -1,0 +1,7 @@
+//@id glitch
+//@name 글리치 | Glitch
+//@kind video
+//@group 스타일 | Stylize
+//@param amt 0 100 50 세기 | Amount
+//@param spd 1 60 12 빠르기 | Rate
+float4 effect(float2 uv) { float f = floor(time * spd), k = amt / 100, on = step(1 - (0.35 + k * 0.5), hash(float2(f, 3))); float rowy = floor(uv.y * (8 + 40 * hash(float2(f, 9)))), h = hash(float2(rowy, f)); float sh = (h > 1 - k * 0.45 ? (hash(float2(rowy, f + 5)) - 0.5) * 0.28 * k : 0) * on; float2 u = float2(uv.x + sh, uv.y); float c = 0.012 * k * on * (hash(float2(f, 1)) + 0.3); float4 r = src.Sample(smp, u + float2(c, 0)), g = src.Sample(smp, u), b = src.Sample(smp, u - float2(c, 0)); float4 o = float4(r.r, g.g, b.b, max(g.a, max(r.a, b.a))); float2 bl = floor(uv * float2(18, 12)); if (hash(bl + f) > 1 - 0.05 * k * on) o.rgb = o.brg; return o; }

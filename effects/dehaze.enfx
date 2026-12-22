@@ -1,0 +1,6 @@
+//@id dehaze
+//@name 안개 걷기 | Dehaze
+//@kind video
+//@group 색 | Colour
+//@param amt -100 100 40 세기 | Amount
+float4 effect(float2 uv) { float4 c = unpre(src.Sample(smp, uv)); float mn = 1; for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) { float3 q = src.SampleLevel(smp, uv + px * float2(x, y) * 4, 0).rgb; mn = min(mn, min(q.r, min(q.g, q.b))); } float t = 1 - amt / 100 * 0.8 * mn; float3 A = 0.95; return pre(float4(saturate((c.rgb - A) / max(0.15, t) + A), c.a)); }

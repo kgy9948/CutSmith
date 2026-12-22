@@ -22,7 +22,7 @@ struct Player
     std::mutex muComp;   // comp 는 렌더 스레드와 스냅샷이 나눠 쓴다
     bool init(const J& o)
     {
-        gpu = Gpu::create(gOpts.adapter, o.b("warp")); if (!gpu) return false; gpu->poolCap = std::max<size_t>(64u << 20, gOpts.frameCache / 4); comp.fxDir = o.str("fxDir"); if (!comp.init(gpu)) return false; thR = std::thread([this] { renderLoop(); }); thA = std::thread([this] { audioLoop(); }); thP = std::thread([this] { prepLoop(); }); return true;
+        gpu = Gpu::create(gOpts.adapter, o.b("warp")); if (!gpu) return false; gpu->poolCap = std::max<size_t>(64u << 20, gOpts.frameCache / 4); comp.fxDir = o.str("fxDir"); comp.cacheDir = o.str("cacheDir"); if (!comp.init(gpu)) return false; thR = std::thread([this] { renderLoop(); }); thA = std::thread([this] { audioLoop(); }); thP = std::thread([this] { prepLoop(); }); return true;
     }
     ~Player() { quit = true; cv.notify_all(); cvP.notify_all(); if (thR.joinable()) thR.join(); if (thA.joinable()) thA.join(); if (thP.joinable()) thP.join(); }
     tick clock() { if (!clkOn) return clkTick; return clkTick + (tick)((qpc() - clkBase) * rate * TPS); }

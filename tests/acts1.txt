@@ -1,0 +1,13 @@
+edition Acts
+add G:/as/github/EditNow/tests/media/a_h264.mp4
+len 0 3
+put G:/as/github/EditNow/tests/media/green.mp4 0
+fx 0:0 chroma keycol #17b235
+needs Acts
+export G:/as/github/EditNow/tests/out/x_key.mp4 encode
+undo
+blend 0:0 1
+export G:/as/github/EditNow/tests/out/x_mul.mp4 encode
+blend 0:0 0
+mask 0:0 2 0 0 0 50 50 2
+export G:/as/github/EditNow/tests/out/x_mask.mp4 encode

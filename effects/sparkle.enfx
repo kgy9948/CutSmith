@@ -1,0 +1,9 @@
+//@id sparkle
+//@name 반짝이 | Sparkles
+//@kind video
+//@group 빛 · 입자 | Light and particles
+//@param cnt 0 100 40 양 | Amount
+//@param psz 20 300 100 크기 | Size
+//@color sc #fff4c8 색 | Colour
+float2 cell2(float2 p, float sd) { return float2(hash(p + sd), hash(p * 1.7 + sd + 5.3)); }
+float4 effect(float2 uv) { float4 c = src.Sample(smp, uv); float s = 0; for (int L = 0; L < 3; L++) { float2 p = uv * float2(aspect, 1) * (5 + L * 3), g = floor(p), f = frac(p); float ph = hash(g + L * 7.0), t = frac(time * 0.7 + ph), cy = floor(time * 0.7 + ph); float2 o = cell2(g + cy, L * 11.0); if (hash(g + cy * 3 + L) < cnt / 130) { float2 d = (f - 0.25 - o * 0.5) / (psz / 100); float a = sin(t * 3.14159); s += (0.0016 / (abs(d.x * d.y) + 0.0016) * smoothstep(0.34, 0, length(d)) + smoothstep(0.05, 0, length(d))) * a; } } s = saturate(s); return float4(min(c.rgb + sc * s, max(c.a, s)), max(c.a, s)); }

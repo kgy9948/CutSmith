@@ -61,11 +61,15 @@ float4 main(float4 p:SV_Position,float2 uv:TEXCOORD0):SV_Target{
 )";
 static const char* PS_BLEND = R"(
 float3 un(float4 c){return c.a>0?c.rgb/c.a:0;}
+float lum(float3 c){return dot(c,float3(0.3,0.59,0.11));}float satv(float3 c){return max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));}
+float3 setl(float3 c,float l){c+=l-lum(c);float n=min(c.r,min(c.g,c.b)),x=max(c.r,max(c.g,c.b));if(n<0)c=l+(c-l)*l/max(l-n,1e-4);if(x>1)c=l+(c-l)*(1-l)/max(x-l,1e-4);return c;}
+float3 sets(float3 c,float s){float n=min(c.r,min(c.g,c.b)),x=max(c.r,max(c.g,c.b));return x>n?(c-n)*s/(x-n):0;}
 float4 main(float4 p:SV_Position,float2 uv:TEXCOORD0):SV_Target{
  float4 s=t0.Sample(s0,uv)*(a.x*maskA(uv));int m=(int)(b.x+0.5);if(m==0)return s;
  float4 d=t1.Sample(s0,uv);float3 S=un(s),D=un(d),R=S;
  if(m==1)R=S*D;else if(m==2)R=1-(1-S)*(1-D);else if(m==3)R=D<0.5?2*S*D:1-2*(1-S)*(1-D);else if(m==4)R=saturate(S+D);else if(m==5)R=min(S,D);else if(m==6)R=max(S,D);else if(m==7)R=abs(S-D);
- else if(m==8)R=S<0.5?D-(1-2*S)*D*(1-D):D+(2*S-1)*(sqrt(D)-D);
+ else if(m==8)R=S<0.5?D-(1-2*S)*D*(1-D):D+(2*S-1)*(sqrt(D)-D);else if(m==9)R=S<0.5?2*S*D:1-2*(1-S)*(1-D);else if(m==10)R=saturate(D/max(1-S,1e-3));else if(m==11)R=1-saturate((1-D)/max(S,1e-3));else if(m==12)R=saturate(S+D-1);else if(m==13)R=S+D-2*S*D;else if(m==14)R=saturate(D-S);else if(m==15)R=saturate(D/max(S,1e-3));
+ else if(m==16)R=setl(sets(S,satv(D)),lum(D));else if(m==17)R=setl(sets(D,satv(S)),lum(D));else if(m==18)R=setl(S,lum(D));else if(m==19)R=setl(D,lum(S));
  float3 o=s.a*lerp(S,R,d.a)+(1-s.a)*d.rgb;return float4(o,s.a+d.a*(1-s.a));}
 )";
 static const char* PS_COPY = "float4 main(float4 p:SV_Position,float2 uv:TEXCOORD0):SV_Target{float2 s=(uv-m0.xy)/m0.zw;if(any(s<0)||any(s>1))return float4(bg.rgb,1);float2 d=1/(m0.zw*px.zw);if(a.w>1.5)return float4((t0.Sample(s0,s+d*float2(.25,.125)).rgb+t0.Sample(s0,s-d*float2(.25,.125)).rgb+t0.Sample(s0,s+d*float2(.125,-.25)).rgb+t0.Sample(s0,s-d*float2(.125,-.25)).rgb)*.25,1);return float4(t0.Sample(s0,s).rgb,1);}";
@@ -196,7 +200,10 @@ std::shared_ptr<FxDef> Compositor::fxOf(const std::string& id, const char* kind)
     }
     d->passes = std::max(1, std::min(8, d->passes)); (void)kind;
     ComPtr<ID3DBlob> bl; std::string code = std::string(FX_HEAD) + defs + "#line 1\n" + d->body + "\nfloat4 main(float4 p:SV_Position,float2 uv:TEXCOORD0):SV_Target{return effect(uv);}";
+    // 컴파일한 셰이더는 디스크에 두고 다음부터 바로 쓴다 (코드가 바뀌면 이름도 바뀐다)
+    std::wstring cf; if (!cacheDir.empty()) { uint64_t h = 1469598103934665603ull; for (unsigned char c : code) h = (h ^ c) * 1099511628211ull; char nm[40]; snprintf(nm, sizeof nm, "\\fx-%016llx.cso", (unsigned long long)h); cf = wide(cacheDir + nm); std::ifstream f(cf, std::ios::binary); if (f) { std::stringstream b; b << f.rdbuf(); std::string q = b.str(); if (q.size() > 32 && !memcmp(q.data(), "DXBC", 4) && SUCCEEDED(gpu->dev->CreatePixelShader(q.data(), q.size(), nullptr, &d->sh[0].ps))) return d; } }
     if (!compile(gpu->dev.Get(), code, "ps_5_0", bl, d->err)) { logf("효과 %s: %s", id.c_str(), d->err.c_str()); return d; }
+    if (!cf.empty()) { std::wstring t = cf + L"." + std::to_wstring(GetCurrentProcessId()) + L".tmp"; { std::ofstream f(t, std::ios::binary); f.write((char*)bl->GetBufferPointer(), bl->GetBufferSize()); } MoveFileExW(t.c_str(), cf.c_str(), MOVEFILE_REPLACE_EXISTING); }
     gpu->dev->CreatePixelShader(bl->GetBufferPointer(), bl->GetBufferSize(), nullptr, &d->sh[0].ps); return d;
 }
 ID3D11ShaderResourceView* Compositor::lutOf(const std::string& path, int& n)

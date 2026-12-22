@@ -1,0 +1,4 @@
+//@id t-pixel
+//@name 모자이크 | Pixelate
+//@kind transition
+float4 effect(float2 uv) { float v = sin(progress * 3.14159), g = max(1, v * v * 90); float2 s = g * size.y / 1080 / size, u = g > 1.5 ? (floor(uv / s) + 0.5) * s : uv; return progress < 0.5 ? src.SampleLevel(smp, u, 0) : src2.SampleLevel(smp, u, 0); }

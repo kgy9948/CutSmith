@@ -1,0 +1,6 @@
+//@id thermal
+//@name 열화상 | Thermal
+//@kind video
+//@group 스타일 | Stylize
+//@param amt 0 100 100 세기 | Amount
+float4 effect(float2 uv) { float4 c = src.Sample(smp, uv); float y = luma(c.rgb); float3 t = saturate(float3(smoothstep(0.35, 0.7, y), smoothstep(0.55, 0.95, y) + 0.25 * smoothstep(0.2, 0, abs(y - 0.35)), smoothstep(0, 0.25, y) - smoothstep(0.4, 0.65, y) + smoothstep(0.9, 1, y))); return float4(lerp(c.rgb, t * c.a, amt / 100), c.a); }

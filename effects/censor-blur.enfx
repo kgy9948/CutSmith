@@ -1,0 +1,13 @@
+//@id censor-blur
+//@name 가리기: 흐리게 | Censor: blur
+//@kind video
+//@group 테두리 · 가리기 | Edges and censor
+//@passes 3
+//@param bx 0 100 50 가로 위치 | X
+//@param by 0 100 50 세로 위치 | Y
+//@param bw1 1 100 25 폭 | Width
+//@param bh1 1 100 25 높이 | Height
+//@param rad 1 100 50 세기 | Amount
+//@param soft 0 100 20 가장자리 | Edge softness
+float4 gauss(float2 uv, float2 d) { float4 s = 0; float w = 0; for (int i = -12; i <= 12; i++) { float g = exp(-i * i / 50.0); s += src.SampleLevel(smp, uv + d * i / 12.0, 0) * g; w += g; } return s / w; }
+float4 effect(float2 uv) { float r = rad * 0.0009; if (passNo == 0) return gauss(uv, float2(r / aspect, 0)); if (passNo == 1) return gauss(uv, float2(0, r)); float2 d = (uv - float2(bx, by) / 100) / (float2(bw1, bh1) / 200); return lerp(src.Sample(smp, uv), src2.Sample(smp, uv), smoothstep(1 - soft / 100 * 0.6 - 0.005, 1, length(d))); }

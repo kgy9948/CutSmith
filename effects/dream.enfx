@@ -1,0 +1,8 @@
+//@id dream
+//@name 꿈결 | Dreamy
+//@kind video
+//@group 스타일 | Stylize
+//@passes 3
+//@param amt 0 100 60 세기 | Amount
+float4 gauss(float2 uv, float2 d) { float4 s = 0; float w = 0; for (int i = -12; i <= 12; i++) { float g = exp(-i * i / 50.0); s += src.SampleLevel(smp, uv + d * i / 12.0, 0) * g; w += g; } return s / w; }
+float4 effect(float2 uv) { float r = 0.02; if (passNo == 0) return gauss(uv, float2(r / aspect, 0)); if (passNo == 1) return gauss(uv, float2(0, r)); float4 b = src.Sample(smp, uv), c = src2.Sample(smp, uv); float3 s = 1 - (1 - c.rgb) * (1 - b.rgb); return float4(lerp(c.rgb, min(s * s * 0.55 + s * 0.45, c.a), amt / 100), c.a); }

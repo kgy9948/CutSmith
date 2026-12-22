@@ -1,0 +1,13 @@
+//@id corner
+//@name 네 모서리 고정 | Corner pin
+//@kind video
+//@group 변형 | Distort
+//@param x1 -100 200 0 왼쪽 위 가로 | Top left X
+//@param y1 -100 200 0 왼쪽 위 세로 | Top left Y
+//@param x2 -100 200 100 오른쪽 위 가로 | Top right X
+//@param y2 -100 200 0 오른쪽 위 세로 | Top right Y
+//@param x3 -100 200 100 오른쪽 아래 가로 | Bottom right X
+//@param y3 -100 200 100 오른쪽 아래 세로 | Bottom right Y
+//@param x4 -100 200 0 왼쪽 아래 가로 | Bottom left X
+//@param y4 -100 200 100 왼쪽 아래 세로 | Bottom left Y
+float4 effect(float2 uv) { float2 A = float2(x1, y1) / 100, B = float2(x2, y2) / 100, C = float2(x3, y3) / 100, D = float2(x4, y4) / 100, s = A - B + C - D, d1 = B - C, d2 = D - C; float q = d1.x * d2.y - d1.y * d2.x; if (abs(q) < 1e-6) return 0; float g = (s.x * d2.y - s.y * d2.x) / q, h = (d1.x * s.y - d1.y * s.x) / q; float3x3 M = float3x3(B.x - A.x + g * B.x, D.x - A.x + h * D.x, A.x, B.y - A.y + g * B.y, D.y - A.y + h * D.y, A.y, g, h, 1); float3 r0 = cross(M[1], M[2]), r1 = cross(M[2], M[0]), r2 = cross(M[0], M[1]); float3 p = float3(uv, 1), t = r0 * p.x + r1 * p.y + r2 * p.z; float2 u = t.xy / t.z; float2 w = max(fwidth(u), 1e-6), e = saturate(u / w + 0.5) * saturate((1 - u) / w + 0.5); return src.SampleLevel(smp, saturate(u), 0) * e.x * e.y; }

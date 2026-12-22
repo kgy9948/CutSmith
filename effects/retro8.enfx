@@ -1,0 +1,7 @@
+//@id retro8
+//@name 8비트 게임 | 8-bit
+//@kind video
+//@group 스타일 | Stylize
+//@param cell 2 32 8 점 크기 | Dot size
+//@param lev 2 8 4 색 단계 | Colour levels
+float4 effect(float2 uv) { float2 g = size.y / 1080 * cell / size, i = floor(uv / g), q = (i + 0.5) * g; float4 c = src.SampleLevel(smp, q, 0); static const float B[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 }; float d = (B[((int)i.y & 3) * 4 + ((int)i.x & 3)] / 16 - 0.47) / (lev - 1); return float4(min(floor(saturate(c.rgb + d) * (lev - 1) + 0.5) / (lev - 1), c.a), c.a); }

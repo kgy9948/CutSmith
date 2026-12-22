@@ -1,0 +1,6 @@
+//@id cinema
+//@name 영화 띠 | Letterbox
+//@kind video
+//@group 테두리 · 가리기 | Edges and censor
+//@param ratio 100 300 235 화면비 (÷100) | Aspect (÷100)
+float4 effect(float2 uv) { float h = saturate(aspect / (ratio / 100)), w = saturate(ratio / 100 / aspect); float m = max(smoothstep(h / 2, h / 2 + px.y, abs(uv.y - 0.5)), smoothstep(w / 2, w / 2 + px.x, abs(uv.x - 0.5))); return lerp(src.Sample(smp, uv), float4(0, 0, 0, 1), m); }

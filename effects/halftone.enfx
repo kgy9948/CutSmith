@@ -1,0 +1,10 @@
+//@id halftone
+//@name 인쇄 망점 | Halftone
+//@kind video
+//@group 스타일 | Stylize
+//@param cell 3 40 9 점 크기 | Dot size
+//@param ang -90 90 30 각도 | Angle
+//@param mono 0 1 0 흑백 | Mono
+float2 rot2(float2 p, float a) { float s = sin(a), c = cos(a); return float2(p.x * c - p.y * s, p.x * s + p.y * c); }
+float dotv(float2 p, float v, float a) { float2 q = rot2(p, a) / (cell * size.y / 1080); q = frac(q) - 0.5; return smoothstep(0.08, -0.08, length(q) - sqrt(saturate(v)) * 0.62); }
+float4 effect(float2 uv) { float4 c = src.Sample(smp, uv); float2 p = uv * size; float a = radians(ang); if (mono > 0.5) return float4((1 - dotv(p, 1 - luma(c.rgb), a)).xxx * c.a, c.a); float3 k = 1 - c.rgb; return float4(float3(1 - dotv(p, k.r, a), 1 - dotv(p, k.g, a + 1.05), 1 - dotv(p, k.b, a + 0.5)) * c.a, c.a); }

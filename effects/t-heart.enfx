@@ -1,0 +1,4 @@
+//@id t-heart
+//@name 하트 | Heart
+//@kind transition
+float4 effect(float2 uv) { float2 d = (uv - float2(0.5, 0.53)) * float2(aspect, -1) / max(0.001, progress * progress * 2.3); float a = d.x * d.x + d.y * d.y - 0.18; float h = a * a * a - d.x * d.x * d.y * d.y * d.y * 0.9; return progress <= 0.001 ? src.Sample(smp, uv) : progress > 0.98 ? src2.Sample(smp, uv) : h < 0 ? src2.Sample(smp, uv) : src.Sample(smp, uv); }

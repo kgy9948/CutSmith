@@ -412,3 +412,81 @@ ASS 로 저장 (모양 포함)…	Save as ASS (with styles)…
 천천히 다가가기 (클립 내내)	Slow push-in (whole clip)
 ◇ 는 지금 선에 움직임 점을 넣습니다. 점이 있으면 크기 · 위치를 바꿀 때마다 그 자리에 점이 생기고 사이는 부드럽게 이어집니다.	◇ adds a motion point at the Now line. Once there is one, changing size or position adds points as you go, with smooth movement in between.
 움직임 점 {0}개	{0} motion point(s)
+조정 레이어	Adjustment layer
+단색	Solid colour
+조정 레이어 넣기	Add adjustment layer
+단색 넣기	Add solid colour
+효과를 넣을 클립을 먼저 고르세요.	Select a clip to add the effect to first.
+효과 넣기	Add effect
+소리가 있는 클립을 먼저 고르세요.	Select a clip with audio first.
+소리 효과 넣기	Add audio effect
+꾸밈 붙여넣기	Paste look
+층	Layers
+조정 레이어 (아래 전체에 효과)	Adjustment layer (affects everything below)
+단색 배경	Solid background
+내가 넣은 효과	My effects
+찾는 효과가 없습니다.	No matching effects.
+곱하기	Multiply
+스크린	Screen
+오버레이	Overlay
+더하기	Add
+어둡게	Darken
+밝게	Lighten
+차이	Difference
+소프트 라이트	Soft light
+하드 라이트	Hard light
+색 닷지	Colour dodge
+색 번	Colour burn
+선형 번	Linear burn
+제외	Exclusion
+빼기 (섞기)	Subtract
+나누기 (섞기)	Divide
+색상	Hue
+채도	Saturation
+광도	Luminosity
+키프레임 빼기	Remove keyframe
+키프레임 넣기	Add keyframe
+다음 키프레임으로	To next keyframe
+일정하게	Linear
+부드럽게	Smooth
+멈췄다 바뀜	Hold
+점점 빠르게	Ease in
+점점 느리게	Ease out
+키프레임 모양	Keyframe easing
+키프레임 모두 지우기	Clear all keyframes
+효과	Effects
+왼쪽 효과 탭에서 누르면 여기에 쌓입니다. 위에서부터 차례로 적용됩니다.	Click effects in the Effects tab on the left to stack them here. They apply from top to bottom.
+이 효과 파일을 찾을 수 없습니다.	This effect file is missing.
+LUT 파일 고르기 (.cube)…	Choose LUT file (.cube)…
+섞기 · 마스크	Blend and mask
+섞는 방식	Blend mode
+마스크	Mask
+네모	Rectangle
+동그라미	Ellipse
+반으로 나누기	Split line
+바깥쪽 남기기	Invert
+마스크 가로	Mask X
+마스크 세로	Mask Y
+마스크 폭	Mask width
+마스크 높이	Mask height
+마스크 회전	Mask rotation
+가장자리 부드럽게	Feather
+모서리 둥글게	Corner rounding
+소리 효과	Audio effects
+왼쪽 효과 탭 › 소리에서 고르면 여기에 쌓입니다.	Pick from Effects › Audio on the left to stack them here.
+효과 켜고 끄기	Toggle effect
+효과 빼기	Remove effect
+효과 아래로	Move effect down
+효과 위로	Move effect up
+화면에서 지울 색을 누르세요 (Esc 취소)	Click the colour to remove (Esc to cancel)
+꾸밈만 붙여넣기 (효과 · 색 · 위치)	Paste look only (effects, colour, position)
+효과 보기	Show effects
+재생하면서 바꾸면 바로 들립니다.	Change while playing to hear it right away.
+저음	Low
+중음	Mid
+중음 위치	Mid frequency
+고음	High
+컴프레서	Compressor
+작은 소리 끊기	Gate
+트랙 소리 다듬기	Track audio processing
+트랙 소리 다듬기 (EQ · 컴프레서)…	Track audio processing (EQ, compressor)…

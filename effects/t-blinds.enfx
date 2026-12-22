@@ -1,0 +1,4 @@
+//@id t-blinds
+//@name 블라인드 | Blinds
+//@kind transition
+float4 effect(float2 uv) { float f = frac(uv.x * 10); return lerp(src.Sample(smp, uv), src2.Sample(smp, uv), step(f, progress)); }

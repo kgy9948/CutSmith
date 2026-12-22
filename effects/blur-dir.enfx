@@ -1,0 +1,8 @@
+//@id blur-dir
+//@name 한 방향 흐리게 | Directional blur
+//@kind video
+//@group 흐리게 · 선명하게 | Blur and sharpen
+//@passes 2
+//@param len 0 100 25 길이 | Length
+//@param ang -180 180 0 방향 | Angle
+float4 effect(float2 uv) { float a = radians(ang); float2 d = float2(cos(a) / aspect, sin(a)) * len * 0.0025 * (passNo > 0.5 ? 0.06 : 1); float4 s = 0; for (int i = -16; i <= 16; i++) s += src.SampleLevel(smp, uv + d * i / 16.0, 0); return s / 33; }

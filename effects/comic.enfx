@@ -1,0 +1,7 @@
+//@id comic
+//@name 팝아트 | Pop art
+//@kind video
+//@group 스타일 | Stylize
+//@param cell 4 30 10 점 크기 | Dot size
+//@param lev 2 6 3 색 단계 | Colour levels
+float4 effect(float2 uv) { float4 c = src.Sample(smp, uv); float3 h = rgb2hsv(c.rgb); h.y = saturate(h.y * 1.8); float v = h.z; h.z = floor(v * lev + 0.7) / lev; float2 q = uv * size / (cell * size.y / 1080); q.x += 0.5 * fmod(floor(q.y), 2); float d = smoothstep(0.05, -0.05, length(frac(q) - 0.5) - (1 - v) * 0.5); return float4(min(hsv2rgb(h) * lerp(1, 0.55, d), c.a), c.a); }

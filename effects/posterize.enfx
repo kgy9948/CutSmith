@@ -1,0 +1,6 @@
+//@id posterize
+//@name 색 단계 줄이기 | Posterize
+//@kind video
+//@group 스타일 | Stylize
+//@param lev 2 16 5 단계 | Levels
+float4 effect(float2 uv) { float4 c = unpre(src.Sample(smp, uv)); return pre(float4(floor(saturate(c.rgb) * (lev - 1) + 0.5) / (lev - 1), c.a)); }

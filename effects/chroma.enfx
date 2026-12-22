@@ -1,0 +1,17 @@
+//@id chroma
+//@name 크로마키 | Chroma key
+//@kind video
+//@group 키 | Keying
+//@color keycol #00d000 지울 색 | Key colour
+//@param toler 0 100 28 허용 범위 | Tolerance
+//@param soft 0 100 14 부드러움 | Softness
+//@param spill 0 100 60 색 번짐 지우기 | Spill removal
+//@param choke 0 100 10 가장자리 줄이기 | Edge choke
+//@param viewkey 0 1 0 키만 보기 | Show matte
+float2 cc(float3 c) { return float2(-0.1146 * c.r - 0.3854 * c.g + 0.5 * c.b, 0.5 * c.r - 0.4542 * c.g - 0.0458 * c.b); }
+float matte(float2 uv) { float4 s = src.SampleLevel(smp, uv, 0); float2 k = cc(keycol), d = cc(unpre(s).rgb) - k; float2 n = k / max(length(k), 0.001); float along = dot(d, n), side = length(d - n * along); float q = length(float2(along * (along > 0 ? 0.35 : 1), side)); float t = toler / 100 * 0.42; return smoothstep(t, t + 0.004 + soft / 100 * 0.35, q); }
+float4 effect(float2 uv)
+{
+    float m = matte(uv); if (choke > 0) { float2 o = px * (0.4 + choke / 100 * 2.6); float e = min(min(matte(uv + float2(o.x, 0)), matte(uv - float2(o.x, 0))), min(matte(uv + float2(0, o.y)), matte(uv - float2(0, o.y)))); m = lerp(m, min(m, e), saturate(choke / 40)); }
+    if (viewkey > 0.5) return float4(m, m, m, 1); float4 c = unpre(src.Sample(smp, uv)); float3 h = keycol; int a = h.g >= h.r && h.g >= h.b ? 1 : h.b >= h.r ? 2 : 0; float other = a == 1 ? max(c.r, c.b) : a == 2 ? max(c.r, c.g) : max(c.g, c.b); float v = a == 1 ? c.g : a == 2 ? c.b : c.r; float ex = max(0, v - other) * spill / 100; float y0 = luma(c.rgb); if (a == 1) c.g -= ex; else if (a == 2) c.b -= ex; else c.r -= ex; c.rgb += (y0 - luma(c.rgb)) * 0.6; return pre(float4(saturate(c.rgb), c.a * m));
+}

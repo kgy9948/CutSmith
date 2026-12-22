@@ -1,0 +1,9 @@
+//@id wave
+//@name 물결 | Wave
+//@kind video
+//@group 변형 | Distort
+//@param amt 0 100 25 세기 | Amount
+//@param freq 1 40 8 촘촘함 | Frequency
+//@param spd -100 100 30 빠르기 | Speed
+//@param vert 0 1 0 세로로 | Vertical
+float4 effect(float2 uv) { float t = time * spd / 100 * 12; float2 u = uv; if (vert > 0.5) u.y += sin(uv.x * freq * 6.283 + t) * amt * 0.0006; else u.x += sin(uv.y * freq * 6.283 + t) * amt * 0.0006; return src.Sample(smpMirror, u); }

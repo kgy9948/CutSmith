@@ -1,0 +1,4 @@
+//@id t-warp
+//@name 뚫고 지나가기 | Warp
+//@kind transition
+float4 effect(float2 uv) { float p = progress, v = sin(p * 3.14159); float2 d = uv - 0.5; float4 a = 0, b = 0; for (int i = 0; i < 20; i++) { float q = i / 20.0 * 0.35 * v; a += src.SampleLevel(smpMirror, 0.5 + d * (1 - p * 0.7) * (1 - q), 0); b += src2.SampleLevel(smpMirror, 0.5 + d * (1 + (1 - p) * 0.7) * (1 - q), 0); } return lerp(a, b, smoothstep(0.35, 0.65, p)) / 20; }

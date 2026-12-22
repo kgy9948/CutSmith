@@ -1,0 +1,8 @@
+//@id rgbshift
+//@name 색 어긋남 | RGB split
+//@kind video
+//@group 스타일 | Stylize
+//@param amt 0 100 20 세기 | Amount
+//@param ang -180 180 0 방향 | Angle
+//@param radial 0 1 0 가장자리만 | From centre
+float4 effect(float2 uv) { float a = radians(ang); float2 d = radial > 0.5 ? (uv - 0.5) * amt * 0.0009 * 2 : float2(cos(a) / aspect, sin(a)) * amt * 0.0006; float4 r = src.Sample(smp, uv + d), g = src.Sample(smp, uv), b = src.Sample(smp, uv - d); return float4(r.r, g.g, b.b, max(g.a, max(r.a, b.a))); }

@@ -1,0 +1,8 @@
+//@id lumakey
+//@name 밝기로 지우기 | Luma key
+//@kind video
+//@group 키 | Keying
+//@param thresh 0 100 20 기준 밝기 | Threshold
+//@param soft 0 100 10 부드러움 | Softness
+//@param inv 0 1 0 밝은 곳 지우기 | Key bright
+float4 effect(float2 uv) { float4 c = src.Sample(smp, uv); float y = luma(unpre(c).rgb), t = thresh / 100, s = soft / 100 * 0.5 + 0.002, m = smoothstep(t - s, t + s, y); return c * (inv > 0.5 ? 1 - m : m); }

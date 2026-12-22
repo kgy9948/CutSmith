@@ -1,0 +1,9 @@
+//@id toon
+//@name 만화 | Cartoon
+//@kind video
+//@group 스타일 | Stylize
+//@passes 2
+//@param lev 2 12 5 색 단계 | Colour levels
+//@param edge 0 100 60 테두리 | Outline
+float L(float2 u) { return luma(src.SampleLevel(smp, u, 0).rgb); }
+float4 effect(float2 uv) { float2 o = px * max(1, size.y / 720); if (passNo == 0) { float4 c = src.Sample(smp, uv), s = 0; float w = 0; for (int y = -3; y <= 3; y++) for (int x = -3; x <= 3; x++) { float4 q = src.SampleLevel(smp, uv + o * float2(x, y), 0); float3 d = q.rgb - c.rgb; float g = exp(-dot(d, d) * 60); s += q * g; w += g; } return s / w; } float4 c = src.Sample(smp, uv); float gx = L(uv + float2(o.x, 0)) - L(uv - float2(o.x, 0)), gy = L(uv + float2(0, o.y)) - L(uv - float2(0, o.y)); float3 h = rgb2hsv(c.rgb); h.z = floor(h.z * lev + 0.5) / lev; h.y = saturate(h.y * 1.35); float e = smoothstep(0.06, 0.18, length(float2(gx, gy))) * edge / 100; return float4(min(hsv2rgb(h) * (1 - e), c.a), c.a); }

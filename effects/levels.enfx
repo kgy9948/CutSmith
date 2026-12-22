@@ -1,0 +1,10 @@
+//@id levels
+//@name 레벨 | Levels
+//@kind video
+//@group 색 | Colour
+//@param inlo 0 100 0 입력 검정 | Input black
+//@param inhi 0 100 100 입력 흰색 | Input white
+//@param gmm 10 400 100 감마 | Gamma
+//@param outlo 0 100 0 출력 검정 | Output black
+//@param outhi 0 100 100 출력 흰색 | Output white
+float4 effect(float2 uv) { float4 c = unpre(src.Sample(smp, uv)); float3 x = saturate((c.rgb - inlo / 100) / max(0.01, (inhi - inlo) / 100)); x = pow(x, 100 / gmm); return pre(float4(lerp(outlo / 100, outhi / 100, x), c.a)); }

@@ -1,0 +1,9 @@
+//@id bw
+//@name 흑백 | Black and white
+//@kind video
+//@group 색 | Colour
+//@param mr -50 150 21 빨강 비율 | Red
+//@param mg -50 150 72 초록 비율 | Green
+//@param mb -50 150 7 파랑 비율 | Blue
+//@param con -100 100 15 대비 | Contrast
+float4 effect(float2 uv) { float4 c = unpre(src.Sample(smp, uv)); float y = dot(c.rgb, float3(mr, mg, mb) / 100); y = (y - 0.5) * (1 + con / 100) + 0.5; return pre(float4(saturate(y).xxx, c.a)); }

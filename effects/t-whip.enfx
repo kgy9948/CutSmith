@@ -1,0 +1,4 @@
+//@id t-whip
+//@name 휙 넘기기 | Whip pan
+//@kind transition
+float4 effect(float2 uv) { float p = progress, k = p < 0.5 ? 8 * p * p * p * p : 1 - 8 * pow(1 - p, 4), v = pow(sin(p * 3.14159), 2) * 0.16; float4 s = 0; for (int i = 0; i < 24; i++) { float x = uv.x + k + (i / 24.0 - 0.5) * v; s += x < 1 ? src.SampleLevel(smp, float2(max(x, 0), uv.y), 0) : src2.SampleLevel(smp, float2(min(x - 1, 1), uv.y), 0); } return s / 24; }

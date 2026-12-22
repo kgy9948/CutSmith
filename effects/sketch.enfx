@@ -1,0 +1,8 @@
+//@id sketch
+//@name 연필 그림 | Sketch
+//@kind video
+//@group 스타일 | Stylize
+//@param amt 10 300 120 진하기 | Strength
+//@param colr 0 100 0 색 남기기 | Keep colour
+float L(float2 u) { return luma(src.SampleLevel(smp, u, 0).rgb); }
+float4 effect(float2 uv) { float2 o = px * max(1, size.y / 1080); float gx = L(uv + float2(o.x, -o.y)) + 2 * L(uv + float2(o.x, 0)) + L(uv + o) - L(uv - o) - 2 * L(uv - float2(o.x, 0)) - L(uv + float2(-o.x, o.y)), gy = L(uv + float2(-o.x, o.y)) + 2 * L(uv + float2(0, o.y)) + L(uv + o) - L(uv - o) - 2 * L(uv - float2(0, o.y)) - L(uv + float2(o.x, -o.y)); float4 c = src.Sample(smp, uv); float g = saturate(1 - length(float2(gx, gy)) * amt / 100); return float4(min(lerp(g.xxx, g * lerp(1, c.rgb, 0.9), colr / 100), c.a), c.a); }

@@ -1,0 +1,11 @@
+//@id spot
+//@name 스포트라이트 | Spotlight
+//@kind video
+//@group 빛 · 입자 | Light and particles
+//@param rad 2 100 30 크기 | Radius
+//@param soft 0 100 40 부드러움 | Softness
+//@param dim 0 100 75 바깥 어둡게 | Dim outside
+//@param cenx -50 50 0 가운데 가로 | Centre X
+//@param ceny -50 50 0 가운데 세로 | Centre Y
+float2 cen() { return 0.5 + float2(cenx, ceny) / 100; }
+float4 effect(float2 uv) { float r = length((uv - cen()) * float2(aspect, 1)), R = rad / 100, s = soft / 100 * R + 0.002; float4 c = src.Sample(smp, uv); return float4(c.rgb * (1 - dim / 100 * smoothstep(R - s, R + s, r)), c.a); }

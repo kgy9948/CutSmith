@@ -1,0 +1,4 @@
+//@id t-doors
+//@name 문 열기 | Doors
+//@kind transition
+float4 effect(float2 uv) { float p = progress * progress * (3 - 2 * progress) * 0.5; if (abs(uv.x - 0.5) < p) return src2.Sample(smp, uv); return src.Sample(smp, float2(uv.x < 0.5 ? uv.x + p : uv.x - p, uv.y)); }

@@ -1,0 +1,7 @@
+//@id tile
+//@name 바둑판 | Tile
+//@kind video
+//@group 변형 | Distort
+//@param cnt 1 12 3 개수 | Count
+//@param flip 0 1 1 번갈아 뒤집기 | Mirror tiles
+float4 effect(float2 uv) { float2 u = uv * floor(cnt); if (flip > 0.5) { u = abs(frac(u / 2) * 2 - 1); return src.Sample(smp, 1 - u); } return src.SampleLevel(smp, frac(u), 0); }

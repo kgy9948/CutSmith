@@ -1,0 +1,7 @@
+//@id hdr2sdr
+//@name HDR 밝기 누르기 | Highlight roll-off
+//@kind video
+//@group 색 | Colour
+//@param amt 0 100 60 세기 | Amount
+//@param expo -200 200 0 노출 | Exposure
+float4 effect(float2 uv) { float4 c = unpre(src.Sample(smp, uv)); float3 x = pow(saturate(c.rgb), 2.2) * exp2(expo / 100); float3 r = x * (1 + x / 4) / (1 + x) * 1.6; return pre(float4(pow(saturate(lerp(x, r, amt / 100)), 1 / 2.2), c.a)); }

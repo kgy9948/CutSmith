@@ -1,0 +1,6 @@
+//@id fade-look
+//@name 바랜 색 | Faded film
+//@kind video
+//@group 색 | Colour
+//@param amt 0 100 60 세기 | Amount
+float4 effect(float2 uv) { float4 c = unpre(src.Sample(smp, uv)); float3 x = lerp(luma(c.rgb).xxx, c.rgb, 0.72); x = x * 0.82 + float3(0.10, 0.095, 0.115); x = lerp(x, x * x * (3 - 2 * x), 0.25); return pre(float4(lerp(c.rgb, saturate(x), amt / 100), c.a)); }

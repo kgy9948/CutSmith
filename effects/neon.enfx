@@ -1,0 +1,7 @@
+//@id neon
+//@name 네온 윤곽 | Neon edges
+//@kind video
+//@group 스타일 | Stylize
+//@param amt 10 400 160 세기 | Strength
+//@param bgk 0 100 90 배경 어둡게 | Darken background
+float4 effect(float2 uv) { float2 o = px * max(1, size.y / 720); float3 a = src.Sample(smp, uv + float2(o.x, 0)).rgb - src.Sample(smp, uv - float2(o.x, 0)).rgb, b = src.Sample(smp, uv + float2(0, o.y)).rgb - src.Sample(smp, uv - float2(0, o.y)).rgb; float4 c = src.Sample(smp, uv); return float4(min(c.rgb * (1 - bgk / 100) + sqrt(a * a + b * b) * amt / 100, c.a), c.a); }

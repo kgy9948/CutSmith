@@ -1,0 +1,4 @@
+//@id t-up
+//@name 위로 밀어내기 | Push up
+//@kind transition
+float4 effect(float2 uv) { float p = progress * progress * (3 - 2 * progress), y = uv.y + p; return y < 1 ? src.Sample(smp, float2(uv.x, y)) : src2.Sample(smp, float2(uv.x, y - 1)); }

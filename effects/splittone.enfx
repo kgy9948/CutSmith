@@ -1,0 +1,9 @@
+//@id splittone
+//@name 영화 색감 | Split tone
+//@kind video
+//@group 색 | Colour
+//@color shc #0d5c75 어두운 곳 색 | Shadow tint
+//@color hic #ff9d5c 밝은 곳 색 | Highlight tint
+//@param amt 0 100 45 세기 | Amount
+//@param bal -100 100 0 균형 | Balance
+float4 effect(float2 uv) { float4 c = unpre(src.Sample(smp, uv)); float y = luma(c.rgb), m = smoothstep(0.1, 0.9, saturate(y + bal / 250)); float3 t = lerp(shc - luma(shc), hic - luma(hic), m); return pre(float4(saturate(c.rgb + t * amt / 100 * (0.35 + 0.65 * (1 - abs(y * 2 - 1)))), c.a)); }

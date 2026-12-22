@@ -1,0 +1,8 @@
+//@id colorkey
+//@name 한 가지 색 지우기 | Colour key
+//@kind video
+//@group 키 | Keying
+//@color keycol #ffffff 지울 색 | Key colour
+//@param toler 0 100 12 허용 범위 | Tolerance
+//@param soft 0 100 8 부드러움 | Softness
+float4 effect(float2 uv) { float4 c = src.Sample(smp, uv); float d = length(unpre(c).rgb - keycol) / 1.732, t = toler / 100; return c * smoothstep(t, t + soft / 100 * 0.5 + 0.002, d); }

@@ -1,0 +1,9 @@
+//@id rain
+//@name 비 | Rain
+//@kind video
+//@group 빛 · 입자 | Light and particles
+//@param cnt 0 100 50 양 | Amount
+//@param spd 10 100 60 빠르기 | Speed
+//@param wind -100 100 12 기울기 | Slant
+//@param vis 0 100 40 진하기 | Opacity
+float4 effect(float2 uv) { float4 c = src.Sample(smp, uv); float s = 0; for (int L = 0; L < 4; L++) { float2 p = uv * float2(aspect, 1); p.x += p.y * wind / 100 * 0.5; p *= float2(38 + L * 22, 2.2 + L * 0.7); float col = floor(p.x); p.y -= time * spd / 100 * (9 + L * 2) + hash(float2(col, L)) * 19; float2 g = float2(col, floor(p.y)), f = frac(p); if (hash(g + L * 9.1) < cnt / 130) s += smoothstep(0.16, 0, abs(f.x - 0.5)) * smoothstep(0, 0.15, f.y) * smoothstep(0.62, 0.25, f.y) * (0.9 - L * 0.17); } s = saturate(s) * vis / 100; return float4(lerp(c.rgb, float3(0.80, 0.86, 0.94), s), max(c.a, s)); }

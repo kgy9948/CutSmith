@@ -1,0 +1,7 @@
+//@id hue
+//@name 색상 돌리기 | Hue shift
+//@kind video
+//@group 색 | Colour
+//@param dh -180 180 60 각도 | Angle
+//@param spin 0 100 0 계속 돌리기 | Cycle
+float4 effect(float2 uv) { float4 c = unpre(src.Sample(smp, uv)); float3 h = rgb2hsv(c.rgb); h.x = frac(h.x + dh / 360 + time * spin / 100 + 1); return pre(float4(hsv2rgb(h), c.a)); }

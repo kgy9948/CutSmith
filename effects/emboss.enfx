@@ -1,0 +1,7 @@
+//@id emboss
+//@name 돋을새김 | Emboss
+//@kind video
+//@group 스타일 | Stylize
+//@param amt 0 400 150 세기 | Strength
+//@param ang -180 180 45 빛 방향 | Light angle
+float4 effect(float2 uv) { float a = radians(ang); float2 o = px * float2(cos(a), sin(a)) * max(1, size.y / 720); float4 c = src.Sample(smp, uv); float d = luma(src.Sample(smp, uv - o).rgb) - luma(src.Sample(smp, uv + o).rgb); return float4(clamp(0.5 + d * amt / 100, 0, 1) * c.a.xxx, c.a); }

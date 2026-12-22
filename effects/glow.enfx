@@ -1,0 +1,10 @@
+//@id glow
+//@name 빛 번짐 | Glow
+//@kind video
+//@group 스타일 | Stylize
+//@passes 4
+//@param amt 0 200 70 세기 | Amount
+//@param thr 0 100 55 기준 밝기 | Threshold
+//@param rad 1 100 40 퍼짐 | Spread
+float4 gauss(float2 uv, float2 d) { float4 s = 0; float w = 0; for (int i = -12; i <= 12; i++) { float g = exp(-i * i / 50.0); s += src.SampleLevel(smp, uv + d * i / 12.0, 0) * g; w += g; } return s / w; }
+float4 effect(float2 uv) { float r = rad * 0.0012; if (passNo == 0) { float4 s = 0; float w = 0; for (int i = -12; i <= 12; i++) { float g = exp(-i * i / 50.0); float4 q = src.SampleLevel(smp, uv + float2(r / aspect * i / 12.0, 0), 0); s += q * smoothstep(thr / 100 - 0.15, thr / 100 + 0.15, luma(q.rgb)) * g; w += g; } return s / w; } if (passNo == 1) return gauss(uv, float2(0, r)); if (passNo == 2) return gauss(uv, float2(r * 0.5 / aspect, 0)); float4 b = gauss(uv, float2(0, r * 0.5)), c = src2.Sample(smp, uv); float a = max(c.a, saturate(luma(b.rgb) * amt / 100)); return float4(min(1 - (1 - c.rgb) * (1 - saturate(b.rgb * amt / 100)), a), a); }

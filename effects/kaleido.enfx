@@ -1,0 +1,8 @@
+//@id kaleido
+//@name 만화경 | Kaleidoscope
+//@kind video
+//@group 변형 | Distort
+//@param seg 2 24 8 조각 | Segments
+//@param ang -180 180 0 각도 | Angle
+//@param spd -100 100 0 돌리기 | Spin
+float4 effect(float2 uv) { float2 d = (uv - 0.5) * float2(aspect, 1); float r = length(d), a = atan2(d.y, d.x) + time * spd / 100 * 2, s = 6.28318 / floor(seg); a = abs(fmod(a + 62.83, s) - s / 2) + radians(ang); return src.Sample(smpMirror, float2(cos(a) / aspect, sin(a)) * r + 0.5); }

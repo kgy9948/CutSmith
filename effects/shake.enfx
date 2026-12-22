@@ -1,0 +1,9 @@
+//@id shake
+//@name 흔들기 | Camera shake
+//@kind video
+//@group 변형 | Distort
+//@param amt 0 100 30 세기 | Amount
+//@param spd 1 60 14 빠르기 | Speed
+//@param twist 0 100 30 돌림 | Rotation
+float2 rot2(float2 p, float a) { float s = sin(a), c = cos(a); return float2(p.x * c - p.y * s, p.x * s + p.y * c); }
+float4 effect(float2 uv) { float t = time * spd, k = amt / 100; float2 o = (float2(noise(float2(t, 1.5)), noise(float2(t, 7.5))) - 0.5) * 0.09 * k; float a = (noise(float2(t, 13.5)) - 0.5) * 0.12 * k * twist / 100; float2 d = rot2((uv - 0.5) * float2(aspect, 1), a) / float2(aspect, 1) / (1 + 0.09 * k); return src.Sample(smpMirror, d + 0.5 + o); }

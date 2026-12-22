@@ -1,0 +1,7 @@
+//@id despill
+//@name 색 번짐만 지우기 | Spill suppress
+//@kind video
+//@group 키 | Keying
+//@param amt 0 100 100 세기 | Amount
+//@param blue 0 1 0 파란 배경 | Blue screen
+float4 effect(float2 uv) { float4 c = unpre(src.Sample(smp, uv)); float k = amt / 100; if (blue > 0.5) c.b -= max(0, c.b - max(c.r, c.g)) * k; else c.g -= max(0, c.g - max(c.r, c.b)) * k; return pre(c); }

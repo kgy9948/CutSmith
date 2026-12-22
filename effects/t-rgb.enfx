@@ -1,0 +1,4 @@
+//@id t-rgb
+//@name 색 갈라지기 | Colour split
+//@kind transition
+float4 effect(float2 uv) { float v = sin(progress * 3.14159) * 0.06, m = smoothstep(0.3, 0.7, progress); float4 r = lerp(src.Sample(smpMirror, uv + float2(v, 0)), src2.Sample(smpMirror, uv + float2(v, 0)), m), g = lerp(src.Sample(smp, uv), src2.Sample(smp, uv), m), b = lerp(src.Sample(smpMirror, uv - float2(v, 0)), src2.Sample(smpMirror, uv - float2(v, 0)), m); return float4(r.r, g.g, b.b, g.a); }

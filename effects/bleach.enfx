@@ -1,0 +1,6 @@
+//@id bleach
+//@name 거친 은빛 | Bleach bypass
+//@kind video
+//@group 색 | Colour
+//@param amt 0 100 60 세기 | Amount
+float4 effect(float2 uv) { float4 c = unpre(src.Sample(smp, uv)); float y = luma(c.rgb); float3 o = y < 0.5 ? 2 * c.rgb * y : 1 - 2 * (1 - c.rgb) * (1 - y); return pre(float4(lerp(c.rgb, saturate(o), amt / 100), c.a)); }

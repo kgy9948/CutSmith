@@ -1,0 +1,6 @@
+//@id oil
+//@name 유화 | Oil paint
+//@kind video
+//@group 스타일 | Stylize
+//@param rad 1 6 3 붓 크기 | Brush size
+float4 effect(float2 uv) { float4 best = 0; float mv = 1e9; int R = (int)rad; float2 o = px * max(1, size.y / 1080); for (int k = 0; k < 4; k++) { float3 m = 0, s = 0; float al = 0; int2 dir = int2(k & 1 ? 1 : -1, k & 2 ? 1 : -1); float n = 0; for (int y = 0; y <= R; y++) for (int x = 0; x <= R; x++) { float4 q = src.SampleLevel(smp, uv + o * dir * int2(x, y), 0); m += q.rgb; s += q.rgb * q.rgb; al += q.a; n++; } m /= n; s = abs(s / n - m * m); float v = s.r + s.g + s.b; if (v < mv) { mv = v; best = float4(m, al / n); } } return best; }

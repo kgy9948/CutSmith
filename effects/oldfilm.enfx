@@ -1,0 +1,7 @@
+//@id oldfilm
+//@name 옛날 영화 | Old film
+//@kind video
+//@group 스타일 | Stylize
+//@param amt 0 100 70 세기 | Amount
+//@param colorful 0 100 0 색 남기기 | Keep colour
+float4 effect(float2 uv) { float k = amt / 100, f = floor(time * 16); float2 u = uv + (float2(hash(float2(f, 1)), hash(float2(f, 2))) - 0.5) * 0.006 * k; float4 c = src.Sample(smp, u); float y = luma(c.rgb); float3 s = float3(y * 1.07 + 0.03, y * 0.95 + 0.01, y * 0.78); float3 o = lerp(s, c.rgb, colorful / 100); o *= 1 + (hash(float2(f, 4)) - 0.5) * 0.22 * k; o += (hash(uv * size + f) - 0.5) * 0.16 * k; for (int i = 0; i < 4; i++) { float h = hash(float2(f, 20 + i)); float x = hash(float2(floor(time * 3), 40 + i)); if (h > 0.55) o += smoothstep(0.0012, 0, abs(uv.x - x - noise(float2(uv.y * 3, f)) * 0.004)) * 0.35 * k * (h > 0.8 ? -1 : 1); } float2 dq = float2(hash(float2(f, 60)), hash(float2(f, 61))); o -= smoothstep(0.012, 0.004, length((uv - dq) * float2(aspect, 1))) * 0.6 * k * step(0.6, hash(float2(f, 62))); o *= 1 - k * 0.75 * smoothstep(0.35, 0.85, length(uv - 0.5) * 1.15); return float4(clamp(lerp(c.rgb, o, saturate(k * 1.5)), 0, c.a), c.a); }

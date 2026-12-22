@@ -1,0 +1,10 @@
+//@id blur-zoom
+//@name 빨려 드는 흐림 | Zoom blur
+//@kind video
+//@group 흐리게 · 선명하게 | Blur and sharpen
+//@passes 2
+//@param len 0 100 25 세기 | Amount
+//@param cenx -50 50 0 가운데 가로 | Centre X
+//@param ceny -50 50 0 가운데 세로 | Centre Y
+float2 cen() { return 0.5 + float2(cenx, ceny) / 100; }
+float4 effect(float2 uv) { float2 c = cen(), d = (uv - c) * len * 0.004 * (passNo > 0.5 ? 0.05 : 1); float4 s = 0; for (int i = 0; i < 32; i++) s += src.SampleLevel(smp, uv - d * i / 31.0, 0); return s / 32; }

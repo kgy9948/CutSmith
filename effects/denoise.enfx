@@ -1,0 +1,7 @@
+//@id denoise
+//@name 노이즈 줄이기 | Denoise
+//@kind video
+//@group 흐리게 · 선명하게 | Blur and sharpen
+//@passes 3
+//@param amt 0 100 40 세기 | Amount
+float4 effect(float2 uv) { float4 c = src.Sample(smp, uv), s = 0; float w = 0, sg = 0.012 + amt / 100 * 0.12, st = passNo + 1; for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) { float4 q = src.SampleLevel(smpPoint, uv + px * float2(x, y) * st, 0); float3 d = q.rgb - c.rgb; float g = exp(-dot(d, d) / (2 * sg * sg) - (x * x + y * y) / 6.0); s += q * g; w += g; } return s / w; }

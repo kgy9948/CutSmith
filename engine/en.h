@@ -217,7 +217,7 @@ struct Shader { ComPtr<ID3D11PixelShader> ps; std::string err; };
 struct FxDef { std::string id, file, body, kind; std::vector<std::pair<std::string, float>> params; int passes = 1; std::map<int, Shader> sh; std::string err; bool tried = false; };
 struct Compositor
 {
-    GpuP gpu; std::shared_ptr<ReaderPool> pool; bool useProxy = false, backHint = false; int depth = 8; bool hq = false; std::string fxDir;
+    GpuP gpu; std::shared_ptr<ReaderPool> pool; bool useProxy = false, backHint = false; int depth = 8; bool hq = false; std::string cacheDir, fxDir;
     ComPtr<ID3D11VertexShader> vs; ComPtr<ID3D11PixelShader> psSrc, psBlend, psTrans, psYuvY, psYuvUV, psCopy; ComPtr<ID3D11SamplerState> smp, smpWrap, smpPoint; ComPtr<ID3D11Buffer> cb, cbFx; ComPtr<ID3D11RasterizerState> rs; ComPtr<ID3D11BlendState> bsOver, bsNone;
     std::map<std::string, std::shared_ptr<FxDef>> fxs; std::map<std::string, std::pair<ComPtr<ID3D11ShaderResourceView>, int>> luts;
     std::list<std::pair<std::string, FrameP>> stills; size_t stillBytes = 0;

@@ -86,7 +86,7 @@ namespace EditNow
     {
         public static int Run(Ed e, string file)
         {
-            e.H.Reset(e.P); int ln = 0, bad = 0; long T(string s) => (long)Math.Round(double.Parse(s, System.Globalization.CultureInfo.InvariantCulture) * En.TPS); foreach (var raw in File.ReadAllLines(file))
+            Kit.Set("sub.style", null); Kit.Set("sub.y", null); e.H.Reset(e.P); int ln = 0, bad = 0; long T(string s) => (long)Math.Round(double.Parse(s, System.Globalization.CultureInfo.InvariantCulture) * En.TPS); foreach (var raw in File.ReadAllLines(file))
             {
                 ln++; var w = Cli.Parse(Split(raw)); if (w.Count == 0 || w[0].StartsWith("#")) continue; string c = w[0]; w.RemoveAt(0); try
                 {
@@ -121,9 +121,10 @@ namespace EditNow
         public static int Run(string[] a)
         {
             DevShot.On = true; string dir = a[1], pj = a.Skip(2).FirstOrDefault(x => !x.StartsWith("--")); Directory.CreateDirectory(dir); Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false); I18n.Init(a.Contains("--en") ? "en" : "ko"); string suf = a.Contains("--en") ? "-en" : ""; double at = double.Parse(a.FirstOrDefault(x => x.StartsWith("--at="))?.Substring(5) ?? "3", System.Globalization.CultureInfo.InvariantCulture); bool all = a.Contains("--all"); En.Init(); Hw.Now();
+            if (pj != null && pj.EndsWith(".enow")) Ed.I.Open(Path.GetFullPath(pj));
             foreach (var th in a.Contains("--dark") ? new[] { "dark" } : new[] { "light", "dark" })
             {
-                Kit.Set("theme", th); Kit.ApplyTheme(); var f = new MainForm { StartPosition = FormStartPosition.Manual, Location = new Point(30, 20) }; f.Show(); Pump(400); if (pj == null) Take(f, Path.Combine(dir, "empty-" + th + suf + ".png")); else { if (pj.EndsWith(".enow")) f.OpenFile(Path.GetFullPath(pj)); else f.AddOnStart(new[] { Path.GetFullPath(pj) }); f.Shot(at); int tab = a.Contains("--mixer") ? 2 : a.Contains("--subs") ? 1 : 0; f.Tab(tab); Pump(1800); if (tab == 2) { Prefs.Volume = 0; Ed.I.ApplyPlayer(); Ed.I.Play(); Pump(900); } Take(f, Path.Combine(dir, "main-" + (tab == 2 ? "mixer-" : tab == 1 ? "subs-" : "") + th + suf + ".png")); }
+                Kit.Set("theme", th); Kit.ApplyTheme(); var f = new MainForm { StartPosition = FormStartPosition.Manual, Location = new Point(30, 20) }; f.Show(); Pump(400); if (pj == null) Take(f, Path.Combine(dir, "empty-" + th + suf + ".png")); else { if (pj.EndsWith(".enow")) f.OpenFile(Path.GetFullPath(pj)); else f.AddOnStart(new[] { Path.GetFullPath(pj) }); f.Shot(at); int tab = a.Contains("--fx") ? 3 : a.Contains("--mixer") ? 2 : a.Contains("--subs") ? 1 : 0; f.Tab(tab); Pump(1800); if (tab == 2) { Prefs.Volume = 0; Ed.I.ApplyPlayer(); Ed.I.Play(); Pump(900); } Take(f, Path.Combine(dir, "main-" + (tab == 3 ? "fx-" : tab == 2 ? "mixer-" : tab == 1 ? "subs-" : "") + th + suf + ".png")); }
                 if (all) { void Dlg(string n, Form d, Action pre = null) { d.StartPosition = FormStartPosition.Manual; d.Location = new Point(80, 60); d.Show(f); Pump(500); pre?.Invoke(); Pump(300); Take(d, Path.Combine(dir, n + "-" + th + suf + ".png")); d.Close(); d.Dispose(); } if (pj != null) { Dlg("export", new ExportDialog(Ed.I)); Dlg("export-enc", new ExportDialog(Ed.I, 2)); } var s = new SettingsForm(); s.StartPosition = FormStartPosition.Manual; s.Location = new Point(80, 60); s.Show(f); foreach (var k in s.NavKeys()) { s.ShowPage(k); Pump(350); Take(s, Path.Combine(dir, "set-" + k + "-" + th + suf + ".png")); } s.MarkRebuilding(); s.Close(); s.Dispose(); for (int i = 0; i < 3; i++) Dlg("setup" + i, new SetupWizard(i)); }
                 f.Close(); f.Dispose(); Pump(200);
             }

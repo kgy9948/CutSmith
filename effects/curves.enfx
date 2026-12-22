@@ -1,0 +1,14 @@
+//@id curves
+//@name 커브 | Curves
+//@kind video
+//@group 색 | Colour
+//@param cu0 -50 50 0 검정 | Blacks
+//@param cu1 -50 50 0 어두운 곳 | Shadows
+//@param cu2 -50 50 0 중간 | Midtones
+//@param cu3 -50 50 0 밝은 곳 | Highlights
+//@param cu4 -50 50 0 흰색 | Whites
+//@param chr -50 50 0 빨강 | Red
+//@param chg -50 50 0 초록 | Green
+//@param chb -50 50 0 파랑 | Blue
+float cv(float x) { float p[5] = { cu0 / 100, 0.25 + cu1 / 100, 0.5 + cu2 / 100, 0.75 + cu3 / 100, 1 + cu4 / 100 }; x = saturate(x) * 4; int i = min(3, (int)x); float t = x - i, a = p[i], b = p[i + 1], m0 = i == 0 ? b - a : (b - p[i - 1]) / 2, m1 = i == 3 ? b - a : (p[i + 2] - a) / 2, t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * a + (t3 - 2 * t2 + t) * m0 + (3 * t2 - 2 * t3) * b + (t3 - t2) * m1; }
+float4 effect(float2 uv) { float4 c = unpre(src.Sample(smp, uv)); float3 x = float3(cv(c.r), cv(c.g), cv(c.b)); x += float3(chr, chg, chb) / 100 * 4 * x * (1 - x) * 0.6; return pre(float4(saturate(x), c.a)); }

@@ -1,0 +1,7 @@
+//@id lens
+//@name 렌즈 왜곡 · 바로잡기 | Lens distortion
+//@kind video
+//@group 변형 | Distort
+//@param k1 -100 100 -30 휘어짐 | Amount
+//@param zoomv 50 200 100 크기 | Scale
+float4 effect(float2 uv) { float2 d = (uv - 0.5) * float2(aspect, 1) * 100 / zoomv; float r = dot(d, d); float2 u = d * (1 + k1 / 100 * r) / float2(aspect, 1) + 0.5; float2 e = smoothstep(0, px * 1.5, u) * smoothstep(0, px * 1.5, 1 - u); return src.Sample(smp, u) * e.x * e.y; }

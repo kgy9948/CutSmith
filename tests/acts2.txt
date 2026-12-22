@@ -1,0 +1,28 @@
+edition Acts
+add G:/as/github/EditNow/tests/media/a_h264.mp4
+len 0 3
+adjust 1 1
+fx 0:0 invert
+export G:/as/github/EditNow/tests/out/x_adj.mp4 encode
+undo
+undo
+fx 0 lut file G:/as/github/EditNow/tests/out/inv.cube
+export G:/as/github/EditNow/tests/out/x_lut.mp4 encode
+undo
+fx 0 blur rad 0
+fxkey 0 0 rad 0 0 2 60
+export G:/as/github/EditNow/tests/out/x_kf.mp4 encode
+undo
+undo
+afx 0 pitch s 12
+export G:/as/github/EditNow/tests/out/x_pitch.mp4 encode
+undo
+afx 0 denoise
+afx 0 comp
+afx 0 limiter
+export G:/as/github/EditNow/tests/out/x_aclean.mp4 encode
+undo
+undo
+undo
+dsp main 0 -18 0
+export G:/as/github/EditNow/tests/out/x_dsp.mp4 encode

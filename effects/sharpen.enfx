@@ -1,0 +1,7 @@
+//@id sharpen
+//@name 선명하게 | Sharpen
+//@kind video
+//@group 흐리게 · 선명하게 | Blur and sharpen
+//@param amt 0 200 60 세기 | Amount
+//@param rad 0.5 6 1 굵기 | Radius
+float4 effect(float2 uv) { float2 o = px * rad * max(1, size.y / 1080); float4 c = src.Sample(smp, uv), b = (src.Sample(smp, uv + float2(o.x, 0)) + src.Sample(smp, uv - float2(o.x, 0)) + src.Sample(smp, uv + float2(0, o.y)) + src.Sample(smp, uv - float2(0, o.y))) / 4; return float4(clamp(c.rgb + (c.rgb - b.rgb) * amt / 100 * 1.6, 0, c.a), c.a); }

@@ -1,0 +1,6 @@
+//@id mirror
+//@name 거울 | Mirror
+//@kind video
+//@group 변형 | Distort
+//@param mode 0 3 0 방향 (0 왼 · 1 오른 · 2 위 · 3 아래) | Side (0 L, 1 R, 2 T, 3 B)
+float4 effect(float2 uv) { float2 u = uv; if (mode < 0.5) u.x = min(uv.x, 1 - uv.x); else if (mode < 1.5) u.x = max(uv.x, 1 - uv.x); else if (mode < 2.5) u.y = min(uv.y, 1 - uv.y); else u.y = max(uv.y, 1 - uv.y); return src.Sample(smp, u); }

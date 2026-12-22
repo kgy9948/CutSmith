@@ -1,0 +1,8 @@
+//@id fog
+//@name 안개 | Fog
+//@kind video
+//@group 빛 · 입자 | Light and particles
+//@param amt 0 100 50 세기 | Amount
+//@param spd 0 100 20 빠르기 | Speed
+//@color fc #dfe6ee 색 | Colour
+float4 effect(float2 uv) { float t = time * spd / 100; float2 p = uv * float2(aspect, 1) * 2.2; float n = 0, a = 0.5; for (int i = 0; i < 5; i++) { n += noise(p + float2(t * (1 + i * 0.4), t * 0.3 * i)) * a; p = p * 2.03 + 7.1; a *= 0.5; } n = smoothstep(0.25, 0.85, n) * amt / 100 * (0.55 + 0.6 * uv.y); float4 c = src.Sample(smp, uv); return float4(lerp(c.rgb, fc, saturate(n)), max(c.a, saturate(n))); }

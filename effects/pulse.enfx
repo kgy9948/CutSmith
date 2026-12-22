@@ -1,0 +1,7 @@
+//@id pulse
+//@name 두근두근 | Beat pulse
+//@kind video
+//@group 변형 | Distort
+//@param amt 0 100 25 세기 | Amount
+//@param bpm 30 240 120 분당 박자 | BPM
+float4 effect(float2 uv) { float b = frac(time * bpm / 60), k = exp(-b * 6) * amt / 100 * 0.35; return src.Sample(smp, (uv - 0.5) / (1 + k) + 0.5); }

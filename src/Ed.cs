@@ -21,7 +21,7 @@ namespace EditNow
         // ── 재생기 ──
         public bool OpenPlayer()
         {
-            if (Player != IntPtr.Zero) return true; if (!En.Init()) return false; Player = En.en_open(MiniJson.Write(MiniJson.O("fxDir", En.FxDirs))); if (Player == IntPtr.Zero) { En.LoadError = En.Error; Kit.Log("재생기: " + En.Error); return false; } ApplyPlayer(); Push(); return true;
+            if (Player != IntPtr.Zero) return true; if (!En.Init()) return false; Player = En.en_open(MiniJson.Write(MiniJson.O("fxDir", En.FxDirs, "cacheDir", En.FxCacheDir))); if (Player == IntPtr.Zero) { En.LoadError = En.Error; Kit.Log("재생기: " + En.Error); return false; } ApplyPlayer(); Push(); return true;
         }
         /// <summary>가속 설정이 바뀌어 재생기를 새로 연다</summary>
         public void Reopen() { Pause(); if (Player != IntPtr.Zero) { En.en_close(Player); Player = IntPtr.Zero; } En.Reinit(); OpenPlayer(); long t = _now; Fire(); Seek(t); Reopened?.Invoke(); }

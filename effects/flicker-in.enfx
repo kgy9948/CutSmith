@@ -1,0 +1,7 @@
+//@id flicker-in
+//@name 깜빡임 줄이기 (밝기 고정) | Exposure lock
+//@kind video
+//@group 색 | Colour
+//@param lev 0 100 45 맞출 밝기 | Target level
+//@param amt 0 100 70 세기 | Amount
+float4 effect(float2 uv) { float y = 0; for (int j = 0; j < 9; j++) for (int i = 0; i < 16; i++) y += luma(src.SampleLevel(smp, (float2(i, j) + 0.5) / float2(16, 9), 0).rgb); y /= 144; float4 c = unpre(src.Sample(smp, uv)); return pre(float4(saturate(c.rgb * lerp(1, clamp(lev / 100 / max(y, 0.02), 0.25, 4), amt / 100)), c.a)); }

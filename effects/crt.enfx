@@ -1,0 +1,7 @@
+//@id crt
+//@name 브라운관 | CRT screen
+//@kind video
+//@group 스타일 | Stylize
+//@param amt 0 100 60 세기 | Amount
+//@param bend 0 100 30 휘어짐 | Curvature
+float4 effect(float2 uv) { float k = amt / 100; float2 d = uv * 2 - 1; d *= 1 + dot(d, d) * bend / 100 * 0.12; d /= 1 + bend / 100 * 0.12; float2 u = d * 0.5 + 0.5; if (any(u < 0) || any(u > 1)) return float4(0, 0, 0, 1); float4 c = src.Sample(smp, u); float ln = 0.5 + 0.5 * sin(u.y * 540 * 3.14159); float3 m = 1; int q = (int)(u.x * size.x / max(1, size.y / 540)) % 3; m = q == 0 ? float3(1.25, 0.85, 0.85) : q == 1 ? float3(0.85, 1.25, 0.85) : float3(0.85, 0.85, 1.25); c.rgb *= lerp(1, m * (0.72 + 0.42 * ln), k); c.rgb *= 1 - 0.35 * k * smoothstep(0.5, 1.4, length(d)); return float4(saturate(c.rgb), c.a); }

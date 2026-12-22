@@ -1,0 +1,8 @@
+//@id view360
+//@name 360도 영상 보기 | 360 view
+//@kind video
+//@group 변형 | Distort
+//@param yaw -180 180 0 좌우 | Yaw
+//@param pitchv -90 90 0 위아래 | Pitch
+//@param fov 30 150 90 시야 | Field of view
+float4 effect(float2 uv) { float f = tan(radians(fov) / 2); float3 v = normalize(float3((uv.x * 2 - 1) * f, -(uv.y * 2 - 1) * f / aspect, 1)); float p = radians(pitchv), y = radians(yaw); v = float3(v.x, v.y * cos(p) + v.z * sin(p), v.z * cos(p) - v.y * sin(p)); v = float3(v.x * cos(y) + v.z * sin(y), v.y, v.z * cos(y) - v.x * sin(y)); return src.SampleLevel(smp, float2(atan2(v.x, v.z) / 6.28318 + 0.5, acos(clamp(v.y, -1, 1)) / 3.14159), 0); }

@@ -1,0 +1,8 @@
+//@id blur
+//@name 흐리게 | Gaussian blur
+//@kind video
+//@group 흐리게 · 선명하게 | Blur and sharpen
+//@passes 4
+//@param rad 0 100 15 세기 | Amount
+float4 gauss(float2 uv, float2 d) { float4 s = 0; float w = 0; for (int i = -12; i <= 12; i++) { float g = exp(-i * i / 50.0); s += src.SampleLevel(smp, uv + d * i / 12.0, 0) * g; w += g; } return s / w; }
+float4 effect(float2 uv) { float r = rad * rad / 100 * 0.0022 * (passNo > 1.5 ? 0.55 : 1); return gauss(uv, passNo == 0 || passNo == 2 ? float2(r / aspect, 0) : float2(0, r)); }

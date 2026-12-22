@@ -65,6 +65,7 @@ namespace EditNow
             en_init(Path.Combine(Kit.DataDir, "engine.log"), MiniJson.Write(MiniJson.O("decode", Prefs.Decode, "adapter", Prefs.Adapter, "readers", Prefs.Readers, "cacheMB", Prefs.CacheMB)));
         }
         public static string FxDirs => Path.Combine(Kit.ExeDir, "effects") + "|" + UserFxDir;
+        public static string FxCacheDir { get { string d = Path.Combine(Cache.Dir, "fx"); try { Directory.CreateDirectory(d); } catch { } return d; } }
         public static string UserFxDir => Path.Combine(Kit.DataDir, "effects");
 
         public static string Str(IntPtr p) { if (p == IntPtr.Zero) return ""; int n = 0; while (Marshal.ReadByte(p, n) != 0) n++; var b = new byte[n]; Marshal.Copy(p, b, 0, n); return Encoding.UTF8.GetString(b); }
@@ -113,7 +114,7 @@ namespace EditNow
     public static class EditionInfo
     {
         /// <summary>지금 버전에 들어 있는 가장 높은 판</summary>
-        public const Edition Max = Edition.Edits;
+        public const Edition Max = Edition.Acts;
         public static readonly string[] Names = { "Cuts", "Edits", "Acts" };
         public static readonly string[] Desc = { "자르고 잇기", "트랙 · 자막 · 소리", "효과 · 합성 · 소리 효과" };
     }

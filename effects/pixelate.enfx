@@ -1,0 +1,6 @@
+//@id pixelate
+//@name 모자이크 | Pixelate
+//@kind video
+//@group 스타일 | Stylize
+//@param cell 2 200 24 칸 크기 | Cell size
+float4 effect(float2 uv) { float2 g = size.y / 1080 * cell / size, q = (floor(uv / g) + 0.5) * g; float4 s = 0; for (int y = 0; y < 3; y++) for (int x = 0; x < 3; x++) s += src.SampleLevel(smp, q + g * (float2(x, y) - 1) / 3.0, 0); return s / 9; }

@@ -71,7 +71,7 @@ namespace EditNow
         }
         // 고른 자막 · 겹친 화면을 미리보기에서 바로 끌어 옮긴다 (Edits 부터). 끌지 않고 누르면 재생 · 멈춤
         Point _p0; long _pid; double _px, _py; bool _pm, _pd; double ViewW { get { double k = Math.Min(_s.Width / (double)E.P.W, _s.Height / (double)E.P.H); return Math.Max(1, E.P.W * k); } } double ViewH => ViewW * E.P.H / E.P.W;
-        Clip Grab() { if (E.Edition == Edition.Cuts) return null; var c = E.One; return c != null && c.Visual && c.Start <= E.Now && c.End > E.Now && E.TrackOf(c) is Track t && !t.Lock && (t != E.P.Main || c.Scale.V != 1) ? c : null; }
+        Clip Grab() { if (E.Edition == Edition.Cuts) return null; var c = E.One; return c != null && c.Visual && c.Start <= E.Now && c.End > E.Now && E.TrackOf(c) is Track t && !t.Lock && (t != E.P.Main || c.Scale.V != 1) && c.Type != "adjust" ? c : null; }
         void PvDown(object o, MouseEventArgs a) { Focus(); if (a.Button != MouseButtons.Left || a.Clicks > 1) return; _pd = true; _pm = false; _p0 = a.Location; var c = Grab(); _pid = c?.Id ?? 0; if (c != null) { long t = E.Now - c.Start; _px = c.X.At(t); _py = c.Y.At(t); } }
         void PvMove(object o, MouseEventArgs a)
         {

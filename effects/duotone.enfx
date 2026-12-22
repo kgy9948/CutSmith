@@ -1,0 +1,8 @@
+//@id duotone
+//@name 두 색 | Duotone
+//@kind video
+//@group 색 | Colour
+//@color dark #1b1464 어두운 색 | Dark colour
+//@color lite #ffb36b 밝은 색 | Light colour
+//@param amt 0 100 100 세기 | Amount
+float4 effect(float2 uv) { float4 c = unpre(src.Sample(smp, uv)); return pre(float4(lerp(c.rgb, lerp(dark, lite, smoothstep(0.02, 0.98, luma(c.rgb))), amt / 100), c.a)); }

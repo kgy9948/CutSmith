@@ -1,0 +1,11 @@
+//@id ripple
+//@name 물방울 파문 | Ripple
+//@kind video
+//@group 변형 | Distort
+//@param amt 0 100 30 세기 | Amount
+//@param freq 2 60 20 촘촘함 | Frequency
+//@param spd -100 100 40 빠르기 | Speed
+//@param cenx -50 50 0 가운데 가로 | Centre X
+//@param ceny -50 50 0 가운데 세로 | Centre Y
+float2 cen() { return 0.5 + float2(cenx, ceny) / 100; }
+float4 effect(float2 uv) { float2 c = cen(), d = (uv - c) * float2(aspect, 1); float r = length(d); float s = sin(r * freq * 3 - time * spd / 100 * 16) * amt * 0.0005 * smoothstep(0, 0.06, r); return src.Sample(smpMirror, uv + d / max(r, 1e-4) * s / float2(aspect, 1)); }

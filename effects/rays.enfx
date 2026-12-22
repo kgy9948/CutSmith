@@ -1,0 +1,11 @@
+//@id rays
+//@name 빛줄기 | Light rays
+//@kind video
+//@group 빛 · 입자 | Light and particles
+//@param amt 0 200 80 세기 | Amount
+//@param thr 0 100 60 기준 밝기 | Threshold
+//@param len 10 100 60 길이 | Length
+//@param cenx -50 50 0 가운데 가로 | Centre X
+//@param ceny -50 50 0 가운데 세로 | Centre Y
+float2 cen() { return 0.5 + float2(cenx, ceny) / 100; }
+float4 effect(float2 uv) { float2 c = cen(), d = (uv - c) * len / 100; float3 s = 0; float w = 1, n = 0; for (int i = 0; i < 48; i++) { float3 q = src.SampleLevel(smp, uv - d * i / 48.0, 0).rgb; s += q * smoothstep(thr / 100 - 0.1, thr / 100 + 0.2, luma(q)) * w; n += w; w *= 0.965; } float4 o = src.Sample(smp, uv); return float4(min(o.rgb + s / n * amt / 100 * 1.5, o.a), o.a); }

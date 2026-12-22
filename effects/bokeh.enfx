@@ -1,0 +1,10 @@
+//@id bokeh
+//@name 떠다니는 빛망울 | Bokeh lights
+//@kind video
+//@group 빛 · 입자 | Light and particles
+//@param cnt 0 100 45 양 | Amount
+//@param vis 0 100 45 진하기 | Opacity
+//@color bc1 #ff9a56 색 1 | Colour 1
+//@color bc2 #6fb7ff 색 2 | Colour 2
+float2 cell2(float2 p, float sd) { return float2(hash(p + sd), hash(p * 1.7 + sd + 5.3)); }
+float4 effect(float2 uv) { float4 c = src.Sample(smp, uv); float3 s = 0; for (int L = 0; L < 4; L++) { float2 p = uv * float2(aspect, 1) * (2 + L * 1.1) + float2(time * 0.05 * (L + 1), -time * 0.04 * (L + 1)), g = floor(p), f = frac(p), o = cell2(g, L * 19.0); if (hash(g + L * 3.0) < cnt / 110) { float R = 0.12 + 0.13 * o.x, d = length(f - 0.3 - o * 0.4), a = 0.5 + 0.5 * sin(time * (0.6 + o.y) + o.x * 20); s += lerp(bc1, bc2, o.y) * (smoothstep(R, R - 0.03, d) * 0.7 + smoothstep(0.03, 0, abs(d - R + 0.025)) * 0.4) * a; } } s *= vis / 100; float al = max(c.a, saturate(luma(s))); return float4(min(1 - (1 - c.rgb) * (1 - saturate(s)), al), al); }

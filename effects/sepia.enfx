@@ -1,0 +1,6 @@
+//@id sepia
+//@name 세피아 | Sepia
+//@kind video
+//@group 색 | Colour
+//@param amt 0 100 80 세기 | Amount
+float4 effect(float2 uv) { float4 c = unpre(src.Sample(smp, uv)); float y = luma(c.rgb); return pre(float4(lerp(c.rgb, saturate(float3(y * 1.12 + 0.05, y * 0.92 + 0.02, y * 0.70)), amt / 100), c.a)); }

@@ -1,0 +1,8 @@
+//@id grain
+//@name 필름 알갱이 | Film grain
+//@kind video
+//@group 스타일 | Stylize
+//@param amt 0 100 25 세기 | Amount
+//@param gsz 1 6 1.5 크기 | Size
+//@param colr 0 100 20 색 알갱이 | Colour grain
+float4 effect(float2 uv) { float4 c = src.Sample(smp, uv); float2 q = floor(uv * size / (gsz * max(1, size.y / 1080))); float f = floor(time * 24), n = hash(q + f * 7.13) - 0.5; float3 k = float3(hash(q + f * 3.1 + 11), hash(q + f * 5.7 + 37), hash(q + f * 9.2 + 71)) - 0.5; float y = luma(c.rgb); return float4(clamp(c.rgb + lerp(n.xxx, k, colr / 100) * amt / 100 * 0.55 * (1 - y * 0.6), 0, c.a), c.a); }
