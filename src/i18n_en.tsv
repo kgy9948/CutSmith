@@ -658,3 +658,110 @@ LUT 파일 고르기 (.cube)…	Choose LUT file (.cube)…
 묶음 지우기…	Delete preset…
 지울 묶음	Preset to delete
 이 PC 에는 무거운 화면이라 끊깁니다. 미디어 목록에서 오른쪽 클릭 › 프록시 만들기를 하면 부드러워집니다. 결과물은 원본으로 만듭니다.	This scene is heavy for your PC, so playback stutters. Right-click the media and choose Create proxy to smooth it out. Exports still use the originals.
+멀티캠	Multicam
+타임라인 추가	Add timeline
+타임라인 복제	Duplicate timeline
+복사본	copy
+다른 타임라인 안에서 쓰고 있어 지울 수 없습니다.	This timeline is used inside another one, so it can't be deleted.
+타임라인 지우기	Delete timeline
+자기 자신을 품는 타임라인은 넣을 수 없습니다.	A timeline can't be placed inside itself.
+타임라인 넣기	Insert timeline
+빈자리	Gap
+본편에 있고 빠르기를 바꾸지 않은 묶음만 풀 수 있습니다.	Only nested clips on the main track at normal speed can be unpacked.
+묶음 펼치기	Unpack nested clip
+함께 찍은 영상 클립을 두 개 이상 고르세요. 시작 시각은 '본편 소리에 자동으로 맞추기' 로 맞출 수 있습니다.	Select two or more clips filmed together. "Sync to main audio" can line up their start times.
+멀티캠 만들기	Make multicam clip
+카메라	Camera
+카메라 바꾸기	Switch camera
+표시 지우기	Clear marks
+I 와 O 로 구간을 먼저 표시하세요.	Mark a range with I and O first.
+구간 지우고 당기기	Delete range and close gap
+구간 비우기	Clear range
+끼워 넣기	Insert
+덮어쓰기	Overwrite
+끝에 잇기	Append
+위에 겹치기	Overlay
+양옆에 붙은 클립이 있어야 합니다.	The clip needs a neighbour on both sides.
+자리 옮기기 (슬라이드)	Slide
+테이크 더하기	Add take
+같은 장면을 찍은 영상 클립을 두 개 이상 고르세요.	Select two or more clips of the same scene.
+테이크로 모으기	Stack as takes
+이 클립에는 다른 테이크가 없습니다.	This clip has no other takes.
+테이크 바꾸기	Switch take
+테이크: {0}	Take: {0}
+시작 (I)	In (I)
+끝 (O)	Out (O)
+고른 길이	Selected
+타임라인에 표시한 {0} 에 맞춰 들어갑니다	Fits the {0} marked on the timeline
+타임라인에 넣었습니다.	Added to the timeline.
+멀티캠 — 숫자 키나 화면을 눌러 카메라를 바꿉니다	Multicam — press a number key or click a picture to switch
+새 타임라인	New timeline
+이 타임라인 복제	Duplicate this timeline
+이름 바꾸기…	Rename…
+타임라인 이름	Timeline name
+지금 선에 넣기: {0}	Insert at Now line: {0}
+먼저 '멀티캠 만들기' 로 카메라들을 묶어 주세요.	Group your cameras with "Make multicam clip" first.
+표시한 구간 지우고 당기기 (I–O)	Delete marked range and close gap (I–O)
+표시한 구간 비우기 (I–O)	Clear marked range (I–O)
+테이크 {0}개를 담았습니다. Shift+T 로 바꿔 보세요.	{0} takes stacked. Press Shift+T to switch.
+원본에서 골라 넣기…	Pick a part of the source…
+고른 클립의 다른 테이크로 담기	Add as another take of the selected clip
+말소리로 자막 만들기	Captions from speech
+말소리로 자막 만들기…	Captions from speech…
+고른 자막만큼 영상 잘라 내기 (글로 자르기)	Cut video under selected captions (edit by text)
+받아 둔 음성 모델 지우기	Delete downloaded speech models
+안에 든 타임라인 열기	Open nested timeline
+카메라 {0} 보기	Show camera {0}
+소리는 카메라 {0}	Audio from camera {0}
+멀티캠 소리	Multicam audio
+다음 테이크 (모두 {0}개)	Next take ({0} in all)
+다음 테이크	Next take
+빠름 — 또렷한 말소리에	Fast — for clear speech
+정확함 — 가장 잘 알아들음	Accurate — best recognition
+자동으로 알아내기	Detect automatically
+디스크에 빈 자리가 모자랍니다.	Not enough free disk space.
+받은 모델이 원본과 다릅니다. 다시 받아 주세요.	The downloaded model doesn't match the original. Please download it again.
+인터넷 연결이 끊겼습니다. 다시 누르면 이어서 받습니다.	The connection dropped. Try again to resume.
+음성 인식 부품이 없습니다. EditNow 를 다시 설치해 주세요.	The speech component is missing. Please reinstall EditNow.
+소리 모으는 중	Collecting audio
+말소리를 알아듣는 중에 멈췄습니다.	Speech recognition stopped.
+말소리 알아듣는 중	Listening to speech
+자막이 나오는 동안을 영상에서 잘라 내기	Cut video under captions
+먼저 영상이나 소리를 타임라인에 넣어 주세요.	Add video or audio to the timeline first.
+이 PC 안에서만 알아듣습니다. 영상이나 소리를 인터넷으로 보내지 않습니다.	Speech is recognised on this PC only. Your video and audio never go online.
+만들기	Create
+알아듣는 정도	Accuracy
+받아 둠	downloaded
+처음 한 번 {0} MB 받기	one-time {0} MB download
+말하는 언어	Spoken language
+들을 소리	Audio to listen to
+들리는 소리 모두	Everything you hear
+본편 소리만 (배경 음악 트랙은 빼고)	Main track only (skip music tracks)
+표시한 구간만 (I–O)	Marked range only (I–O)
+자막 모양	Caption style
+보통 — 한 줄에 한 문장쯤	Normal — about a sentence per line
+짧게 — 쇼츠처럼 두세 낱말씩	Short — two or three words, like Shorts
+낱말마다 하나씩	One word at a time
+같은 자리의 지금 자막은 지우기	Replace existing captions there
+음성 모델 받는 중 ({0} MB)	Downloading speech model ({0} MB)
+받지 못했습니다	Download failed
+자막을 만들지 못했습니다	Couldn't create captions
+말소리를 찾지 못했습니다.	No speech found.
+자막 {0}개를 만들었습니다. 틀린 글은 자막 목록에서 고치세요.	{0} captions created. Fix any mistakes in the caption list.
+잘라 낼 자막을 먼저 고르세요.	Select the captions to cut first.
+자막 {0}개만큼 영상을 잘라 냈습니다.	Cut the video under {0} captions.
+{0} MB 를 비웠습니다.	Freed {0} MB.
+업데이트…	Update…
+모델 받는 중	Downloading model
+표시한 구간만 ({0} → {1})	Marked range only ({0} → {1})
+새 버전 v{0} 를 받아 두었습니다. 도구 › 업데이트에서 설치할 수 있습니다.	v{0} is downloaded. Install it from Tools › Update.
+내보내기 대기열이 끝난 뒤에 업데이트하세요.	Update after the export queue finishes.
+저장하지 않은 편집이 있습니다. 프로젝트를 저장한 뒤 업데이트하세요.	You have unsaved edits. Save the project, then update.
+시작 표시	Mark in
+끝 표시	Mark out
+시작 · 끝 표시 지우기	Clear in and out
+자리 옮기기 한 프레임 앞으로 (슬라이드)	Slide one frame earlier
+자리 옮기기 한 프레임 뒤로 (슬라이드)	Slide one frame later
+빈자리 남기고 지우기	Delete and leave gap
+하나로 묶기 (중첩)	Nest selected clips
+멀티캠 창	Multicam window

@@ -1,0 +1,34 @@
+# 묶음 · 빈자리가 있는 타임라인에 다른 도구를 써도 멈추지 않는가
+edition Acts
+add G:/as/github/EditNow/tests/media/a_h264.mp4 G:/as/github/EditNow/tests/media/b_h264.mp4
+now 6
+tail
+sel 0
+nest
+sel 1
+now 8
+split
+sel 1
+lift2
+expect -1@0+180 -1@0+60 2@60+300
+why
+edl G:/as/github/EditNow/tests/out/sq.edl
+fcpxml G:/as/github/EditNow/tests/out/sq.fcpxml
+chapters
+collect G:/as/github/EditNow/tests/out/collect2
+fx 0 blur
+trans 2 t-dissolve 1
+speed 0 2
+rev 0
+export G:/as/github/EditNow/tests/out/n_tools.mp4 encode
+slip 0 1
+freeze 1
+quiet -30 0.5 0.1
+audio G:/as/github/EditNow/tests/out/n_tools.mp3
+undo
+undo
+jl 1 j 0.5
+loud -14
+save G:/as/github/EditNow/tests/out/sq5.enow
+open G:/as/github/EditNow/tests/out/sq5.enow
+needs Acts

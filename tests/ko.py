@@ -1,5 +1,5 @@
 """영어 번역이 없는 화면 글자 찾기"""
-import re, glob
+import re, glob, sys; sys.stdout.reconfigure(encoding='utf-8')
 have = set()
 for f in ('src/Kit/kit.i18n_en.tsv', 'src/i18n_en.tsv'):
     for l in open(f, encoding='utf-8'):

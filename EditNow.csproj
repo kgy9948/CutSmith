@@ -14,7 +14,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon Condition="Exists('app.ico')">app.ico</ApplicationIcon>
     <PlatformTarget>x64</PlatformTarget>
-    <Version>1.4.0</Version>
+    <Version>1.5.0</Version>
     <Product>EditNow</Product>
     <Company>NAMU.LABS</Company>
     <AssemblyTitle>EditNow</AssemblyTitle>
@@ -37,11 +37,13 @@
     <Reference Include="System.IO.Compression.FileSystem" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Remove="docs\**;bin\**;obj\**;engine\**;ffmpeg\**;tests\**" />
+    <Compile Remove="docs\**;bin\**;obj\**;engine\**;ffmpeg\**;whisper\**;tests\**" />
     <EmbeddedResource Include="src\i18n_en.tsv" LogicalName="i18n_en.tsv" />
     <EmbeddedResource Include="src\Kit\kit.i18n_en.tsv" LogicalName="kit.i18n_en.tsv" />
     <None Include="engine\build\EditNow.Engine.dll" CopyToOutputDirectory="PreserveNewest" Link="engine\EditNow.Engine.dll" />
     <None Include="ffmpeg\bin\*.dll" CopyToOutputDirectory="PreserveNewest" Link="engine\%(Filename)%(Extension)" />
+    <None Include="whisper\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="docs\licenses\LICENSE-silero-vad.txt" CopyToOutputDirectory="PreserveNewest" Link="whisper\LICENSE-silero-vad.txt" />
     <None Include="effects\**\*" CopyToOutputDirectory="PreserveNewest" />
     <None Include="LICENSE" CopyToOutputDirectory="PreserveNewest" Link="LICENSE.txt" />
     <None Include="docs\THIRD-PARTY.md" CopyToOutputDirectory="PreserveNewest" Link="THIRD-PARTY.md" Condition="Exists('docs\THIRD-PARTY.md')" />

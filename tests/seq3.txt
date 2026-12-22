@@ -1,0 +1,20 @@
+edition Edits
+add G:/as/github/EditNow/tests/media/a_h264.mp4
+now 6
+tail
+put G:/as/github/EditNow/tests/media/b_h264.mp4 0
+len 0:0 8
+slip 0:0 2
+selx 0 0:0
+multicam
+expect -1@0+240
+angles 0+240
+angle 2 1
+angle 4 0
+angles 0+60 1+60 0+120
+export G:/as/github/EditNow/tests/out/n_multi.mp4 encode
+grid 0
+export G:/as/github/EditNow/tests/out/n_grid.mp4 encode
+undo
+angle 2 0
+angles 0+240

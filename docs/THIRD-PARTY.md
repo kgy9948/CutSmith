@@ -1,7 +1,7 @@
 # 함께 쓰는 오픈 소스 · Third-party software
 
-EditNow 는 GPL-3.0-or-later 입니다. 아래 라이브러리를 `engine\` 폴더의 FFmpeg DLL 안에 담아 배포합니다. 고치지 않은 원본 소스와 빌드 방법은 릴리스의 `EditNow-ffmpeg-8.1.4-sources.tar.xz` 와 `.github/workflows/ffmpeg.yml` 에 있습니다.
-EditNow is GPL-3.0-or-later. The libraries below ship inside the FFmpeg DLLs in `engine\`. Unmodified sources are attached to the release as `EditNow-ffmpeg-8.1.4-sources.tar.xz`; the build recipe is `.github/workflows/ffmpeg.yml`.
+EditNow 는 GPL-3.0-or-later 입니다. 아래 라이브러리를 `engine\` 폴더의 FFmpeg DLL 안에 담아 배포합니다(whisper.cpp 와 Silero VAD 는 `whisper\` 폴더). 고치지 않은 원본 소스와 빌드 방법은 릴리스의 `EditNow-ffmpeg-8.1.4-sources.tar.xz` 와 `.github/workflows/ffmpeg.yml` 에 있습니다.
+EditNow is GPL-3.0-or-later. The libraries below ship inside the FFmpeg DLLs in `engine\` (whisper.cpp and Silero VAD are in `whisper\`). Unmodified sources are attached to the release as `EditNow-ffmpeg-8.1.4-sources.tar.xz`; the build recipe is `.github/workflows/ffmpeg.yml`.
 
 | 이름 | 라이선스 | 쓰임 |
 |---|---|---|
@@ -14,6 +14,9 @@ EditNow is GPL-3.0-or-later. The libraries below ship inside the FFmpeg DLLs in 
 | [LAME 3.100](https://lame.sourceforge.io) | LGPL-2.0-or-later | MP3 소리 |
 | [vid.stab](https://github.com/georgmartius/vid.stab) | GPL-2.0-or-later | 흔들림 보정 필터 |
 | [zlib](https://zlib.net) | zlib | 압축 |
+| [whisper.cpp 1.9.6 · ggml](https://github.com/ggml-org/whisper.cpp) (`whisper\`) | MIT | 말소리 알아듣기. 빌드 방법은 `.github/workflows/whisper.yml` |
+| [Silero VAD](https://github.com/snakers4/silero-vad) (`whisper\vad.bin`) | MIT | 말하는 곳 찾기 |
+| [OpenAI Whisper](https://github.com/openai/whisper) 음성 모델 | MIT | 묶음에 없음. 처음 쓸 때 [ggerganov/whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp) 에서 받음 |
 | [nv-codec-headers](https://github.com/FFmpeg/nv-codec-headers) | MIT | NVENC · NVDEC 연결 |
 | [AMF](https://github.com/GPUOpen-LibrariesAndSDKs/AMF) (헤더) | MIT | AMD 연결 |
 | [oneVPL](https://github.com/intel/libvpl) | MIT | Intel Quick Sync 연결 |

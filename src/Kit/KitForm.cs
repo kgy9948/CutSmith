@@ -63,7 +63,8 @@ namespace NowKit
             FormClosing += (s, e) =>
             {
                 // 자체 자동 업데이트: 받아 둔 새 버전이 있으면 창을 닫을 때 조용히 설치
-                if (!e.Cancel && e.CloseReason == CloseReason.UserClosing && Updater.Pending != null && Updater.AutoInstall && !_rebuilding) Updater.ApplyPending(false);
+                // (알림 영역에서 도는 앱은 '끝내기' 로 끝낼 때 = ApplicationExitCall)
+                if (!e.Cancel && (e.CloseReason == CloseReason.UserClosing || e.CloseReason == CloseReason.ApplicationExitCall) && !Kit.Relaunching && !DevShot.On && UpdateBlock == null && Updater.Pending != null && Updater.AutoInstall && !_rebuilding) Updater.ApplyPending(false);
             };
         }
         /// <summary>첫 화면까지 만든 뒤(아직 가려져 있음) 부팅 애니메이션을 얹음</summary>
@@ -78,6 +79,10 @@ namespace NowKit
         }
         bool _rebuilding;
         public void MarkRebuilding() => _rebuilding = true;
+        /// <summary>지금 업데이트하면 안 되는 이유 (복사 · 전송 중 등). 괜찮으면 null</summary>
+        public virtual string UpdateBlock => null;
+        /// <summary>업데이트 설치가 시작됨: 묻지 않고 앱을 끝냄 (설치 프로그램이 다시 염)</summary>
+        public void QuitForUpdate() { _rebuilding = true; Application.Exit(); }
         /// <summary>테마 · 언어 변경으로 창을 다시 만드는 중 (닫기를 막으면 안 됨)</summary>
         protected bool Rebuilding => _rebuilding;
 
@@ -100,11 +105,13 @@ namespace NowKit
         public void ShowPage(string key)
         {
             if (key == null || (!_pages.ContainsKey(key) && !_cards.ContainsKey(key))) return;
+            var scroll = key == Page && _cur is Panel sp && sp.AutoScroll ? sp.AutoScrollPosition : Point.Empty;   // 같은 페이지를 다시 그리면 보던 자리 유지
             OnLeavePage(Page);
-            Page = _lastPage = key; Nav.SelectedKey = key;
+            Page = _lastPage = key;
             // 그리기를 멈춘 채 페이지를 바꾸고 한 번에 그림 (바꾸는 동안 검은 칸 · 회색 칸이 보이지 않게)
             NoFlicker.Freeze(Content, () =>
             {
+                Nav.SelectedKey = key;
                 Content.SuspendLayout();
                 if (_cur != null) { Content.Controls.Remove(_cur); _cur.Dispose(); }
                 if (_cards.TryGetValue(key, out var b)) _cur = CardHost(b);
@@ -112,14 +119,30 @@ namespace NowKit
                 Content.Controls.Add(_cur);
                 Content.ResumeLayout(true);
                 if (_cur.Tag is Action relayout) relayout();
-            });
+                if (scroll.Y != 0 && _cur is Panel np && np.AutoScroll) np.AutoScrollPosition = new Point(-scroll.X, -scroll.Y);
+            }, this);
         }
         protected virtual void OnLeavePage(string key) { }
+        System.Windows.Forms.Timer _soon;
+        /// <summary>사건이 몰려 올 때(접속 기록 등): 잇달아 불러도 0.5초에 한 번만 다시 그림 (그사이 다른 페이지로 갔으면 안 함)</summary>
+        public void RefreshSoon()
+        {
+            if (_soon != null || IsDisposed) return;
+            var page = Page;
+            _soon = new System.Windows.Forms.Timer { Interval = 500 };
+            _soon.Tick += (s, e) => { _soon.Dispose(); _soon = null; if (!IsDisposed && Visible && Page == page) RefreshPage(); };
+            _soon.Start();
+        }
         public void RefreshPage() { if (Page != null) ShowPage(Page); }
         /// <summary>DevShot --dlg: 이 페이지에서 열어 볼 대화 상자들 (이름, 여는 동작)</summary>
         public virtual System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, Action>> DevDialogs(string page)
         {
             if (page == "settings") yield return new System.Collections.Generic.KeyValuePair<string, Action>("bugreport", () => Support.BugReport(this));
+            if (page == "settings" && Kit.Meta.SelfUpdate) yield return new System.Collections.Generic.KeyValuePair<string, Action>("update", () =>
+            {
+                var r = new ReleaseInfo { Ver = new Version(9, 9, 9), Tag = "v9.9.9", SetupSize = 455576, PortableSize = 258445, Notes = "### 예시 · Example\n\n- **달라진 점**: 이 앱의 변경 내역이 여기에 나옵니다\n- 두 번째 줄\n\n---\n- **What changed**: this app's own notes appear here\n- Second line" };
+                using (var u = new UpdateForm(this, r)) u.ShowDialog(this);
+            });
         }
         public System.Collections.Generic.List<string> NavKeys() => Nav.Items.Where(i => !i.Separator).Select(i => i.Key).ToList();
 
@@ -190,15 +213,16 @@ namespace NowKit
             _banner.Visible = true;
         }
 
+        bool _updBanner;
         void OnUpdateState()
         {
             if (IsDisposed || !IsHandleCreated) return;
             if (InvokeRequired) { try { BeginInvoke(new Action(OnUpdateState)); } catch { } return; }
             var p = Updater.Pending;
-            if (p == null) { if (_bannerText.Text.Contains("v")) Banner(null); return; }
-            Banner($"새 버전 v{p.VerText} 를 받아 두었습니다. " + (Updater.AutoInstall ? "창을 닫으면 자동으로 설치됩니다." : ""),
-                ("지금 업데이트", () => { if (Updater.ApplyPending(true)) { _rebuilding = true; Application.Exit(); } }, true),
-                ("변경 내역", () => Dialogs.Info(this, string.IsNullOrWhiteSpace(p.Notes) ? "변경 내역이 없습니다." : p.Notes, Kit.Meta.Name + " v" + p.VerText), false));
+            if (p == null) { if (_updBanner) { _updBanner = false; Banner(null); } return; }
+            _updBanner = true;
+            Banner(I18n.F("{0} {1} 버전이 준비됐습니다.", Kit.Meta.Name, p.VerText) + (Updater.AutoInstall ? " " + I18n.T("앱을 끝낼 때 자동으로 설치됩니다.") : ""),
+                ("업데이트", () => UpdateForm.Open(this), true));
         }
 
         // ── 공용 설정 페이지 ──
@@ -226,21 +250,14 @@ namespace NowKit
 
             if (Kit.Meta.SelfUpdate)
             {
-                var up = new TCard("업데이트", "GitHub 릴리스에서 새 버전을 확인합니다");
+                var up = new TCard("업데이트", I18n.F("{0} 안에서 바로 새 버전을 받아 설치합니다", Kit.Meta.Name));
                 var auto = new TCheck("자동으로 확인 (하루 한 번)") { Checked = Updater.AutoCheck };
                 auto.CheckedChanged += (s, e) => Kit.Set("update.auto", auto.Checked);
-                var inst = new TCheck("받아 둔 새 버전을 창을 닫을 때 자동 설치") { Checked = Updater.AutoInstall };
+                var inst = new TCheck("받아 둔 새 버전을 앱을 끝낼 때 자동 설치") { Checked = Updater.AutoInstall };
                 inst.CheckedChanged += (s, e) => Kit.Set("update.install", inst.Checked);
-                var status = new Label { AutoSize = true, ForeColor = t.SubText, BackColor = Color.Transparent, Text = "지금 버전 v" + Kit.Version };
-                var check = new TButton("지금 확인", BtnKind.Normal, "");
-                check.Click += async (s, e) =>
-                {
-                    check.Enabled = false; status.Text = I18n.T("확인 중…");
-                    await Updater.CheckAsync(true);
-                    if (IsDisposed) return;
-                    check.Enabled = true;
-                    status.Text = I18n.T(Updater.LastError != null ? "확인 실패: " + Updater.LastError : Updater.Pending != null ? "새 버전 v" + Updater.Pending.VerText + " 준비됨" : "최신 버전입니다 (v" + Kit.Version + ")");
-                };
+                var status = new Label { AutoSize = true, ForeColor = t.SubText, BackColor = Color.Transparent, Text = Updater.Pending != null ? I18n.F("새 버전 v{0} 준비됨", Updater.Pending.VerText) : I18n.F("지금 버전 v{0}", Kit.Version) };
+                var check = new TButton("업데이트 확인", BtnKind.Normal, "\uE895");
+                check.Click += (s, e) => UpdateForm.Open(this);
                 Full(up, auto); Full(up, inst); Full(up, L.Row(check, status));
                 f.Controls.Add(up);
             }

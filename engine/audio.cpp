@@ -114,19 +114,25 @@ std::shared_ptr<AudioReader> Mixer::readerFor(const Clip& c, tick s, int64_t T0)
     for (auto i = readers.begin(); i != readers.end(); ++i) { auto& r = i->second; if (r->path == c.src && r->rev == c.rev && r->want == c.astream && r->posT < T0) { auto k = r; readers.erase(i); k->config(c.speed, c.pitch, c.afx); k->expect = INT64_MIN; k->posT = T0; readers[c.id] = k; return k; } }   // 쉬는 것을 물려받아 다시 열지 않는다
     auto r = std::make_shared<AudioReader>(); r->rev = c.rev; if (!r->open(c.src, c.astream)) { bad[c.src] = 1; return nullptr; } r->config(c.speed, c.pitch, c.afx); r->posT = T0; readers[c.id] = r; return r;
 }
-void Mixer::render(const Timeline& tl, int64_t s0, int n, float* out)
+void Mixer::seqRead(const Clip& c, tick st, int n, float* out, int64_t T0, int64_t track)
+{
+    memset(out, 0, (size_t)n * 8); if (!c.seq || c.rev) return; std::string k = std::to_string(track) + "/" + std::to_string(c.seqId) + "/" + std::to_string(c.aangle); auto& e = subs[k]; if (!e.first) e.first = std::make_shared<Mixer>(); e.second = T0; int64_t a = (int64_t)std::llround((double)st / TPSMP);
+    if (std::fabs(c.speed - 1) < 1e-6) { e.first->render(*c.seq, a, n, out, c.aangle); return; }
+    int m = (int)std::ceil(n * c.speed) + 2; std::vector<float> b((size_t)m * 2); e.first->render(*c.seq, a, m, b.data(), c.aangle); for (int i = 0; i < n; i++) { double p = i * c.speed; int j = std::min(m - 2, (int)p); float f = (float)(p - j); for (int q = 0; q < 2; q++) out[i * 2 + q] = b[j * 2 + q] * (1 - f) + b[j * 2 + 2 + q] * f; }
+}
+void Mixer::render(const Timeline& tl, int64_t s0, int n, float* out, int only)
 {
     memset(out, 0, (size_t)n * 8); tick T0 = s0 * TPSMP, T1 = T0 + n * TPSMP; tb.resize((size_t)n * 2); cb.resize((size_t)n * 2); std::map<int64_t, std::pair<float, float>> lv;
-    for (auto& tr : tl.tracks)
+    int vi = -1; for (auto& tr : tl.tracks)
     {
-        bool any = false; auto& cs = tr.clips; size_t i = std::upper_bound(cs.begin(), cs.end(), T1 + TPS * 5, [](tick a, const Clip& b) { return a < b.start; }) - cs.begin(); std::fill(tb.begin(), tb.end(), 0.f);
+        if (tr.video) vi++; if (only >= 0 && !(tr.video && vi == only)) continue; bool any = false; auto& cs = tr.clips; size_t i = std::upper_bound(cs.begin(), cs.end(), T1 + TPS * 5, [](tick a, const Clip& b) { return a < b.start; }) - cs.begin(); std::fill(tb.begin(), tb.end(), 0.f);
         for (size_t q = i; q-- > 0;)
         {
-            const Clip& c = cs[q]; if (c.end() + TPS * 5 < T0) break; if ((c.type != Clip::VIDEO && c.type != Clip::AUDIO) || c.mute || !c.hasAudio || tr.mute) continue;
+            const Clip& c = cs[q]; if (c.end() + TPS * 5 < T0) break; if ((c.type != Clip::VIDEO && c.type != Clip::AUDIO && c.type != Clip::SEQ) || c.mute || !c.hasAudio || tr.mute) continue;
             const Clip* pv = q > 0 && cs[q - 1].end() == c.start ? &cs[q - 1] : nullptr; const Clip* nx = q + 1 < cs.size() && cs[q + 1].start == c.end() ? &cs[q + 1] : nullptr; tick xi = c.tin.id.empty() ? 0 : c.tin.dur, xo = nx && !nx->tin.id.empty() ? nx->tin.dur : 0, a = pv && xi ? c.start - xi / 2 : c.start, b = xo ? c.end() + xo / 2 : c.end();
-            if (a >= T1) { if (a < T1 + TPS / 2 && !readers.count(c.id) && !(pv && pv->src == c.src)) readerFor(c, 0, T0); continue; } if (b <= T0) continue;
+            if (a >= T1) { if (c.type != Clip::SEQ && a < T1 + TPS / 2 && !readers.count(c.id) && !(pv && pv->src == c.src)) readerFor(c, 0, T0); continue; } if (b <= T0) continue;
             int f0 = (int)std::max<int64_t>(0, (a - T0 + TPSMP - 1) / TPSMP), f1 = (int)std::min<int64_t>(n, (b - T0) / TPSMP); if (f1 <= f0) continue; tick t0 = T0 + f0 * TPSMP; double l = (double)(t0 - c.start) * c.speed; tick st = c.in + (tick)std::llround(c.rev ? c.dur * c.speed - l : l);
-            auto r = readerFor(c, st, T0); if (!r) continue; r->read(st, f1 - f0, cb.data()); any = true;
+            if (c.type == Clip::SEQ) { seqRead(c, st, f1 - f0, cb.data(), T0, tr.id); } else { auto r = readerFor(c, st, T0); if (!r) continue; r->read(st, f1 - f0, cb.data()); } any = true;
             auto gain = [&](tick t) { tick lt = t - c.start; double g = c.vol.at(lt); auto cv = [](double x) { return std::sin(std::max(0.0, std::min(1.0, x)) * 1.5707963267949); }; if (c.aIn > 0) g *= cv((double)lt / c.aIn); if (c.aOut > 0) g *= cv((double)(c.dur - lt) / c.aOut); if (xi) g *= pv ? cv((double)(t - a) / xi) : cv((double)lt / xi); if (xo) g *= cv((double)(b - t) / xo); else if (!nx && !c.tout.id.empty() && c.tout.dur > 0) g *= cv((double)(c.dur - lt) / c.tout.dur); return (float)g; };
             float g0 = gain(t0), pn = c.pan.at(t0 - c.start), pl = std::min(1.f, 1 - pn), pr = std::min(1.f, 1 + pn);
             for (int k = f0; k < f1; k += 64) { int e = std::min(f1, k + 64); float g1 = gain(T0 + e * TPSMP), d = (g1 - g0) / (e - k); for (int x = k; x < e; x++) { float g = g0 + d * (x - k); tb[x * 2] += cb[(x - f0) * 2] * g * pl; tb[x * 2 + 1] += cb[(x - f0) * 2 + 1] * g * pr; } g0 = g1; }
@@ -136,5 +142,6 @@ void Mixer::render(const Timeline& tl, int64_t s0, int n, float* out)
     }
     float L = 0, R = 0; for (int x = 0; x < n; x++) { float a = out[x * 2] * tl.master, b = out[x * 2 + 1] * tl.master; float pk = std::max(std::fabs(a), std::fabs(b)) * limG; if (tl.limiter) { if (pk > 0.98f) limG *= 0.98f / pk; else limG += (1 - limG) * 0.0002f; a *= limG; b *= limG; } out[x * 2] = a; out[x * 2 + 1] = b; L = std::max(L, std::fabs(a)); R = std::max(R, std::fabs(b)); }
     { std::lock_guard<std::mutex> g(lvMu); for (auto& k : lv) { auto& o = levels[k.first]; o.first = std::max(o.first, k.second.first); o.second = std::max(o.second, k.second.second); } mL = std::max(mL, L); mR = std::max(mR, R); }
+    for (auto it = subs.begin(); it != subs.end();) if (it->second.second + TPS * 4 < T0 || it->second.second > T0 + TPS * 4) it = subs.erase(it); else ++it;
     for (auto it = readers.begin(); it != readers.end();) if (it->second->posT + TPS * 4 < T0 || it->second->posT > T0 + TPS * 4) it = readers.erase(it); else ++it;
 }

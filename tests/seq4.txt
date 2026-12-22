@@ -1,0 +1,12 @@
+# 글로 자르기: 고른 자막이 나오는 동안의 영상이 잘리고 뒤 자막이 따라온다
+edition Edits
+add G:/as/github/EditNow/tests/media/a_h264.mp4
+now 10
+tail
+subs G:/as/github/EditNow/tests/cut.srt
+tracks M[0+300] S[30+30,90+60,180+30]
+cutsubs 0 1
+tracks M[0+30,30+30,60+150] S[90+30]
+expect 1@0+30 1@60+30 1@150+150
+undo
+tracks M[0+300] S[30+30,90+60,180+30]

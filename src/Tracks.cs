@@ -30,7 +30,7 @@ namespace EditNow
         Rectangle[] HeadBtns(Row r) { int s = T.Dpi(22), y = r.H >= T.Dpi(40) ? r.Y + r.H - s - T.Dpi(2) : r.Y + (r.H - s) / 2, x = T.Dpi(6); if (r.H < T.Dpi(40)) x = HeadW - T.Dpi(10) - s * 2; return r.T.Role == "sub" ? new[] { new Rectangle(x, y, s, s), Rectangle.Empty, new Rectangle(x + s, y, s, s) } : new[] { new Rectangle(x, y, s, s), new Rectangle(x + s, y, s, s), new Rectangle(x + s * 2, y, s, s) }; }
         void PaintHeads(Graphics g)
         {
-            var t = T.Cur; g.SetClip(new Rectangle(0, 0, HeadW, Height - MapH)); using (var b = new SolidBrush(BackColor)) g.FillRectangle(b, 0, 0, HeadW, Height - MapH); using (var p = new Pen(t.Border)) g.DrawLine(p, HeadW - 1, 0, HeadW - 1, Height - MapH);
+            var t = T.Cur; g.SetClip(new Rectangle(0, 0, HeadW, Height - MapH)); using (var b = new SolidBrush(BackColor)) g.FillRectangle(b, 0, 0, HeadW, Height - MapH); void Top() { using (var b = new SolidBrush(BackColor)) g.FillRectangle(b, 0, 0, HeadW - 1, RulerH); PaintSeq(g); } using (var p = new Pen(t.Border)) g.DrawLine(p, HeadW - 1, 0, HeadW - 1, Height - MapH);
             foreach (var r in _rows)
             {
                 using (var b = new SolidBrush(Kit.Mix(t.Window, t.Text, t.Dark ? .05 : .035))) g.FillRectangle(b, 0, r.Y, HeadW - T.Dpi(8), r.H); var c = r.T == E.P.Main ? t.Accent : r.T.Role == "sub" ? Theme.C(0xD9A441) : r.T.Video ? Theme.C(0x5B8DEF) : Theme.C(0x43B89C); using (var b = new SolidBrush(c)) g.FillRectangle(b, 0, r.Y, T.Dpi(3), r.H); bool tall = r.H >= T.Dpi(40);
@@ -38,9 +38,9 @@ namespace EditNow
                 void Gl(Rectangle q, string s, bool on, Color col) { if (!q.IsEmpty) TextRenderer.DrawText(g, s, GlyphBar.Glyph, q, on ? col : Kit.Mix(t.SubText, BackColor, .25), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding); }
                 if (r.T.Video) Gl(bs[0], r.T.Hide ? "\uED1A" : "\uE890", r.T.Hide, t.Warn); else Gl(bs[0], "\uE7F6", r.T.Solo, t.Accent); Gl(bs[1], r.T.Mute ? "\uE74F" : "\uE767", r.T.Mute, t.Warn); Gl(bs[2], r.T.Lock ? "\uE72E" : "\uE785", r.T.Lock, t.Warn); if (r.T.Role != "sub") { var lv = Levels.Of(r.T.Id); Levels.Paint(g, new RectangleF(HeadW - T.Dpi(17), r.Y + T.Dpi(4), T.Dpi(3), r.H - T.Dpi(8)), lv[0], true); Levels.Paint(g, new RectangleF(HeadW - T.Dpi(13), r.Y + T.Dpi(4), T.Dpi(3), r.H - T.Dpi(8)), lv[1], true); }
             }
-            g.ResetClip();
+            Top(); g.ResetClip();
         }
-        void HeadClick(Row r, Point p) { if (r == null) return; var bs = HeadBtns(r); long id = r.T.Id; Track F() => E.P.Tracks.First(x => x.Id == id); if (bs[0].Contains(p)) { if (r.T.Video) E.Do("트랙 보이기", () => F().Hide = !F().Hide); else E.Do("이 트랙만 듣기", () => F().Solo = !F().Solo); } else if (bs[1].Contains(p)) E.Do("트랙 소리", () => F().Mute = !F().Mute); else if (bs[2].Contains(p)) E.Do("트랙 잠그기", () => F().Lock = !F().Lock); }
+        void HeadClick(Row r, Point p) { if (p.Y < RulerH) { SeqMenu?.Invoke(); return; } if (r == null) return; var bs = HeadBtns(r); long id = r.T.Id; Track F() => E.P.Tracks.First(x => x.Id == id); if (bs[0].Contains(p)) { if (r.T.Video) E.Do("트랙 보이기", () => F().Hide = !F().Hide); else E.Do("이 트랙만 듣기", () => F().Solo = !F().Solo); } else if (bs[1].Contains(p)) E.Do("트랙 소리", () => F().Mute = !F().Mute); else if (bs[2].Contains(p)) E.Do("트랙 잠그기", () => F().Lock = !F().Lock); }
         public Func<Track, ContextMenuStrip> TrackMenu;
         partial void PaintExtra(Graphics g, Row row, Clip c, Rectangle r, Rectangle vis)
         {

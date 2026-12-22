@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.5.0 (2026-12-22) — 말소리 자막과 멀티캠 · Speech captions and multicam
+- **말소리로 자막 만들기**: 말을 알아듣고 자막을 제자리에 넣습니다. 이 PC 안에서만 처리하고 영상이나 소리를 인터넷으로 보내지 않습니다. 음성 모델은 처음 한 번만 받습니다(148 · 190 · 574 MB 가운데 고름). 한 문장씩 · 짧게 · 낱말마다 가운데 고를 수 있습니다
+- **글로 자르기**: 자막을 고르고 '고른 자막만큼 영상 잘라 내기' 를 누르면 그 말이 나오는 동안의 영상이 잘립니다
+- **멀티캠**: 함께 찍은 영상을 묶어 한 창에서 모두 보고, 숫자 키나 화면을 눌러 카메라를 바꿉니다(F8). 소리는 한 카메라 것을 이어서 씁니다
+- **여러 타임라인과 중첩**: 프로젝트 하나에 타임라인을 여러 개 두고, 고른 클립을 하나로 묶거나(Ctrl+Shift+N) 다른 타임라인을 클립처럼 넣습니다. 두 번 누르면 안으로 들어갑니다
+- **원본에서 골라 넣기**: 원본 창에서 시작(I) · 끝(O)을 정해 끼워 넣기 · 덮어쓰기 · 끝에 잇기 · 위에 겹치기. 타임라인에도 I · O 를 표시하면 그 길이에 맞춥니다
+- **구간 표시**: I · O 로 표시한 구간만 지우거나 내보냅니다
+- **슬라이드**(Ctrl+Alt+, · .), **대체 테이크**(Shift+T), **빈자리 남기고 지우기**(Shift+Delete)
+- **앱 안 업데이트**: 새 버전 내용을 보고 받아서 설치하는 일을 앱 안에서 끝냅니다
+- 명령줄에 `captions` 를 더했습니다
+- 타임라인을 여러 개 쓰거나 구간을 표시한 프로젝트는 1.4 이하에서 열리지 않습니다
+
+---
+- **Captions from speech**: recognises speech and places captions on time. Everything runs on this PC; your video and audio never go online. The speech model is downloaded once (148, 190 or 574 MB). Pick sentence, short or one-word captions
+- **Edit by text**: select captions and choose "Cut video under selected captions" to remove that part of the video
+- **Multicam**: group shots filmed together, watch them all in one window and switch with number keys or a click (F8). Audio stays on one camera
+- **Several timelines and nesting**: keep many timelines in a project, pack clips into one (Ctrl+Shift+N) or insert a timeline as a clip. Double-click to go inside
+- **Source window**: set in (I) and out (O), then insert, overwrite, append or overlay. Mark I and O on the timeline too and the clip fits that range
+- **Marked range**: delete or export only the range between I and O
+- **Slide** (Ctrl+Alt+, and .), **alternate takes** (Shift+T), **delete and leave a gap** (Shift+Delete)
+- **In-app updates**: read what changed, download and install without leaving the app
+- New `captions` command
+- Projects with several timelines or a marked range do not open in 1.4 or earlier
+
 ## 1.4.0 (2026-12-22) — 부팅 애니메이션 · Startup animation
 - **앱을 켤 때 짧은 부팅 애니메이션**: 양쪽 클립이 붙고 재생선이 훑고 지나 가운데에 섭니다. 이어서 로고 자리에서 원이 열리며 바로 앱 화면이 나옵니다 (약 1.5초)
 - **끄기**: 설정 › 화면 의 부팅 애니메이션 항목. 클릭하거나 키를 누르면 그때만 건너뜁니다. Windows 의 애니메이션 효과를 꺼 두었으면 나오지 않습니다

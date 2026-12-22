@@ -1,0 +1,27 @@
+edition Edits
+add G:/as/github/EditNow/tests/media/a_h264.mp4 G:/as/github/EditNow/tests/media/b_h264.mp4
+now 6
+tail
+now 4
+split
+sel 1 2
+nest
+expect 1@0+120 -1@0+420
+seqs 2/0
+export G:/as/github/EditNow/tests/out/n_nest.mp4 encode
+# 묶음을 잘라도 원본 프레임이 이어지는가
+now 7
+split
+speed 2 2
+export G:/as/github/EditNow/tests/out/n_cut.mp4 encode
+undo
+undo
+sel 1
+unnest 1
+expect 1@0+120 1@120+60 2@0+360
+undo
+# 두 겹 중첩
+sel 0 1
+nest
+expect -1@0+540
+export G:/as/github/EditNow/tests/out/n_deep.mp4 encode

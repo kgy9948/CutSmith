@@ -94,15 +94,17 @@ struct TextStyle
     bool bold = false, italic = false; int align = 1; float boxPad = 1; int valign = 1; float maxW = 90; int anim = 0; float animT = 0; uint32_t color2 = 0xFFFFD84A; int vis = -1;   // anim: 1 타자기 · 2 노래방(색이 차오름). vis: 드러난 글자 수 (-1 = 모두)
     std::string key() const;
 };
+struct Timeline;
 struct Clip
 {
-    enum Type { VIDEO, IMAGE, COLOR, TITLE, AUDIO, ADJUST } type = VIDEO;
+    enum Type { VIDEO, IMAGE, COLOR, TITLE, AUDIO, ADJUST, SEQ } type = VIDEO;
     int64_t id = 0; std::string src, proxy; tick start = 0, dur = 0, in = 0; double speed = 1; bool rev = false, mute = false, pitch = true, hasAudio = true;
     int astream = -1;
     Param opacity, x, y, scale, rot; float crop[4] = {0, 0, 0, 0}; int fit = 0, blend = 0; bool flipH = false, flipV = false;
     Param vol, pan; tick aIn = 0, aOut = 0, vIn = 0, vOut = 0;
     Trans tin, tout;
     std::vector<Fx> fx; std::string afx; uint32_t color = 0xFF000000; TextStyle text; Mask mask;
+    std::shared_ptr<Timeline> seq; int64_t seqId = 0; int angle = -1, aangle = -1;   // SEQ: 안에 든 타임라인. angle = 보여 줄 영상 트랙(-1 모두 · -2 격자), aangle = 들려줄 트랙(-1 모두)
     tick end() const { return start + dur; }
 };
 struct TrackDsp { bool on = false; float low = 0, mid = 0, high = 0, midF = 1000, comp = 0, gate = 0; bool operator==(const TrackDsp& o) const { return on == o.on && low == o.low && mid == o.mid && high == o.high && midF == o.midF && comp == o.comp && gate == o.gate; } };
@@ -113,6 +115,7 @@ struct Timeline
     tick frameT(int64_t n) const { return av_rescale(n, TPS * fd, fn); }
     int64_t frameAt(tick t) const { return av_rescale_rnd(t, fn, TPS * fd, AV_ROUND_DOWN); }
     static std::shared_ptr<Timeline> parse(const char* json); static std::shared_ptr<Timeline> parse(const J& j);
+    static std::shared_ptr<Timeline> parse(const J& j, const J& seqs, std::map<int64_t, std::shared_ptr<Timeline>>& done, int depth);
 };
 typedef std::shared_ptr<const Timeline> TLP;
 
@@ -208,8 +211,9 @@ struct Mixer
     std::map<int64_t, Bus> buses; float limG = 1; bool useProxy = false;
     std::vector<float> tb, cb;
     std::mutex lvMu; std::map<int64_t, std::pair<float, float>> levels; float mL = 0, mR = 0;
-    void render(const Timeline& tl, int64_t s0, int n, float* out);   // out: 스테레오 n 샘플
-    void reset() { readers.clear(); buses.clear(); limG = 1; }
+    std::map<std::string, std::pair<std::shared_ptr<Mixer>, int64_t>> subs; void seqRead(const Clip& c, tick st, int n, float* out, int64_t T0, int64_t track);   // 중첩 타임라인의 소리
+    void render(const Timeline& tl, int64_t s0, int n, float* out, int only = -1);   // out: 스테레오 n 샘플
+    void reset() { readers.clear(); buses.clear(); subs.clear(); limG = 1; }
 };
 
 // ── 화면 합성 ──
@@ -222,11 +226,11 @@ struct Compositor
     std::map<std::string, std::shared_ptr<FxDef>> fxs; std::map<std::string, std::pair<ComPtr<ID3D11ShaderResourceView>, int>> luts;
     std::list<std::pair<std::string, FrameP>> stills; size_t stillBytes = 0;
     bool init(GpuP g);
-    std::shared_ptr<GTex> render(const Timeline& tl, tick t, int w, int h);   // 결과: RGBA (앞곱 알파, 배경 포함)
+    std::shared_ptr<GTex> render(const Timeline& tl, tick t, int w, int h, int only = -1);   // 결과: RGBA (앞곱 알파, 배경 포함)
     bool toYuv(GTex& rgba, ID3D11RenderTargetView* y, ID3D11RenderTargetView* uv, int w, int h, bool ten);
     void copyTo(GTex& src, ID3D11RenderTargetView* rtv, int tw, int th, RECT dst, uint32_t back);
     std::shared_ptr<GTex> place(FrameP f, int rot, double par, const Clip& c, tick l, int w, int h, int projH, std::shared_ptr<GTex> out);
-    void prepare(const Timeline& tl, tick t);            // 곧 나올 클립을 미리 열어 둔다
+    void prepare(const Timeline& tl, tick t); void warm(const Timeline& tl, tick s, int only, int depth); int depthN = 0;            // 곧 나올 클립을 미리 열어 둔다
 private:
     std::shared_ptr<GTex> layer(const Timeline& tl, const Clip& c, tick t, int w, int h);
     FrameP frameOf(const Clip& c, tick t, int w, int h);

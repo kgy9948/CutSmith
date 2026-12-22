@@ -91,7 +91,7 @@ namespace EditNow
             var vis = ms.Where(m => m.Video).Select(NewClip).ToList(); if (vis.Count > 0) InsertMain(vis, at < 0 ? P.Main.Clips.Count : at); var au = ms.Where(m => !m.Video).ToList(); foreach (var m in au) PutFree(NewClip(m), _now);
             Sel.Clear(); foreach (var c in vis) Sel.Add(c.Id); SelChanged?.Invoke();
         }
-        public void RemoveMedia(IEnumerable<Media> ms) { var ids = new HashSet<int>(ms.Select(m => m.Id)); Do("미디어 제거", () => { foreach (var t in P.Tracks) { bool main = t == P.Main; foreach (var c in t.Clips.Where(c => ids.Contains(c.Media)).ToList()) if (main) RemoveMain(c); else t.Clips.Remove(c); } P.Media.RemoveAll(m => ids.Contains(m.Id)); }); foreach (var m in ms) if (Player != IntPtr.Zero) En.en_forget(Player, m.Path); }
+        public void RemoveMedia(IEnumerable<Media> ms) { var ids = new HashSet<int>(ms.Select(m => m.Id)); Do("미디어 제거", () => { foreach (var t in P.Tracks) { bool main = t == P.Main; foreach (var c in t.Clips.Where(c => ids.Contains(c.Media)).ToList()) if (main) RemoveMain(c); else t.Clips.Remove(c); } foreach (var q in P.Seqs.Where(q => q != P.Cur)) foreach (var t in q.Tracks) if (t.Clips.RemoveAll(c => ids.Contains(c.Media)) > 0 && t == q.Main) { long z = 0; foreach (var c in t.Clips) { c.Start = z; z += c.Dur; } } foreach (var c in P.Seqs.SelectMany(q => q.Clips)) c.Takes?.RemoveAll(k => ids.Contains(k.Media)); P.Media.RemoveAll(m => ids.Contains(m.Id)); }); foreach (var m in ms) if (Player != IntPtr.Zero) En.en_forget(Player, m.Path); }
 
         // ── 본편(빈틈 없는 트랙) ──
         /// <summary>앞에서부터 빈틈없이 붙인다</summary>
@@ -180,8 +180,8 @@ namespace EditNow
         /// <summary>가장자리 끌기. head = 앞쪽, d = 늘리거나(+뒤로) 줄이는 시간. 원본 길이를 넘지 않는다. 돌려주는 값 = 실제로 움직인 만큼</summary>
         public long TrimLimit(Clip c, bool head, long d)
         {
-            var m = P.MediaOf(c); long min = P.Frame; if (head) { d = Math.Min(d, c.Dur - min); if (c.Timed && m != null) { long room = c.Rev ? m.Dur - c.In - c.SrcLen : c.In; d = Math.Max(d, -P.FrameT(P.FrameAt((long)(room / c.Speed) + 1))); } if (TrackOf(c) != P.Main) { var t = TrackOf(c); int i = t.Clips.IndexOf(c); d = Math.Max(d, (i > 0 ? t.Clips[i - 1].End : 0) - c.Start); } }
-            else { d = Math.Max(d, min - c.Dur); if (c.Timed && m != null) { long room = c.Rev ? c.In : m.Dur - c.In - c.SrcLen; d = Math.Min(d, P.FrameT(P.FrameAt((long)(Math.Max(0, room) / c.Speed) + P.Frame / 50))); } if (TrackOf(c) != P.Main) { var t = TrackOf(c); int i = t.Clips.IndexOf(c); if (i + 1 < t.Clips.Count) d = Math.Min(d, t.Clips[i + 1].Start - c.End); } } return d;
+            long sd = P.SrcDur(c), min = P.Frame; if (head) { d = Math.Min(d, c.Dur - min); if (c.Timed && sd > 0) { long room = c.Rev ? sd - c.In - c.SrcLen : c.In; d = Math.Max(d, -P.FrameT(P.FrameAt((long)(room / c.Speed) + 1))); } if (TrackOf(c) != P.Main) { var t = TrackOf(c); int i = t.Clips.IndexOf(c); d = Math.Max(d, (i > 0 ? t.Clips[i - 1].End : 0) - c.Start); } }
+            else { d = Math.Max(d, min - c.Dur); if (c.Timed && sd > 0) { long room = c.Rev ? c.In : sd - c.In - c.SrcLen; d = Math.Min(d, P.FrameT(P.FrameAt((long)(Math.Max(0, room) / c.Speed) + P.Frame / 50))); } if (TrackOf(c) != P.Main) { var t = TrackOf(c); int i = t.Clips.IndexOf(c); if (i + 1 < t.Clips.Count) d = Math.Min(d, t.Clips[i + 1].Start - c.End); } } return d;
         }
         /// <summary>기록 없이 적용만 (끄는 동안 거듭 부른다 → 부르기 전에 원래 값으로 되돌려 둘 것)</summary>
         public void TrimRaw(Clip c, bool head, long d)

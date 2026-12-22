@@ -1,0 +1,104 @@
+edition Edits
+add G:/as/github/EditNow/tests/media/a_h264.mp4 G:/as/github/EditNow/tests/media/b_h264.mp4
+now 6
+tail
+now 4
+split
+expect 1@0+120 1@120+60 2@0+360
+slide 1 1
+expect 1@0+150 1@120+60 2@30+330
+slide 1 -1
+expect 1@0+120 1@120+60 2@0+360
+slide 1 -1
+expect 1@0+120 1@120+60 2@0+360
+slide 1 9
+expect 1@0+390 1@120+60 2@270+90
+undo
+undo
+expect 1@0+180 2@0+360
+# 3점 편집: 표시한 2~4초에 원본 1초부터 덮어쓰기
+in 2
+out 4
+src 1 1 9 1
+expect 1@0+60 2@30+60 1@120+60 2@0+360
+undo
+# 표시 없이 1초 자리에 끼워 넣기
+undo
+undo
+now 1
+src 1 1 2 0
+expect 1@0+30 2@30+30 1@30+150 2@0+360
+undo
+src 1 1 2 2
+expect 1@0+180 2@0+360 2@30+30
+undo
+now 5
+src 1 0 2 1
+expect 1@0+150 2@0+60 2@30+330
+undo
+now 2
+src 1 1 2 3
+tracks M[0+180,180+360] V[60+30]
+undo
+# 끝 표시만: 끝을 맞춰 거꾸로 채움
+out 5
+src 1 0 2 1
+expect 1@0+90 2@0+60 1@150+30 2@0+360
+undo
+undo
+in 1
+out 7
+rangedel 1
+expect 1@0+30 2@30+330
+undo
+rangedel 0
+expect 1@0+30 -1@0+180 2@30+330
+undo
+undo
+undo
+sel 0
+lift2
+expect -1@0+180 2@0+360
+undo
+# 테이크
+sel 0 1
+stack
+expect 1@0+180
+take 0
+expect 2@0+180
+take 0
+expect 1@0+180
+undo
+undo
+undo
+expect 1@0+180 2@0+360
+# 여러 타임라인
+seqs 1/0
+newseq
+seqs 2/1
+add G:/as/github/EditNow/tests/media/a_h264.mp4
+now 6
+tail
+insertseq 0
+expect 1@0+180 -1@0+540
+openseq 0
+insertseq 1
+expect 1@0+180 2@0+360
+openseq 1
+save G:/as/github/EditNow/tests/out/seq1.enow
+open G:/as/github/EditNow/tests/out/seq1.enow
+seqs 2/1
+expect 1@0+180 -1@0+540
+copyseq
+seqs 3/2
+expect 1@0+180 -1@0+540
+dropseq
+seqs 2/0
+dropseq
+seqs 2/0
+openseq 1
+dropseq
+seqs 1/0
+undo
+seqs 2/0
+needs Edits

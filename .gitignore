@@ -4,6 +4,7 @@ out/
 *.user
 .vs/
 ffmpeg/
+whisper/
 engine/build/
 tests/media/
 tests/out/

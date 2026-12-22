@@ -90,7 +90,8 @@ std::shared_ptr<Timeline> Timeline::parse(const char* json)
 {
     J j; if (!J::parse(json, j)) return nullptr; return parse(j);
 }
-std::shared_ptr<Timeline> Timeline::parse(const J& j)
+std::shared_ptr<Timeline> Timeline::parse(const J& j) { std::map<int64_t, std::shared_ptr<Timeline>> done; return parse(j, j["seqs"], done, 0); }
+std::shared_ptr<Timeline> Timeline::parse(const J& j, const J& seqs, std::map<int64_t, std::shared_ptr<Timeline>>& done, int depth)
 {
     auto tl = std::make_shared<Timeline>();
     tl->w = std::max(16, (int)j.num("w", 1920)); tl->h = std::max(16, (int)j.num("h", 1080)); tl->fn = std::max(1, (int)j.num("fn", 30)); tl->fd = std::max(1, (int)j.num("fd", 1));
@@ -103,7 +104,8 @@ std::shared_ptr<Timeline> Timeline::parse(const J& j)
         for (auto& c : jt["clips"].a)
         {
             tr.clips.emplace_back(); Clip& k = tr.clips.back(); std::string ty = c.str("type", "video");
-            k.type = ty == "image" ? Clip::IMAGE : ty == "color" ? Clip::COLOR : ty == "title" ? Clip::TITLE : ty == "audio" ? Clip::AUDIO : ty == "adjust" ? Clip::ADJUST : Clip::VIDEO;
+            k.type = ty == "image" ? Clip::IMAGE : ty == "color" ? Clip::COLOR : ty == "title" ? Clip::TITLE : ty == "audio" ? Clip::AUDIO : ty == "adjust" ? Clip::ADJUST : ty == "seq" ? Clip::SEQ : Clip::VIDEO;
+            if (k.type == Clip::SEQ) { k.seqId = (int64_t)c.num("seq"); k.angle = (int)c.num("angle", -1); k.aangle = (int)c.num("aangle", -1); auto it = done.find(k.seqId); if (it != done.end()) k.seq = it->second; else if (depth < 8) for (auto& q : seqs.a) if ((int64_t)q.num("id") == k.seqId) { auto sub = parse(q, seqs, done, depth + 1); sub->w = tl->w; sub->h = tl->h; sub->fn = tl->fn; sub->fd = tl->fd; sub->bg = 0; sub->limiter = false; done[k.seqId] = sub; k.seq = sub; break; } }
             k.id = (int64_t)c.num("id"); k.src = c.str("src"); k.proxy = c.str("proxy"); k.start = c.tk("start"); k.dur = c.tk("dur"); k.in = c.tk("in"); k.speed = std::max(0.01, c.num("speed", 1)); k.rev = c.b("rev"); k.mute = c.b("mute"); k.pitch = c.b("pitch", true); k.hasAudio = c.b("audio", true); k.astream = (int)c.num("as", -1);
             k.opacity.read(c, "opacity", 1); k.x.read(c, "x", 0); k.y.read(c, "y", 0); k.scale.read(c, "scale", 1); k.rot.read(c, "rot", 0); k.fit = (int)c.num("fit"); k.blend = (int)c.num("blend"); k.flipH = c.b("flipH"); k.flipV = c.b("flipV");
             const J& cr = c["crop"]; for (int i = 0; i < 4 && i < (int)cr.a.size(); i++) k.crop[i] = (float)cr.a[i].d;
