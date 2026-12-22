@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0 (2026-12-22) — 부팅 애니메이션 · Startup animation
+- **앱을 켤 때 짧은 부팅 애니메이션**: 양쪽 클립이 붙고 재생선이 훑고 지나 가운데에 섭니다. 이어서 로고 자리에서 원이 열리며 바로 앱 화면이 나옵니다 (약 1.5초)
+- **끄기**: 설정 › 화면 의 부팅 애니메이션 항목. 클릭하거나 키를 누르면 그때만 건너뜁니다. Windows 의 애니메이션 효과를 꺼 두었으면 나오지 않습니다
+
+---
+- **A short startup animation**: two clips join and the playhead sweeps across and stops in the middle, then a circle opens from the logo onto the app (about 1.5 s)
+- **Turn it off** with the startup animation switch in Settings › Display. Click or press a key to skip it once. It does not play when animation effects are off in Windows
+
 ## 1.3.0 (2026-12-22) — 심화 도구 · Advanced tools
 - **도구 메뉴**(창 오른쪽 위)에 심화 기능을 모았습니다
 - **자르기**: 장면마다 나누기, 표시마다 나누기, 슬립 · 롤, J · L 컷, 묶기, 본편 소리에 자동으로 맞추기, 박자에 표시
