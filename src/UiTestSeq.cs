@@ -9,6 +9,11 @@ namespace EditNow
 {
     static partial class UiTest
     {
+        /// <summary>업데이트 창에서 '지금 업데이트' 를 눌러 실제 릴리스를 받아 설치한다 (버전을 낮춰 만든 무설치판으로만 시험)</summary>
+        static void Update_()
+        {
+            using (var tm = new Timer { Interval = 500 }) { int n = 0; tm.Tick += (s, e) => { var u = Application.OpenForms.OfType<UpdateForm>().FirstOrDefault(); if (u == null) return; if (n == 0) Log.AppendLine(string.Join(" | ", AllOf<Label>(u).Select(l => l.Text).Concat(AllOf<NowKit.UI.TButton>(u).Select(q => "[" + q.Text + " " + q.Visible + q.Enabled + "]")))); var b = AllOf<NowKit.UI.TButton>(u).FirstOrDefault(x => x.Visible && x.Enabled && x.Text == I18n.T("지금 업데이트")); if (n == 0 && b != null) { n = 1; Ok(true, "새 버전이 보임"); Shot.Take(u, Log.Path + ".png"); Click(b, b.Width / 2, b.Height / 2); } if (n > 0 && n++ % 4 == 0) Log.AppendLine(string.Join(" | ", AllOf<Label>(u).Where(l => l.Visible).Select(l => l.Text))); }; tm.Start(); F.UpdateDlg(); } if (!F.IsDisposed) Application.Run(); Log.AppendLine("끝"); Environment.Exit(0);
+        }
         static void Seqs(string[] f)
         {
             long T(double s) => E.P.Snap((long)(s * En.TPS)); E.Pause(); E.New(); E.Edition = Edition.Edits; Prefs.Edition = Edition.Edits; F.Close(); F.Dispose(); F = new MainForm { StartPosition = FormStartPosition.Manual, Location = new Point(60, 40) }; F.Show(); Shot.Pump(400); F.AddOnStart(new[] { f[0] }); Shot.Pump(400); var tl = Find<TimelineView>(F); string A() => string.Join(" ", E.P.Main.Clips.Select(c => c.Angle + "+" + E.P.FrameAt(c.Dur + E.P.Frame / 20)));
