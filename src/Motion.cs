@@ -59,7 +59,7 @@ namespace EditNow
     }
     public sealed partial class Inspector
     {
-        public Action<Action<RectangleF>> PickZoom;
+        public Action<Action<RectangleF>> PickZoom; public Action<long> PickPen;
         void MoveCard(FlowLayoutPanel f, long id) => Card(f, "move", "부드러운 확대 · 이동", k =>
         {
             Clip C() => E.P.Find(id, out _); bool Here(Clip c) { if (c == null) return false; if (E.Now < c.Start || E.Now >= c.End) { E.Say(I18n.T("지금 선을 이 클립 위에 놓아 주세요.")); return false; } return true; }

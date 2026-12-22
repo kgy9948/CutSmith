@@ -1,0 +1,7 @@
+edition Edits
+add "G:/as/github/EditNow/tests/out/demo/노을 산.mp4"
+put G:/as/github/EditNow/tests/out/ko1.wav 0
+lufs
+audio G:/as/github/EditNow/tests/out/m_lufs.wav
+tolufs -14
+lufs

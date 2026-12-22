@@ -14,9 +14,10 @@ namespace EditNow
     {
         protected override bool ShowWithoutActivation => DevShot.On;
         bool _reopen;
+        static System.Collections.Generic.IEnumerable<KeyEdit.Box> AllKeys(Control c) { foreach (Control x in c.Controls) { if (x is KeyEdit.Box b) yield return b; foreach (var y in AllKeys(x)) yield return y; } }
         public SettingsForm() : base(860, 660)
         {
-            Text = I18n.T("설정"); ShowMinMax = false; MaximizeBox = MinimizeBox = false; ShowInTaskbar = false; Content.ControlAdded += (s, e) => { var c = e.Control; c.HandleCreated += (a, b) => Native.DarkScroll(c); }; AddPage("look", "화면", "\uE790", Look); AddPage("hw", "하드웨어 가속", "\uE950", Hard); AddPage("mem", "미리보기 · 메모리", "\uE9D9", Mem); AddPage("keys", "단축키", "\uE765", Keys_); AddPage("about", "정보", "\uE946", About);
+            Text = I18n.T("설정"); ShowMinMax = false; MaximizeBox = MinimizeBox = false; ShowInTaskbar = false; Content.ControlAdded += (s, e) => { var c = e.Control; c.HandleCreated += (a, b) => Native.DarkScroll(c); if (c.IsHandleCreated) Native.DarkScroll(c); }; AddPage("look", "화면", "\uE790", Look); AddPage("hw", "하드웨어 가속", "\uE950", Hard); AddPage("mem", "미리보기 · 메모리", "\uE9D9", Mem); AddPage("keys", "단축키", "\uE765", Keys_); AddPage("about", "정보", "\uE946", About);
             FormClosed += (s, e) => { Hw.Ready -= OnHw; if (_reopen) Ed.I.Reopen(); }; Hw.Ready += OnHw; KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) Close(); };
         }
         void OnHw() { if (IsHandleCreated && !IsDisposed) try { BeginInvoke(new Action(() => { if (Page == "hw") RefreshPage(); })); } catch { } }
@@ -49,7 +50,7 @@ namespace EditNow
         }
         void Keys_(FlowLayoutPanel f)
         {
-            Header(f, "단축키"); foreach (var g in Keymap.All.Where(k => k.Min <= EditionInfo.Max).GroupBy(k => k.Group)) { var c = new TCard(g.Key); var tb = new TableLayoutPanel { AutoSize = true, ColumnCount = 2, BackColor = Color.Transparent }; foreach (var k in g) { tb.Controls.Add(new Label { Text = Keymap.Text(k.K) + (k.K2 != Keys.None ? "  /  " + Keymap.Text(k.K2) : ""), AutoSize = true, MinimumSize = new Size(T.Dpi(190), 0), ForeColor = T.Cur.Accent, BackColor = Color.Transparent, Margin = new Padding(0, T.Dpi(2), T.Dpi(10), T.Dpi(2)) }); tb.Controls.Add(new Label { Text = I18n.T(k.Name), AutoSize = true, ForeColor = T.Cur.Text, BackColor = Color.Transparent, Margin = new Padding(0, T.Dpi(2), 0, T.Dpi(2)) }); } Full(c, tb); f.Controls.Add(c); }
+            Header(f, "단축키", "키를 누르고 새 키를 누르면 바뀝니다. Backspace 는 비우기, Esc 는 그만두기입니다."); var rk = new TButton("처음 상태로") { Margin = new Padding(T.Dpi(3), 0, 0, T.Dpi(10)) }; rk.Click += (s, e) => { KeyEdit.Reset(); foreach (var o in AllKeys(f)) o.Invalidate(); }; f.Controls.Add(rk); foreach (var g in Keymap.All.Where(k => k.Min <= EditionInfo.Max).GroupBy(k => k.Group)) { var c = new TCard(g.Key); var tb = new TableLayoutPanel { AutoSize = true, ColumnCount = 2, BackColor = Color.Transparent }; foreach (var k in g) { var kb = new KeyEdit.Box(k) { Margin = new Padding(0, 0, T.Dpi(10), 0) }; kb.Done = () => { foreach (var o in AllKeys(f)) o.Invalidate(); }; tb.Controls.Add(kb); tb.Controls.Add(new Label { Text = I18n.T(k.Name), AutoSize = true, ForeColor = T.Cur.Text, BackColor = Color.Transparent, Margin = new Padding(0, T.Dpi(2), 0, T.Dpi(2)) }); } Full(c, tb); f.Controls.Add(c); }
         }
         void About(FlowLayoutPanel f)
         {

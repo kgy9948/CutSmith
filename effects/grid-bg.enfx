@@ -1,0 +1,11 @@
+//@id grid-bg
+//@name 격자 · 점 배경 | Grid background
+//@kind video
+//@group 만들기 | Generate
+//@color gc1 #15151c 바탕 | Background
+//@color gc2 #3a3a48 무늬 | Pattern
+//@param cell 10 300 90 칸 | Cell
+//@param wid 1 60 3 굵기 | Thickness
+//@param dots 0 1 0 점으로 | Dots
+//@param mvs -100 100 0 흐르는 빠르기 | Drift
+float4 effect(float2 uv) { float2 p = uv * float2(aspect, 1) * 1080 + time * mvs, q = abs(frac(p / cell) - 0.5) * cell; float w = size.y / 1080, s = dots > 0.5 ? length(cell / 2 - q) * -1 + wid : max(q.x, q.y) - (cell / 2 - wid / 2); s = dots > 0.5 ? wid - length(cell * 0.5 - q - cell * 0.5 + 0) : s; float m = saturate(s * w + 0.5); float4 b0 = src.Sample(smp, uv); return float4(lerp(gc1, gc2, m), 1) * (1 - b0.a) + b0; }

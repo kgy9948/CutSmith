@@ -1,0 +1,7 @@
+//@id v-guide
+//@name 안내선
+//@kind video
+//@param third 0 1 1 삼분할
+//@param safe1 0 1 1 안전 영역
+//@param mid1 0 1 1 가운데
+float4 effect(float2 uv) { float4 c = src.Sample(smp, uv); float2 w = px * 0.9; float m = 0; if (third > 0.5) { float2 a = min(abs(uv - 1.0 / 3), abs(uv - 2.0 / 3)); m = max(m, any(a < w) ? 0.55 : 0); } if (safe1 > 0.5) { float2 a = abs(uv - 0.5); float2 h = 0.45, t = 0.4; if (all(a < h + w) && any(abs(a - h) < w)) m = max(m, 0.8); if (all(a < t + w) && any(abs(a - t) < w)) m = max(m, 0.45); } if (mid1 > 0.5) { float2 a = abs(uv - 0.5) * float2(aspect, 1); if ((a.x < w.x * aspect && a.y < 0.025) || (a.y < w.y && a.x < 0.025)) m = 0.9; } return float4(lerp(c.rgb, 1, m), 1); }

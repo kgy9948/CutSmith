@@ -128,7 +128,7 @@ void Mixer::render(const Timeline& tl, int64_t s0, int n, float* out, int only)
         if (tr.video) vi++; if (only >= 0 && !(tr.video && vi == only)) continue; bool any = false; auto& cs = tr.clips; size_t i = std::upper_bound(cs.begin(), cs.end(), T1 + TPS * 5, [](tick a, const Clip& b) { return a < b.start; }) - cs.begin(); std::fill(tb.begin(), tb.end(), 0.f);
         for (size_t q = i; q-- > 0;)
         {
-            const Clip& c = cs[q]; if (c.end() + TPS * 5 < T0) break; if ((c.type != Clip::VIDEO && c.type != Clip::AUDIO && c.type != Clip::SEQ) || c.mute || !c.hasAudio || tr.mute) continue;
+            const Clip& c = cs[q]; if (c.end() + TPS * 5 < T0) break; if ((c.type != Clip::VIDEO && c.type != Clip::AUDIO && c.type != Clip::SEQ) || c.mute || c.speed > 16.001 || !c.hasAudio || tr.mute) continue;
             const Clip* pv = q > 0 && cs[q - 1].end() == c.start ? &cs[q - 1] : nullptr; const Clip* nx = q + 1 < cs.size() && cs[q + 1].start == c.end() ? &cs[q + 1] : nullptr; tick xi = c.tin.id.empty() ? 0 : c.tin.dur, xo = nx && !nx->tin.id.empty() ? nx->tin.dur : 0, a = pv && xi ? c.start - xi / 2 : c.start, b = xo ? c.end() + xo / 2 : c.end();
             if (a >= T1) { if (c.type != Clip::SEQ && a < T1 + TPS / 2 && !readers.count(c.id) && !(pv && pv->src == c.src)) readerFor(c, 0, T0); continue; } if (b <= T0) continue;
             int f0 = (int)std::max<int64_t>(0, (a - T0 + TPSMP - 1) / TPSMP), f1 = (int)std::min<int64_t>(n, (b - T0) / TPSMP); if (f1 <= f0) continue; tick t0 = T0 + f0 * TPSMP; double l = (double)(t0 - c.start) * c.speed; tick st = c.in + (tick)std::llround(c.rev ? c.dur * c.speed - l : l);

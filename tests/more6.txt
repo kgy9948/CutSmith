@@ -1,0 +1,6 @@
+edition Acts
+add G:/as/github/EditNow/tests/media/spots.mp4
+spots 0 black
+spots 0 freeze
+spots 0 blur
+spots 0 flash

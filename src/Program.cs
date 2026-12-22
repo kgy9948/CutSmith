@@ -51,8 +51,8 @@ namespace EditNow
                         }
                     case "captions":
                         {
-                            string o = Cli.Opt(a, "-o") ?? Cli.Opt(a, "--out"), md = Cli.Opt(a, "--model", "turbo"), lang = Cli.Opt(a, "--lang", "auto"), st = Cli.Opt(a, "--style", "normal"); bool cpu = a.Remove("--cpu"); var m = Speech.Models.FirstOrDefault(x => x.Id == md); int si = Array.IndexOf(new[] { "normal", "short", "word" }, st); if (a.Count < 1 || o == null || m == null || si < 0 || !Speech.Langs.Contains(lang)) { Cli.Err(Help); return 2; } e.Edition = Edition.Edits; if (a[0].EndsWith(".enow", StringComparison.OrdinalIgnoreCase)) e.Open(a[0]); else { var er = e.AddFiles(new[] { a[0] }); if (er.Count > 0) { Cli.Err(er[0]); return 1; } }
-                            if (!m.Have) { Speech.Download(m, x => Cli.Progress(I18n.T("모델 받는 중") + " " + (x * 100).ToString("0") + "%"), System.Threading.CancellationToken.None).GetAwaiter().GetResult(); Cli.ProgressEnd(); } var w = Speech.Listen(e, new Speech.Opt { M = m, Lang = lang, Style = si, NoGpu = cpu }, Prog); Cli.ProgressEnd(); var l = Speech.Lines(w, si); e.PutSpeech(l, true, 0, long.MaxValue / 4); Subs.Write(e.P, Path.GetFullPath(o)); Cli.Out(I18n.F("끝났습니다: {0}", o)); Cli.JsonOut(MiniJson.O("captions", l.Count, "language", Speech.LastLang, "device", Speech.LastDevice)); return 0;
+                            string o = Cli.Opt(a, "-o") ?? Cli.Opt(a, "--out"), md = Cli.Opt(a, "--model", "turbo"), lang = Cli.Opt(a, "--lang", "auto"), st = Cli.Opt(a, "--style", "normal"); bool cpu = a.Remove("--cpu"), en = a.Remove("--english"); var m = Speech.Models.FirstOrDefault(x => x.Id == md); int si = Array.IndexOf(new[] { "normal", "short", "word", "karaoke" }, st); if (a.Count < 1 || o == null || m == null || si < 0 || !Speech.Langs.Contains(lang)) { Cli.Err(Help); return 2; } e.Edition = Edition.Edits; if (a[0].EndsWith(".enow", StringComparison.OrdinalIgnoreCase)) e.Open(a[0]); else { var er = e.AddFiles(new[] { a[0] }); if (er.Count > 0) { Cli.Err(er[0]); return 1; } }
+                            if (!m.Have) { Speech.Download(m, x => Cli.Progress(I18n.T("모델 받는 중") + " " + (x * 100).ToString("0") + "%"), System.Threading.CancellationToken.None).GetAwaiter().GetResult(); Cli.ProgressEnd(); } var w = Speech.Listen(e, new Speech.Opt { M = m, Lang = lang, Style = si, NoGpu = cpu, English = en }, Prog); Cli.ProgressEnd(); var l = Speech.Lines(w, si); e.PutSpeech(l, true, 0, long.MaxValue / 4); Subs.Write(e.P, Path.GetFullPath(o)); Cli.Out(I18n.F("끝났습니다: {0}", o)); Cli.JsonOut(MiniJson.O("captions", l.Count, "language", Speech.LastLang, "device", Speech.LastDevice)); return 0;
                         }
                     case "run": return Script.Run(e, a[0]);
                 }
@@ -80,7 +80,7 @@ namespace EditNow
         --quality 1-100  --kbps N  --speed 0-2  --height N  --10bit  --audio aac | opus | flac | none
         --start time  --end time
   EditNow captions <file|project.enow> -o <captions.srt|.ass>   speech to captions, on this PC only
-        --model base | small | turbo (downloaded once)  --lang auto | ko | en | ja …  --style normal | short | word  --cpu
+        --model base | small | turbo (downloaded once)  --lang auto | ko | en | ja …  --style normal | short | word | karaoke  --english  --cpu
   EditNow record -o <output.mp4|.wav> --seconds N
         --screen 1 | --window ""title"" | --cam ""name""   --sound default | ""name""   --mic default | ""name""
         --fps 30 | 60  --no-cursor";
@@ -96,10 +96,7 @@ namespace EditNow
         --quality 1-100  --kbps N  --speed 0-2  --height N  --10bit  --audio aac | opus | flac | none
         --start 시각  --end 시각
   EditNow captions <파일|프로젝트.enow> -o <자막.srt|.ass>      말소리를 자막으로 (이 PC 안에서만)
-        --model base | small | turbo (처음 한 번 받음)  --lang auto | ko | en | ja …  --style normal | short | word  --cpu
-  EditNow record -o <output.mp4|.wav> --seconds N
-        --screen 1 | --window ""title"" | --cam ""name""   --sound default | ""name""   --mic default | ""name""
-        --fps 30 | 60  --no-cursor
+        --model base | small | turbo (처음 한 번 받음)  --lang auto | ko | en | ja …  --style normal | short | word | karaoke  --english  --cpu
   EditNow record -o <결과.mp4|.wav> --seconds 초
         --screen 1 | --window ""제목"" | --cam ""이름""   --sound default | ""이름""   --mic default | ""이름""
         --fps 30 | 60  --no-cursor";

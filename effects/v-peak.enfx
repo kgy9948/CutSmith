@@ -1,0 +1,5 @@
+//@id v-peak
+//@name 초점 강조
+//@kind video
+//@param lev 0 100 35 기준
+float4 effect(float2 uv) { float4 c = src.Sample(smp, uv); float y = luma(c.rgb), s = 0; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) s += luma(src.SampleLevel(smpPoint, uv + px * float2(i, j), 0).rgb); float e = abs(y * 9 - s); return e > lev / 100 ? float4(1, 0.2, 0.25, 1) : float4(lerp(y.xxx, c.rgb, 0.45), 1); }

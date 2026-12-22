@@ -86,12 +86,13 @@ struct Param
     void read(const J& j, const char* key, float def);
 };
 struct Fx { std::string id; bool on = true; std::map<std::string, Param> p; std::map<std::string, std::string> s; };
-struct Trans { std::string id; tick dur = 0; };
-struct Mask { int type = 0; bool inv = false; Param x, y, w, h, rot, feather, round; };  // 1 네모 · 2 타원 · 3 직선 나누기
+struct Trans { std::string id; tick dur = 0; int ease = 0; };   // ease: 0 고르게 · 1 부드럽게 · 2 천천히 시작 · 3 천천히 끝
+struct Mask { int type = 0; bool inv = false; Param x, y, w, h, rot, feather, round; std::vector<float> pts; };  // 1 네모 · 2 타원 · 3 직선 나누기 · 4 펜 (pts: 화면 0~1 의 x, y 를 차례로, 64점까지)
 struct TextStyle
 {
     std::string text, font; float size = 6; uint32_t color = 0xFFFFFFFF, outline = 0xFF000000, box = 0, shadow = 0; float outlineW = 0.4f, shadowD = 0, spacing = 0, lineH = 1.2f;
-    bool bold = false, italic = false; int align = 1; float boxPad = 1; int valign = 1; float maxW = 90; int anim = 0; float animT = 0; uint32_t color2 = 0xFFFFD84A; int vis = -1;   // anim: 1 타자기 · 2 노래방(색이 차오름). vis: 드러난 글자 수 (-1 = 모두)
+    bool bold = false, italic = false; int align = 1; float boxPad = 1; int valign = 1; float maxW = 90; int anim = 0; float animT = 0; uint32_t color2 = 0xFFFFD84A; int vis = -1; std::vector<std::pair<int, double>> wt;   // wt: 낱말마다 (그 낱말까지의 글자 수, 시작 초)
+      // anim: 1 타자기 · 2 노래방(색이 차오름). vis: 드러난 글자 수 (-1 = 모두)
     std::string key() const;
 };
 struct Timeline;
@@ -100,7 +101,7 @@ struct Clip
     enum Type { VIDEO, IMAGE, COLOR, TITLE, AUDIO, ADJUST, SEQ } type = VIDEO;
     int64_t id = 0; std::string src, proxy; tick start = 0, dur = 0, in = 0; double speed = 1; bool rev = false, mute = false, pitch = true, hasAudio = true;
     int astream = -1;
-    Param opacity, x, y, scale, rot; float crop[4] = {0, 0, 0, 0}; int fit = 0, blend = 0; bool flipH = false, flipV = false;
+    Param opacity, x, y, scale, rot; float crop[4] = {0, 0, 0, 0}; int fit = 0, blend = 0, matte = 0; bool flipH = false, flipV = false;
     Param vol, pan; tick aIn = 0, aOut = 0, vIn = 0, vOut = 0;
     Trans tin, tout;
     std::vector<Fx> fx; std::string afx; uint32_t color = 0xFF000000; TextStyle text; Mask mask;
@@ -222,7 +223,7 @@ struct FxDef { std::string id, file, body, kind; std::vector<std::pair<std::stri
 struct Compositor
 {
     GpuP gpu; std::shared_ptr<ReaderPool> pool; bool useProxy = false, backHint = false; int depth = 8; bool hq = false; std::string cacheDir, fxDir;
-    ComPtr<ID3D11VertexShader> vs; ComPtr<ID3D11PixelShader> psSrc, psBlend, psTrans, psYuvY, psYuvUV, psCopy; ComPtr<ID3D11SamplerState> smp, smpWrap, smpPoint; ComPtr<ID3D11Buffer> cb, cbFx; ComPtr<ID3D11RasterizerState> rs; ComPtr<ID3D11BlendState> bsOver, bsNone;
+    ComPtr<ID3D11VertexShader> vs; ComPtr<ID3D11PixelShader> psSrc, psBlend, psTrans, psYuvY, psYuvUV, psCopy, psMatte; ComPtr<ID3D11SamplerState> smp, smpWrap, smpPoint; ComPtr<ID3D11Buffer> cb, cbFx; ComPtr<ID3D11RasterizerState> rs; ComPtr<ID3D11BlendState> bsOver, bsNone;
     std::map<std::string, std::shared_ptr<FxDef>> fxs; std::map<std::string, std::pair<ComPtr<ID3D11ShaderResourceView>, int>> luts;
     std::list<std::pair<std::string, FrameP>> stills; size_t stillBytes = 0;
     bool init(GpuP g);
@@ -251,7 +252,7 @@ int waveFile(const std::string& path, int stream, const std::string& out, Progre
 int keyframes(const std::string& path, std::vector<tick>& out, ProgressFn cb, void* user);
 int exportTimeline(const J& job, ProgressFn cb, void* user);
 int makeProxy(const J& job, ProgressFn cb, void* user);
-int bakeFile(const J& job, ProgressFn cb, void* user); int findScenes(const J& job, ProgressFn cb, void* user);
+int visualFile(const J& job, ProgressFn cb, void* user); int bakeFile(const J& job, ProgressFn cb, void* user); int findScenes(const J& job, ProgressFn cb, void* user);
 std::vector<std::string> encoderOrder(const std::string& codec, const std::string& want, UINT vendor); AVCodecContext* openVideoEnc(const std::string& name, int w, int h, AVRational fps, AVRational tb, const J& o, bool ten, bool global, GpuP gpu, bool d3d);
 int losslessCut(const J& job, ProgressFn cb, void* user);
 int stabilize(const J& job, ProgressFn cb, void* user);

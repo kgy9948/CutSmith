@@ -828,3 +828,193 @@ Windows 기본 장치	Windows default
 창을 찾지 못했습니다: {0}	Window not found: {0}
 이 마이크는 Windows 에서 음소거돼 있습니다. Windows 설정 › 시스템 › 소리에서 켜 주세요.	This microphone is muted in Windows. Turn it on in Windows Settings › System › Sound.
 마이크에서 소리가 들어오지 않습니다. 마이크의 음소거 단추와 고른 마이크를 확인해 주세요.	No sound is coming from the microphone. Check its mute button and that the right microphone is selected.
+펜으로 그리기	Pen
+위 트랙을 틀로 쓰기 (매트)	Use track above as matte
+매트	Matte
+모양 그리기 · 고치기	Draw or edit shape
+곡선으로 부드럽게	Smooth curves
+직선	Linear
+멈춤 (계단)	Hold
+천천히 시작	Ease in
+천천히 끝	Ease out
+키프레임 곡선	Keyframe curves
+키프레임 지우기	Delete keyframe
+키프레임 빠르기	Keyframe easing
+키프레임 옮기기	Move keyframe
+클립을 하나 고르면 움직이는 값이 여기에 그려집니다.	Select a clip to see its animated values here.
+두 번 눌러 키프레임을 넣으세요	Double-click to add a keyframe
+전환 빠르기	Transition easing
+끝 전환 빠르기	End transition easing
+투명 배경 (ProRes 4444)	Transparent background (ProRes 4444)
+목표 용량 (MB)	Target size (MB)
+비워 두면 화질로 정합니다	Leave empty to use quality
+자막을 켜고 끌 수 있는 트랙으로도 담기	Also include captions as a switchable track
+쓰지 않음	Off
+위 트랙의 모양대로	Shape of the track above
+위 트랙의 밝은 곳만	Bright parts of the track above
+위 트랙의 모양 바깥	Outside the shape above
+위 트랙의 어두운 곳만	Dark parts of the track above
+고르게	Even
+안내선 (삼분할 · 안전 영역)	Guides (thirds, safe areas)
+얼룩말 무늬 (너무 밝은 곳)	Zebra (overexposed areas)
+초점 강조	Focus peaking
+노출 색 지도	False colour
+좌우 2칸	2 side by side
+위아래 2칸	2 stacked
+세로로 3칸	3 columns
+왼쪽 크게 + 오른쪽 2칸	Large left + 2 right
+4칸 (2×2)	4 (2×2)
+9칸 (3×3)	9 (3×3)
+나란히 보여 줄 클립을 고르세요. 이 틀에는 {0}개까지 들어갑니다.	Select the clips to show together. This layout holds up to {0}.
+분할 화면	Split screen
+비교할 클립 두 개를 고르세요. 본편 클립이 '뒤', 다른 하나가 '앞' 이 됩니다.	Select two clips to compare. The main clip is "after" and the other is "before".
+앞뒤 비교	Before and after
+사진 슬라이드쇼	Photo slideshow
+타임랩스	Time-lapse
+피사체 따라가며 비율 바꾸기	Reframe and follow subject
+마스크가 따라가게	Track mask
+먼저 멀티캠 클립을 만들어 주세요.	Make a multicam clip first.
+말하는 쪽 카메라로	Switch to whoever is speaking
+소리 트랙의 음악 클립을 고르세요.	Select a music clip on an audio track.
+음악 길이 맞추기	Fit music length
+방송 음량 맞추기	Set loudness
+그림 파일을 고르세요.	Choose an image file.
+로고 넣기	Add logo
+세모	Triangle
+별	Star
+선	Line
+화살표	Arrow
+말풍선	Speech bubble
+하트	Heart
+도형 넣기	Add shape
+진행 막대	Progress bar
+타이머 (0:00 부터)	Timer (from 0:00)
+타이머 (0.1초까지)	Timer (tenths)
+초읽기 (남은 시간)	Countdown (time left)
+큰 초읽기 (3 · 2 · 1)	Big countdown (3, 2, 1)
+진행률 (%)	Percent complete
+타이머 넣기	Add timer
+검은 화면	Black frames
+멈춘 화면	Frozen picture
+흐린 화면	Blurry picture
+빠른 번쩍임 (광과민성 주의)	Fast flashing (photosensitivity)
+표시 넣기	Add markers
+물결선	Waveform line
+막대 스펙트럼	Spectrum bars
+가운데 막대	Centred bars
+음 높이 막대	Pitch bars
+흐르는 스펙트로그램	Scrolling spectrogram
+소리 그림	Audio visualizer
+예전 저장으로	Restore version
+미리 렌더링	Pre-render
+렌더링 풀기	Undo pre-render
+점을 차례로 찍고, 첫 점을 누르면 닫힙니다 (Esc 취소)	Click to add points; click the first point to close (Esc to cancel)
+점을 끌어 옮기고, 선을 누르면 점이 생깁니다. 오른쪽 클릭으로 점 지우기 · N 새로 · Enter 끝	Drag points; click a line to add one. Right-click deletes · N starts over · Enter finishes
+OTIO 타임라인이 아닙니다.	This is not an OTIO timeline.
+이 목록이 가리키는 영상 파일을 찾을 수 없습니다.	The video files in this list can't be found.
+표시 {0}	Marker {0}
+마스크 그리기	Draw mask
+이 클립에 마스크를 먼저 만드세요.	Add a mask to this clip first.
+중간에 놓쳤습니다. 놓친 곳부터 다시 해 보세요.	Tracking was lost partway. Try again from that point.
+사진 고르기	Choose photos
+사진	Photos
+사진 {0}장을 이름 순서로 놓습니다.	{0} photos will be placed in name order.
+한 장에	Per photo
+바로 바꾸기	Cut
+겹쳐 바꾸기	Dissolve
+밀어내기	Push
+천천히 다가가고 멀어지기 (켄 번스)	Slow zoom in and out (Ken Burns)
+표시(박자)에 맞춰 넘기기	Change on markers (beats)
+사진 {0}장을 넣었습니다.	Added {0} photos.
+그림 연속의 첫 장 고르기	Choose the first image of the sequence
+번호가 이어지는 그림 {0}장을 찾았습니다. 1초에 몇 장으로 만들까요?	Found {0} numbered images. How many per second?
+그림 연속 불러오기	Import image sequence
+영상으로 만드는 중	Creating video
+이 클립은 {0}초입니다. 몇 초로 줄일까요?	This clip is {0} s long. How many seconds should it be?
+지금보다 짧은 시간을 적어 주세요.	Enter a shorter time than now.
+{0:0.#}배 빠르게 만들었습니다.	Now {0:0.#} times faster.
+어디에 놓을까요?	Where should it go?
+왼쪽 위	Top left
+오른쪽 위	Top right
+왼쪽 아래	Bottom left
+오른쪽 아래	Bottom right
+처음부터 끝까지 로고를 넣었습니다.	Logo added from start to end.
+찾은 곳이 없습니다.	Nothing found.
+{0}: {1}곳, 모두 {2}초	{0}: {1} found, {2} s in total
+표시하기	Mark
+잘라 내기	Cut out
+{0}곳에 표시했습니다.	Marked {0} places.
+본편 클립만 잘라 낼 수 있습니다.	Only clips on the main track can be cut.
+{0}곳을 잘라 냈습니다.	Cut {0} places.
+소리 그림 만드는 중	Creating visualizer
+기준 화면을 껐습니다.	Reference turned off.
+지금 화면을 기준으로 왼쪽 절반에 띄웠습니다. 다른 곳으로 옮겨 견줘 보세요. 결과물에는 들어가지 않습니다.	This frame is now shown on the left half as a reference. Move elsewhere to compare. It is not exported.
+원래 묶음으로 돌아왔습니다.	Back to the original nested clip.
+만들어 둔 영상으로 바꿨습니다. 같은 메뉴를 다시 누르면 원래 묶음으로 돌아갑니다.	Replaced with a rendered video. Use the same menu again to go back.
+먼저 표시(M)를 넣어 주세요.	Add markers (M) first.
+파일 {0}개를 대기열에 넣었습니다.	Added {0} files to the queue.
+원본이 없거나 비어 있어 건너뛴 프로젝트	Skipped projects (empty or missing media)
+프로젝트 {0}개를 대기열에 넣었습니다.	Added {0} projects to the queue.
+찾지 못한 파일은 빈자리로 두었습니다.	Missing files were left as gaps.
+편집 목록 불러오기	Import edit list
+이 프로젝트에는 아직 저장 기록이 없습니다. 저장할 때마다 앞의 것을 30개까지 남깁니다.	No saved versions yet. Each save keeps the previous one, up to 30.
+어느 때로 돌아갈까요? 되돌리기로 지금 상태에 다시 올 수 있습니다.	Which version? Undo brings back the current state.
+저장 기록	Saved versions
+예전 저장으로 돌아왔습니다.	Restored the earlier version.
+카메라마다 소리 차이가 뚜렷하지 않아 바꾸지 않았습니다.	The cameras' audio is too similar, so nothing was switched.
+말하는 쪽으로 {0}번 바꿨습니다.	Switched {0} times to whoever is speaking.
+말하는 쪽 카메라로 자동 전환	Auto-switch to whoever is speaking
+군말 지우기 (음… · 되풀이한 말)…	Remove filler words (um, repeats)…
+미리 렌더링 풀기	Undo pre-render
+미리 렌더링 (무거운 묶음을 영상으로)…	Pre-render (turn a heavy nest into video)…
+세로 화면으로 — 피사체 따라가기…	Vertical — follow a subject…
+마스크가 따라가게…	Track mask…
+앞뒤 비교 (밀어 보기)	Before and after (slider)
+음악을 영상 끝에 맞추기	Fit music to the end of the video
+방송 음량 (LUFS)…	Loudness (LUFS)…
+넣기 · 만들기	Insert and create
+사진 슬라이드쇼…	Photo slideshow…
+그림 연속 불러오기…	Import image sequence…
+타임랩스로 줄이기…	Make time-lapse…
+로고 · 워터마크 넣기…	Add logo or watermark…
+도형	Shape
+검사 · 보기	Check and view
+찾기	find
+화면 보조	View aid
+기준 화면 끄기	Turn off reference
+지금 화면을 기준으로 견주기	Compare with this frame
+키프레임 곡선…	Keyframe curves…
+저장 기록…	Saved versions…
+클립마다 파일 하나씩…	One file per clip…
+표시 사이마다 파일 하나씩…	One file between markers…
+여러 프로젝트 한꺼번에…	Several projects at once…
+OpenTimelineIO 로 저장…	Save as OpenTimelineIO…
+OpenTimelineIO 불러오기…	Open OpenTimelineIO…
+음량 재는 중	Measuring loudness
+소리가 없습니다.	There is no sound.
+전체 {0} LUFS · 가장 큰 3초 {1} LUFS · 최고 {2} dBTP	Overall {0} LUFS · loudest 3 s {1} LUFS · peak {2} dBTP
+어디에 맞출까요? 전체 음량을 한 번에 올리거나 내립니다.	Which target? The master volume is changed as a whole.
+유튜브 · 스포티파이	YouTube, Spotify
+팟캐스트	Podcast
+유럽 방송 (EBU R128)	European TV (EBU R128)
+한국 · 미국 방송	Korean and US TV
+방송 음량 (LUFS)	Loudness (LUFS)
+전체 음량을 {0} dB 바꿨습니다.	Changed master volume by {0} dB.
+'{0}' 에서 쓰던 키라 그쪽에서는 뺐습니다.	This key was used by "{0}", so it was removed there.
+새 키를 누르세요…	Press a new key…
+키를 누르고 새 키를 누르면 바뀝니다. Backspace 는 비우기, Esc 는 그만두기입니다.	Click a key, then press a new one. Backspace clears it, Esc cancels.
+처음 상태로	Reset all
+노래방 — 말하는 낱말부터 색이 참	Karaoke — words fill as they are spoken
+영어로 옮겨 적기 (빠름 · 보통 모델만)	Translate to English (Fast and Normal models only)
+말소리를 받아 적은 뒤 '음…', '어…' 와 바로 되풀이한 낱말을 찾아 영상에서 잘라 냅니다. 받아 적기가 군말을 빼고 적으면 찾지 못할 수 있습니다.	Transcribes speech, finds "um", "uh" and repeated words, and cuts them. Some may be missed if the transcript leaves them out.
+군말 지우기	Remove filler words
+지울 군말을 찾지 못했습니다.	No filler words found.
+군말 {0}곳을 찾았습니다: {1}	Found {0} filler words: {1}
+표시만 하기	Mark only
+군말	Filler
+움직임 번짐 (모션 블러)	Motion blur
+앞뒤 화면을 섞어 빠른 움직임을 부드럽게 보이게 합니다.	Blends neighbouring frames to smooth fast motion.
+빛 궤적 남기기	Light trails
+밝은 빛이 지나간 자리에 꼬리가 남습니다. 불꽃놀이나 밤 도로에 어울립니다.	Bright lights leave a trail. Good for fireworks and night roads.
+번쩍임 누그러뜨리기	Reduce flashing
+빠르게 번쩍이는 화면을 눈이 덜 아프게 줄입니다. 광과민성 안전을 보장하지는 않습니다.	Softens rapid flashing. It does not guarantee photosensitivity safety.

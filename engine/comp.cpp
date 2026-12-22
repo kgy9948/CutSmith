@@ -2,6 +2,7 @@
 #include "en.h"
 #include <fstream>
 #include <sstream>
+#include <set>
 #pragma comment(lib, "d3d11.lib")
 #pragma comment(lib, "dxgi.lib")
 #pragma comment(lib, "dxguid.lib")
@@ -18,9 +19,10 @@ struct CB
     float b[4];              // 섞기 · 마스크 종류 · 마스크 반전 · 둥글기
     float mk[4], mr[4];      // 마스크 중심/크기 · 회전(cos, sin), 번짐, 화면비
     float bg[4];
+    float pt[32][4];         // 펜 마스크의 점 (한 칸에 두 점), 개수는 bg[0]
 };
 static const char* COMMON = R"(
-cbuffer C:register(b0){float4 m0,m1,crop,c0,c1,c2,uvs,px,a,b,mk,mr,bg;}
+cbuffer C:register(b0){float4 m0,m1,crop,c0,c1,c2,uvs,px,a,b,mk,mr,bg;float4 pt[32];}
 Texture2D t0:register(t0);Texture2D t1:register(t1);Texture2D t2:register(t2);SamplerState s0:register(s0);SamplerState sp:register(s1);
 float maskA(float2 uv){
  if(b.y<0.5)return 1;
@@ -28,7 +30,11 @@ float maskA(float2 uv){
  float2 h=mk.zw*float2(mr.w,1);float f=max(mr.z,0.0008);float s;
  if(b.y<1.5){float r=b.w*min(h.x,h.y);float2 q=abs(d)-h+r;s=length(max(q,0))+min(max(q.x,q.y),0)-r;}
  else if(b.y<2.5){float2 n=d/max(h,1e-4);float l=length(n);s=(l-1)*min(h.x,h.y);}
- else s=d.x;
+ else if(b.y<3.5)s=d.x;
+ else{ // 펜: 다각형까지의 거리 (안쪽이 음수)
+  float2 q=d/float2(max(h.x*2/mr.w,1e-3),max(h.y*2,1e-3))/float2(mr.w,1)+0.5;int n=(int)bg.x;float2 A=float2(mr.w,1);q*=A;float m2=1e9;float sg=1;
+  [loop]for(int i=0,j=n-1;i<n;j=i,i++){float2 pi=((i&1)?pt[i>>1].zw:pt[i>>1].xy)*A,pj=((j&1)?pt[j>>1].zw:pt[j>>1].xy)*A;float2 e=pj-pi,w=q-pi,z=w-e*saturate(dot(w,e)/max(dot(e,e),1e-9));m2=min(m2,dot(z,z));bool3 c=bool3(q.y>=pi.y,q.y<pj.y,e.x*w.y>e.y*w.x);if(all(c)||all(!c))sg=-sg;}
+  s=sg*sqrt(m2)*max(h.y*2,1e-3);}
  float m=1-smoothstep(-f,f,s);return b.z>0.5?1-m:m;}
 )";
 static const char* PS_SRC = R"(
@@ -72,6 +78,7 @@ float4 main(float4 p:SV_Position,float2 uv:TEXCOORD0):SV_Target{
  else if(m==16)R=setl(sets(S,satv(D)),lum(D));else if(m==17)R=setl(sets(D,satv(S)),lum(D));else if(m==18)R=setl(S,lum(D));else if(m==19)R=setl(D,lum(S));
  float3 o=s.a*lerp(S,R,d.a)+(1-s.a)*d.rgb;return float4(o,s.a+d.a*(1-s.a));}
 )";
+static const char* PS_MATTE = "float4 main(float4 p:SV_Position,float2 uv:TEXCOORD0):SV_Target{float4 c=t0.Sample(s0,uv),m=t1.Sample(s0,uv);float k=a.x<2.5&&a.x>1.5||a.x>3.5?dot(m.rgb,float3(0.2126,0.7152,0.0722)):m.a;return c*(a.x>2.5?1-k:k);}";
 static const char* PS_COPY = "float4 main(float4 p:SV_Position,float2 uv:TEXCOORD0):SV_Target{float2 s=(uv-m0.xy)/m0.zw;if(any(s<0)||any(s>1))return float4(bg.rgb,1);float2 d=1/(m0.zw*px.zw);if(a.w>1.5)return float4((t0.Sample(s0,s+d*float2(.25,.125)).rgb+t0.Sample(s0,s-d*float2(.25,.125)).rgb+t0.Sample(s0,s+d*float2(.125,-.25)).rgb+t0.Sample(s0,s-d*float2(.125,-.25)).rgb)*.25,1);return float4(t0.Sample(s0,s).rgb,1);}";
 static const char* PS_Y = "float4 main(float4 p:SV_Position,float2 uv:TEXCOORD0):SV_Target{float3 c=saturate(t0.Load(int3(p.xy,0)).rgb);float y=dot(c,float3(0.2126,0.7152,0.0722));y=(16+219*y)/255*a.x;return y.xxxx;}";
 static const char* PS_UV = "float3 at(int2 q){uint w,h;t0.GetDimensions(w,h);return saturate(t0.Load(int3(clamp(q,0,int2(w-1,h-1)),0)).rgb);}\nfloat4 main(float4 p:SV_Position,float2 uv:TEXCOORD0):SV_Target{int2 q=int2(p.xy)*2;float3 c=(at(q)*2+at(q+int2(-1,0))+at(q+int2(1,0))+at(q+int2(0,1))*2+at(q+int2(-1,1))+at(q+int2(1,1)))/8;float y=dot(c,float3(0.2126,0.7152,0.0722));float2 r=float2((c.b-y)/1.8556,(c.r-y)/1.5748);r=(128+224*r)/255*a.x;return float4(r,0,1);}";
@@ -84,7 +91,7 @@ bool Compositor::init(GpuP g)
 {
     gpu = g; auto* d = g->dev.Get(); ComPtr<ID3DBlob> bl; std::string err;
     if (!compile(d, VS, "vs_5_0", bl, err)) { setErr("VS %s", err.c_str()); return false; } d->CreateVertexShader(bl->GetBufferPointer(), bl->GetBufferSize(), nullptr, &vs);
-    struct { const char* s; ComPtr<ID3D11PixelShader>* o; } L[] = {{PS_SRC, &psSrc}, {PS_BLEND, &psBlend}, {PS_COPY, &psCopy}, {PS_Y, &psYuvY}, {PS_UV, &psYuvUV}};
+    struct { const char* s; ComPtr<ID3D11PixelShader>* o; } L[] = {{PS_SRC, &psSrc}, {PS_BLEND, &psBlend}, {PS_COPY, &psCopy}, {PS_MATTE, &psMatte}, {PS_Y, &psYuvY}, {PS_UV, &psYuvUV}};
     for (auto& x : L) { bl.Reset(); if (!compile(d, std::string(COMMON) + x.s, "ps_5_0", bl, err)) { setErr("PS %s", err.c_str()); return false; } d->CreatePixelShader(bl->GetBufferPointer(), bl->GetBufferSize(), nullptr, x.o->GetAddressOf()); }
     D3D11_SAMPLER_DESC s{}; s.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR; s.AddressU = s.AddressV = s.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP; s.MaxLOD = FLT_MAX; d->CreateSamplerState(&s, &smp); s.AddressU = s.AddressV = s.AddressW = D3D11_TEXTURE_ADDRESS_MIRROR; d->CreateSamplerState(&s, &smpWrap); s.Filter = D3D11_FILTER_MIN_MAG_MIP_POINT; d->CreateSamplerState(&s, &smpPoint);
     D3D11_BUFFER_DESC b{(sizeof(CB) + 15) & ~15u, D3D11_USAGE_DYNAMIC, D3D11_BIND_CONSTANT_BUFFER, D3D11_CPU_ACCESS_WRITE, 0, 0}; d->CreateBuffer(&b, nullptr, &cb); b.ByteWidth = 16 * 8; d->CreateBuffer(&b, nullptr, &cbFx);
@@ -102,6 +109,12 @@ void Compositor::draw(ID3D11PixelShader* ps, ID3D11RenderTargetView* rtv, int w,
 }
 template <class X> static void put(ID3D11DeviceContext* c, ID3D11Buffer* b, const X& v) { D3D11_MAPPED_SUBRESOURCE m; if (SUCCEEDED(c->Map(b, 0, D3D11_MAP_WRITE_DISCARD, 0, &m))) { memcpy(m.pData, &v, sizeof v); c->Unmap(b, 0); } }
 static tick srcTime(const Clip& c, tick t) { double l = (double)(t - c.start) * c.speed; return c.in + (tick)std::llround(c.rev ? (double)c.dur * c.speed - l - (double)TPS / 400 : l); }
+/// 글 안의 {t} {t.1} {left} {left.1} {pct} 를 지금 시각으로 (타이머 · 초읽기)
+static std::string clockText(std::string s, double t, double d)
+{
+    if (s.find('{') == std::string::npos) return s; auto put = [&](const char* k, const std::string& v) { size_t i; while ((i = s.find(k)) != std::string::npos) s.replace(i, strlen(k), v); }; auto fm = [](double x, bool f) { char b[32]; x = std::max(0.0, x); int m = (int)x / 60, h = m / 60; if (f) { x = std::floor(x * 10 + 1e-6) / 10; snprintf(b, sizeof b, "%d:%04.1f", (int)x / 60, x - (int)x / 60 * 60); } else if (h) snprintf(b, sizeof b, "%d:%02d:%02d", h, m % 60, (int)x % 60); else snprintf(b, sizeof b, "%d:%02d", m, (int)x % 60); return std::string(b); };
+    double left = std::max(0.0, d - t); put("{t.1}", fm(t, true)); put("{t}", fm(t + 1e-4, false)); put("{left.1}", fm(left, true)); put("{left}", fm(std::ceil(left - 1e-4), false)); put("{sec}", std::to_string((int)std::ceil(left - 1e-4))); put("{pct}", std::to_string((int)std::lround(std::min(1.0, t / std::max(1e-6, d)) * 100))); return s;
+}
 FrameP Compositor::frameOf(const Clip& c, tick t, int w, int h)
 {
     if (c.type == Clip::VIDEO)
@@ -109,7 +122,7 @@ FrameP Compositor::frameOf(const Clip& c, tick t, int w, int h)
         const std::string& p = useProxy && !c.proxy.empty() ? c.proxy : c.src; tick s = std::max<tick>(0, srcTime(c, t));
         auto r = pool->get(c.id, p, s); if (!r) return nullptr; r->paceUs = 0; r->ready = -1; return r->at(s, c.rev != backHint);
     }
-    char k[64]; int md = std::min(8192, std::max(w, h) * 2); snprintf(k, sizeof k, "|%d|%d", w, h); TextStyle ts; if (c.type == Clip::TITLE) { ts = c.text; if (ts.anim) { int n = (int)wide(ts.text).size(); double T = ts.animT > 0 ? ts.animT : std::max(0.05, sec(c.dur) * (ts.anim == 2 ? 0.92 : 0.6)); ts.vis = std::max(0, std::min(n, (int)std::floor(sec(t - c.start) / T * n + 0.0001))); if (ts.anim == 1 && ts.vis >= n) { ts.anim = 0; ts.vis = -1; } } } std::string key = c.type == Clip::IMAGE ? "i" + c.src + k : "t" + ts.key() + k;
+    char k[64]; int md = std::min(8192, std::max(w, h) * 2); snprintf(k, sizeof k, "|%d|%d", w, h); TextStyle ts; if (c.type == Clip::TITLE) { ts = c.text; ts.text = clockText(ts.text, sec(t - c.start), sec(c.dur)); if (ts.anim == 2 && !ts.wt.empty()) { double q = sec(t - c.start); int v = 0; for (size_t i = 0; i < ts.wt.size(); i++) { double a = ts.wt[i].second, z = i + 1 < ts.wt.size() ? ts.wt[i + 1].second : std::max(a + 0.05, std::min(a + 0.6, sec(c.dur))); int n0 = i ? ts.wt[i - 1].first : 0; if (q >= a) v = n0 + (int)std::lround((ts.wt[i].first - n0) * std::min(1.0, (q - a) / std::max(0.02, (z - a) * 0.85))); } ts.vis = v; } else if (ts.anim) { int n = (int)wide(ts.text).size(); double T = ts.animT > 0 ? ts.animT : std::max(0.05, sec(c.dur) * (ts.anim == 2 ? 0.92 : 0.6)); ts.vis = std::max(0, std::min(n, (int)std::floor(sec(t - c.start) / T * n + 0.0001))); if (ts.anim == 1 && ts.vis >= n) { ts.anim = 0; ts.vis = -1; } } } std::string key = c.type == Clip::IMAGE ? "i" + c.src + k : "t" + ts.key() + k;
     for (auto it = stills.begin(); it != stills.end(); ++it) if (it->first == key) { stills.splice(stills.begin(), stills, it); return stills.front().second; }
     FrameP f = c.type == Clip::IMAGE ? loadImage(*gpu, c.src, md) : renderText(*gpu, ts, h, w);
     stills.emplace_front(key, f); if (f) stillBytes += f->g->bytes;
@@ -123,7 +136,8 @@ static void yuvMat(const GFrame& f, float m[3][4])
     float rv = 2 * (1 - kr), bu = 2 * (1 - kb), gu = -kb * bu / kg, gv = -kr * rv / kg; float r[3][3] = {{ys, 0, rv * cs}, {ys, gu * cs, gv * cs}, {ys, bu * cs, 0}};
     for (int i = 0; i < 3; i++) { for (int j = 0; j < 3; j++) m[i][j] = r[i][j] * sc; m[i][3] = -(r[i][0] * yo + (r[i][1] + r[i][2]) * co); }
 }
-static bool plain(const Clip& c) { bool fx = false; for (auto& f : c.fx) fx |= f.on; return !fx && !c.blend && !c.mask.type; }
+static bool plain(const Clip& c) { bool fx = false; for (auto& f : c.fx) fx |= f.on; return !fx && !c.blend && !c.mask.type && !c.matte; }
+static float easeOf(float p, int e) { p = std::max(0.f, std::min(1.f, p)); return e == 1 ? p * p * (3 - 2 * p) : e == 2 ? p * p * p : e == 3 ? 1 - (1 - p) * (1 - p) * (1 - p) : p; }
 static float opacityOf(const Clip& c, tick t)
 {
     tick l = t - c.start; float o = std::max(0.f, std::min(1.f, c.opacity.at(l))); if (c.vIn > 0 && l < c.vIn) o *= (float)std::max(0.0, (double)l / c.vIn); if (c.vOut > 0 && c.dur - l < c.vOut) o *= (float)std::max(0.0, (double)(c.dur - l) / c.vOut); return o;
@@ -253,23 +267,27 @@ std::shared_ptr<GTex> Compositor::transition(std::shared_ptr<GTex> a, std::share
 std::shared_ptr<GTex> Compositor::render(const Timeline& tl, tick t, int w, int h, int only)
 {
     struct Nest { int& n; Nest(int& x) : n(x) { n++; } ~Nest() { n--; } } nest(depthN); if (depthN == 1) pool->clock++; auto comp = rt(w, h); if (!comp) return nullptr; auto* cx = gpu->ctx.Get(); float ba = (tl.bg >> 24) / 255.f, bg[4] = {(tl.bg >> 16 & 255) / 255.f * ba, (tl.bg >> 8 & 255) / 255.f * ba, (tl.bg & 255) / 255.f * ba, ba}; int vi = -1; cx->ClearRenderTargetView(comp->rtv[0].Get(), bg);
-    auto full = [&](const Clip& c) { auto l = layer(tl, c, t, w, h); return applyFx(l, c, t, w, h); };
+    // 매트: 바로 위 영상 트랙의 지금 클립을 틀로 쓴다. 틀이 된 클립은 따로 그리지 않는다
+    std::map<const Clip*, const Clip*> matte; std::set<const Clip*> used; auto curOf = [&](const Track& tr) -> const Clip* { auto& cs = tr.clips; size_t i = std::upper_bound(cs.begin(), cs.end(), t, [](tick a, const Clip& b) { return a < b.start; }) - cs.begin(); return i > 0 && t < cs[i - 1].end() ? &cs[i - 1] : nullptr; };
+    if (only < 0) for (size_t i = 0; i < tl.tracks.size(); i++) { if (!tl.tracks[i].video || tl.tracks[i].hide) continue; const Clip* c = curOf(tl.tracks[i]); if (!c || !c->matte) continue; for (size_t j = i + 1; j < tl.tracks.size(); j++) if (tl.tracks[j].video && !tl.tracks[j].hide) { if (const Clip* m = curOf(tl.tracks[j])) { matte[c] = m; used.insert(m); } break; } }
+    std::function<std::shared_ptr<GTex>(const Clip&)> solo; auto full = [&](const Clip& c) { auto l = layer(tl, c, t, w, h); l = applyFx(l, c, t, w, h); if (l && c.matte && only < 0) { auto it = matte.find(&c); auto o = rt(w, h); if (!o) return l; if (it == matte.end()) { if (c.matte > 2) return l; float z[4] = {}; cx->ClearRenderTargetView(o->rtv[0].Get(), z); return o; } auto m = solo(*it->second); if (!m) return l; CB v{}; v.a[0] = (float)c.matte; std::lock_guard<std::recursive_mutex> lk(gpu->mu); put(cx, cb.Get(), v); ID3D11ShaderResourceView* sv[2] = {l->srv[0].Get(), m->srv[0].Get()}; draw(psMatte.Get(), o->rtv[0].Get(), w, h, sv, 2, nullptr); return o; } return l; };
     // 층 하나를 합성 결과 위에: 불투명도 · 마스크 · 섞기
     auto over = [&](std::shared_ptr<GTex> s, float op, const Clip& c, ComPtr<ID3D11RenderTargetView>* target, std::shared_ptr<GTex>& dst)
     {
         if (!s || op <= 0.0005f) return; CB v{}; v.a[0] = op; v.b[0] = (float)c.blend; tick l = t - c.start; const Mask& m = c.mask;
-        if (m.type) { v.b[1] = (float)m.type; v.b[2] = m.inv; v.b[3] = m.round.at(l) / 100; v.mk[0] = m.x.at(l) / 100; v.mk[1] = m.y.at(l) / 100; v.mk[2] = m.w.at(l) / 200; v.mk[3] = m.h.at(l) / 200; float r = m.rot.at(l) * 3.14159265f / 180; v.mr[0] = std::cos(r); v.mr[1] = std::sin(r); v.mr[2] = m.feather.at(l) / 200; v.mr[3] = (float)w / h; }
+        if (m.type) { v.b[1] = (float)m.type; v.b[2] = m.inv; v.b[3] = m.round.at(l) / 100; v.mk[0] = m.x.at(l) / 100; v.mk[1] = m.y.at(l) / 100; v.mk[2] = m.w.at(l) / 200; v.mk[3] = m.h.at(l) / 200; float r = m.rot.at(l) * 3.14159265f / 180; v.mr[0] = std::cos(r); v.mr[1] = std::sin(r); v.mr[2] = m.feather.at(l) / 200; v.mr[3] = (float)w / h; if (m.type == 4) { int n = (int)m.pts.size() / 2; if (n < 3) v.b[1] = 0; v.bg[0] = (float)n; for (int i = 0; i < n * 2; i++) v.pt[i / 4][i % 4] = m.pts[i]; } }
         std::lock_guard<std::recursive_mutex> lk(gpu->mu); (void)target;
         if (!c.blend) { put(cx, cb.Get(), v); ID3D11ShaderResourceView* sv[1] = {s->srv[0].Get()}; draw(psBlend.Get(), dst->rtv[0].Get(), w, h, sv, 1, bsOver.Get()); }
         else { auto o = rt(w, h); if (!o) return; put(cx, cb.Get(), v); ID3D11ShaderResourceView* sv[2] = {s->srv[0].Get(), dst->srv[0].Get()}; draw(psBlend.Get(), o->rtv[0].Get(), w, h, sv, 2, nullptr); dst = o; }
     };
-    auto solo = [&](const Clip& c) { auto l = full(c); if (!l) return l; if (plain(c) && opacityOf(c, t) >= 0.9995f) return l; auto o = rt(w, h); if (!o) return l; float z[4] = {}; cx->ClearRenderTargetView(o->rtv[0].Get(), z); Clip k = c; k.blend = 0; over(l, opacityOf(c, t), k, nullptr, o); return o; };
+    solo = [&](const Clip& c) -> std::shared_ptr<GTex> { auto l = full(c); if (!l) return l; if (plain(c) && opacityOf(c, t) >= 0.9995f) return l; auto o = rt(w, h); if (!o) return l; float z[4] = {}; cx->ClearRenderTargetView(o->rtv[0].Get(), z); Clip k = c; k.blend = 0; over(l, opacityOf(c, t), k, nullptr, o); return o; };
     for (auto& tr : tl.tracks)
     {
         if (tr.video) vi++; if (!tr.video || tr.hide || tr.clips.empty() || (only >= 0 && vi != only)) continue; auto& cs = tr.clips;
         size_t i = std::upper_bound(cs.begin(), cs.end(), t, [](tick a, const Clip& b) { return a < b.start; }) - cs.begin();
         const Clip* cur = i > 0 && t < cs[i - 1].end() ? &cs[i - 1] : nullptr; const Clip* prev = nullptr; const Clip* nx = i < cs.size() ? &cs[i] : nullptr; if (cur && i > 1) prev = &cs[i - 2];
         const Clip *a = nullptr, *b = nullptr; std::string id; float p = 0; std::shared_ptr<GTex> empty; auto blank = [&] { if (!empty) { empty = rt(w, h); if (empty) { float z[4] = {}; cx->ClearRenderTargetView(empty->rtv[0].Get(), z); } } return empty; };
+        if (cur && used.count(cur)) continue;
         if (cur)
         {
             bool adjP = prev && prev->end() == cur->start, adjN = nx && nx->start == cur->end();
@@ -280,7 +298,7 @@ std::shared_ptr<GTex> Compositor::render(const Timeline& tl, tick t, int w, int 
         }
         if (a || b)
         {
-            auto A = a ? solo(*a) : blank(), B = b ? solo(*b) : blank(); if (!A || !B) continue; auto r = transition(A, B, id, std::max(0.f, std::min(1.f, p)), w, h); Clip k; k.start = t; const Clip& bl = b ? *b : *a; k.blend = bl.blend; over(r, 1, k, nullptr, comp); continue;
+            auto A = a ? solo(*a) : blank(), B = b ? solo(*b) : blank(); if (!A || !B) continue; auto r = transition(A, B, id, easeOf(p, b ? b->tin.ease : a->tout.ease), w, h); Clip k; k.start = t; const Clip& bl = b ? *b : *a; k.blend = bl.blend; over(r, 1, k, nullptr, comp); continue;
         }
         if (!cur || cur->type == Clip::AUDIO) continue; float op = opacityOf(*cur, t);
         if (cur->type == Clip::ADJUST) { auto r = applyFx(comp, *cur, t, w, h); if (r != comp) { auto o = rt(w, h); if (!o) continue; { std::lock_guard<std::recursive_mutex> lk(gpu->mu); cx->CopyResource(o->tex[0].Get(), comp->tex[0].Get()); } comp = o; over(r, op, *cur, nullptr, comp); } continue; }

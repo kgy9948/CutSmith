@@ -25,7 +25,7 @@ namespace EditNow
         /// <summary>다른 타임라인을 지금 선 자리에 클립으로</summary>
         public bool InsertSeq(Seq q) { if (q.Dur <= 0 || P.Contains(q, P.Cur.Id)) { Say(I18n.T("자기 자신을 품는 타임라인은 넣을 수 없습니다.")); return false; } long at = P.Snap(_now); Clip c = null; Do("타임라인 넣기", () => { c = SeqClip(q); SplitAt(P.Main, at); InsertMain(new List<Clip> { c }, P.Main.Clips.Count(x => x.Start < at)); }); Select(c.Id); return true; }
         /// <summary>비어 있는 자리를 지키는 투명 클립</summary>
-        Clip Blank(long d) => new Clip { Id = P.NextId++, Type = "color", Color = 0, Dur = d, Name = I18n.T("빈자리") }; public static bool IsBlank(Clip c) => c.Type == "color" && c.Color >> 24 == 0;
+        Clip Blank(long d) => new Clip { Id = P.NextId++, Type = "color", Color = 0, Dur = d, Name = I18n.T("빈자리") }; public static bool IsBlank(Clip c) => c.Type == "color" && c.Color >> 24 == 0 && c.Fx.Count == 0;
         /// <summary>고른 클립들을 새 타임라인으로 묶어 클립 하나로 바꾼다</summary>
         public Clip Nest()
         {

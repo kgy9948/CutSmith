@@ -62,8 +62,8 @@ namespace EditNow
             if (c.Visual && c.Type != "adjust") Card(f, "trans", "전환", k =>
             {
                 var ts = FxCat.Transitions; var ids = new[] { "" }.Concat(ts.Select(t => t.Id)).ToList(); bool seam = tr.Prev(c) != null; KitForm.Full(k, KitForm.Sub(seam ? "앞 클립과의 이음매" : "나타날 때")); Cmb(k, id, "전환", new[] { "없음" }.Concat(ts.Select(t => t.Name)).ToArray(), x => Math.Max(0, ids.IndexOf(x.TIn)), (x, i) => { x.TIn = ids[i]; x.TInDur = i == 0 ? 0 : Math.Min(x.TInDur > 0 ? x.TInDur : E.P.Snap(En.TPS * 3 / 4), E.MaxTrans(x)); });
-                if (c.TIn != "") D(k, id, "전환 길이", .1, 5, .8, Sec, x => x.TInDur / (double)En.TPS, (x, v) => x.TInDur = Math.Max(E.P.Frame * 2, Math.Min(E.P.Snap((long)(v * En.TPS)), E.MaxTrans(x))), .1, 1.6);
-                if (tr.Clips.IndexOf(c) == tr.Clips.Count - 1 || tr.Clips[tr.Clips.IndexOf(c) + 1].Start > c.End) { KitForm.Full(k, KitForm.Sub("사라질 때")); Cmb(k, id, "끝 전환", new[] { "없음" }.Concat(ts.Select(t => t.Name)).ToArray(), x => Math.Max(0, ids.IndexOf(x.TOut)), (x, i) => { x.TOut = ids[i]; x.TOutDur = i == 0 ? 0 : Math.Min(E.P.Snap(En.TPS * 3 / 4), x.Dur); }); }
+                if (c.TIn != "") D(k, id, "전환 길이", .1, 5, .8, Sec, x => x.TInDur / (double)En.TPS, (x, v) => x.TInDur = Math.Max(E.P.Frame * 2, Math.Min(E.P.Snap((long)(v * En.TPS)), E.MaxTrans(x))), .1, 1.6); if (c.TIn != "") { KitForm.Full(k, KitForm.Sub("전환 빠르기")); Cmb(k, id, "전환 빠르기", Ed.TransEase, x => x.TInEase, (x, i) => x.TInEase = i); }
+                if (tr.Clips.IndexOf(c) == tr.Clips.Count - 1 || tr.Clips[tr.Clips.IndexOf(c) + 1].Start > c.End) { KitForm.Full(k, KitForm.Sub("사라질 때")); Cmb(k, id, "끝 전환", new[] { "없음" }.Concat(ts.Select(t => t.Name)).ToArray(), x => Math.Max(0, ids.IndexOf(x.TOut)), (x, i) => { x.TOut = ids[i]; x.TOutDur = i == 0 ? 0 : Math.Min(E.P.Snap(En.TPS * 3 / 4), x.Dur); }); if (c.TOut != "") { KitForm.Full(k, KitForm.Sub("끝 전환 빠르기")); Cmb(k, id, "끝 전환 빠르기", Ed.TransEase, x => x.TOutEase, (x, i) => x.TOutEase = i); } }
             });
             if (c.Visual && !sub && c.Type != "adjust") MoveCard(f, id);
             if (c.Visual && c.Type != "adjust") Card(f, "pos", "위치 · 크기", k =>

@@ -1,0 +1,10 @@
+//@id gradient
+//@name 그러데이션 배경 | Gradient
+//@kind video
+//@group 만들기 | Generate
+//@color gc1 #2a2156 첫 색 | From
+//@color gc2 #ff9a56 끝 색 | To
+//@param ang -180 180 90 방향 | Angle
+//@param rad 0 1 0 둥글게 | Radial
+//@param mvs 0 100 0 흐르는 빠르기 | Drift
+float4 effect(float2 uv) { float2 d = (uv - 0.5) * float2(aspect, 1); float a = radians(ang) + time * mvs / 60, k = rad > 0.5 ? length(d) / (0.5 * length(float2(aspect, 1))) : dot(d, float2(cos(a), sin(a))) / (abs(cos(a)) * aspect + abs(sin(a))) + 0.5; k = saturate(k); float n = (hash(uv * size) - 0.5) / 255; float4 b0 = src.Sample(smp, uv); return float4(lerp(gc1, gc2, k * k * (3 - 2 * k)) + n, 1) * (1 - b0.a) + b0; }

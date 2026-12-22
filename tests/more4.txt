@@ -1,0 +1,17 @@
+# 멀티캠 자동 전환 · 미리 렌더링 · 목록 주고받기 · 나눠 내보내기 · 저장 기록
+edition Edits
+add G:/as/github/EditNow/tests/media/talkA.mp4
+put G:/as/github/EditNow/tests/media/talkB.mp4 0
+selx 0 0:0
+multicam
+autoangle 2
+export G:/as/github/EditNow/tests/out/m_auto.mp4 encode
+render 0
+export G:/as/github/EditNow/tests/out/m_baked.mp4 encode
+thaw 0
+export G:/as/github/EditNow/tests/out/m_thaw.mp4 encode
+save G:/as/github/EditNow/tests/out/m_ver.enow
+now 2
+split
+save G:/as/github/EditNow/tests/out/m_ver.enow
+versions 1

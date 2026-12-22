@@ -1,0 +1,22 @@
+edition Edits
+sequence G:/as/github/EditNow/tests/media/seq/f_0001.png 30
+expect 1@0+40
+export G:/as/github/EditNow/tests/out/m_seq.mp4 encode
+sel 0
+del
+add G:/as/github/EditNow/tests/media/a_h264.mp4
+target G:/as/github/EditNow/tests/out/m_size.mp4 2
+lapse 0 2
+expect 2@0+60
+export G:/as/github/EditNow/tests/out/m_lapse.mp4 encode
+undo
+# 음악 길이 맞추기
+now 7
+tail
+put G:/as/github/EditNow/tests/media/mic.wav 0
+fitmusic 0:0
+tracks M[0+210] A[0+210]
+undo
+undo
+fillers 음@0 안녕하세요@0.5 그래서@1.2 그래서@1.6 갑니다@2.2 어@4
+lufs

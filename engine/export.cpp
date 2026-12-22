@@ -16,12 +16,12 @@ AVCodecContext* openVideoEnc(const std::string& name, int w, int h, AVRational f
     AVCodecContext* e = avcodec_alloc_context3(c); e->width = w; e->height = h; e->time_base = tb; e->framerate = fps; e->sample_aspect_ratio = {1, 1}; e->colorspace = AVCOL_SPC_BT709; e->color_primaries = AVCOL_PRI_BT709; e->color_trc = AVCOL_TRC_BT709; e->color_range = AVCOL_RANGE_MPEG; e->chroma_sample_location = AVCHROMA_LOC_LEFT;
     double f = av_q2d(fps); e->gop_size = std::max(1, (int)o.num("gop", std::lround(f * 2))); int q = (int)o.num("q", 20); int64_t br = (int64_t)(o.num("kbps", 0) * 1000); bool sw = name.compare(0, 3, "lib") == 0, prores = name == "prores_ks"; int speed = (int)o.num("speed", 1);   // 0 빠르게 · 1 보통 · 2 화질
     AVDictionary* d = nullptr; auto S = [&](const char* k, const std::string& v) { av_dict_set(&d, k, v.c_str(), 0); }; auto I = [&](const char* k, int64_t v) { av_dict_set_int(&d, k, v, 0); };
-    e->pix_fmt = prores ? AV_PIX_FMT_YUV422P10LE : sw ? (ten ? AV_PIX_FMT_YUV420P10LE : AV_PIX_FMT_YUV420P) : ten ? AV_PIX_FMT_P010LE : AV_PIX_FMT_NV12;
+    bool alpha = prores && o.b("alpha"); e->pix_fmt = alpha ? AV_PIX_FMT_YUVA444P10LE : prores ? AV_PIX_FMT_YUV422P10LE : sw ? (ten ? AV_PIX_FMT_YUV420P10LE : AV_PIX_FMT_YUV420P) : ten ? AV_PIX_FMT_P010LE : AV_PIX_FMT_NV12;
     if (br > 0) { e->bit_rate = br; e->rc_max_rate = br * 3 / 2; e->rc_buffer_size = (int)std::min<int64_t>(INT_MAX, br * 2); }
     if (name == "libx264") { S("preset", speed == 0 ? "veryfast" : speed == 2 ? "slow" : "medium"); if (!br) I("crf", q); }
     else if (name == "libx265") { S("preset", speed == 0 ? "ultrafast" : speed == 2 ? "medium" : "fast"); if (!br) I("crf", q + 2); S("x265-params", "log-level=none"); }
     else if (name == "libsvtav1") { I("preset", speed == 0 ? 9 : speed == 2 ? 6 : 8); if (!br) I("crf", std::min(63, q * 3 / 2 + 2)); }
-    else if (prores) { I("profile", (int)o.num("prores", 3)); S("vendor", "apl0"); }
+    else if (prores) { I("profile", alpha ? 4 : (int)o.num("prores", 3)); S("vendor", "apl0"); }
     else if (name.find("_nvenc") != std::string::npos) { S("preset", speed == 0 ? "p3" : speed == 2 ? "p6" : "p5"); S("tune", "hq"); S("rc", "vbr"); if (!br) { I("cq", name[0] == 'a' ? q * 3 / 2 + 2 : q); e->bit_rate = 0; } I("spatial-aq", 1); }
     else if (name.find("_amf") != std::string::npos) { S("usage", "transcoding"); S("quality", speed == 0 ? "speed" : speed == 2 ? "quality" : "balanced"); if (!br) { S("rc", "cqp"); int k = name[0] == 'a' ? q * 5 : q; I("qp_i", k); I("qp_p", k + (name[0] == 'a' ? 10 : 2)); if (name[1] == '2') I("qp_b", k + 4); } else S("rc", "vbr_peak"); if (name[0] == 'h' && name[1] == 'e') S("header_insertion_mode", "gop"); }
     else if (name.find("_qsv") != std::string::npos) { S("preset", speed == 0 ? "veryfast" : speed == 2 ? "slow" : "medium"); if (!br) e->global_quality = q + 2; }
@@ -40,14 +40,14 @@ static const char* fmtOf(const std::string& c) { return c == "mkv" ? "matroska" 
 static int runOnce(const J& job, const Timeline& tl, const std::string& vname, bool d3d, bool ten, GpuP gpu, const std::string& part, ProgressFn cb, void* user, bool& early)
 {
     early = true; std::string cont = job.str("container", "mp4"); bool video = !vname.empty(); std::string ac = job.str("acodec", "aac"); bool audio = ac != "none"; int w = (int)job.num("w", tl.w) & ~1, h = (int)job.num("h", tl.h) & ~1; AVRational fps{(int)job.num("fn", tl.fn), (int)job.num("fd", tl.fd)}; tick T0 = job.tk("start"), T1 = job.tk("end", tl.dur); if (T1 <= T0) T1 = tl.dur; tick dur = T1 - T0; if (dur <= 0) { setErr("내보낼 구간이 비어 있음"); early = false; return -1; }
-    int64_t N = std::max<int64_t>(1, av_rescale_rnd(dur, fps.num, TPS * fps.den, AV_ROUND_NEAR_INF)), A = av_rescale(dur, SR, TPS); AVFormatContext* o = nullptr; AVCodecContext *ve = nullptr, *ae = nullptr; AVStream *vs = nullptr, *as = nullptr; AVPacket* pk = av_packet_alloc(); SwrContext* swr = nullptr; AVFrame* af = nullptr; int ret = -1; std::unique_ptr<Compositor> comp; Mixer mix; FrameMaker fm{};
+    int64_t N = std::max<int64_t>(1, av_rescale_rnd(dur, fps.num, TPS * fps.den, AV_ROUND_NEAR_INF)), A = av_rescale(dur, SR, TPS); AVFormatContext* o = nullptr; AVCodecContext *ve = nullptr, *ae = nullptr; AVCodecContext* se = nullptr; AVStream* ss = nullptr; AVStream *vs = nullptr, *as = nullptr; AVPacket* pk = av_packet_alloc(); SwrContext* swr = nullptr; AVFrame* af = nullptr; int ret = -1; std::unique_ptr<Compositor> comp; Mixer mix; FrameMaker fm{};
     do
     {
         int r = avformat_alloc_output_context2(&o, nullptr, fmtOf(cont), part.c_str()); if (r < 0) { setErr("형식 %s: %s", cont.c_str(), averr(r).c_str()); early = false; break; } bool gh = o->oformat->flags & AVFMT_GLOBALHEADER;
         if (video)
         {
-            comp = std::make_unique<Compositor>(); comp->depth = ten ? 10 : 8; comp->hq = job.b("hq"); comp->fxDir = job.str("fxDir"); comp->cacheDir = job.str("cacheDir"); if (!comp->init(gpu)) break; ve = openVideoEnc(vname, w, h, fps, av_inv_q(fps), job, ten || vname == "prores_ks", gh, gpu, d3d); if (!ve) break;
-            vs = avformat_new_stream(o, nullptr); vs->time_base = ve->time_base; vs->avg_frame_rate = fps; avcodec_parameters_from_context(vs->codecpar, ve); fm.gpu = gpu; fm.comp = comp.get(); fm.w = w; fm.h = h; fm.ten = ten || vname == "prores_ks"; fm.d3d = d3d; fm.enc = ve; if (!fm.init()) break;
+            comp = std::make_unique<Compositor>(); comp->depth = ten ? 10 : 8; comp->hq = job.b("hq") || job.b("alpha"); comp->fxDir = job.str("fxDir"); comp->cacheDir = job.str("cacheDir"); if (!comp->init(gpu)) break; ve = openVideoEnc(vname, w, h, fps, av_inv_q(fps), job, ten || vname == "prores_ks", gh, gpu, d3d); if (!ve) break;
+            vs = avformat_new_stream(o, nullptr); vs->time_base = ve->time_base; vs->avg_frame_rate = fps; avcodec_parameters_from_context(vs->codecpar, ve); fm.gpu = gpu; fm.comp = comp.get(); fm.w = w; fm.h = h; fm.ten = ten || vname == "prores_ks"; fm.d3d = d3d; fm.enc = ve; fm.alpha = ve->pix_fmt == AV_PIX_FMT_YUVA444P10LE; if (!fm.init()) break;
         }
         if (audio)
         {
@@ -55,6 +55,12 @@ static int runOnce(const J& job, const Timeline& tl, const std::string& vname, b
             ae = avcodec_alloc_context3(c); ae->sample_rate = SR; AVChannelLayout st = AV_CHANNEL_LAYOUT_STEREO; av_channel_layout_copy(&ae->ch_layout, &st); const void* sf = nullptr; int nsf = 0; avcodec_get_supported_config(nullptr, c, AV_CODEC_CONFIG_SAMPLE_FORMAT, 0, &sf, &nsf); ae->sample_fmt = nsf ? ((const AVSampleFormat*)sf)[0] : AV_SAMPLE_FMT_FLTP; ae->bit_rate = (int64_t)(job.num("akbps", 192) * 1000); ae->time_base = {1, SR}; if (gh) ae->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
             if ((r = avcodec_open2(ae, c, nullptr)) < 0) { setErr("%s: %s", an, averr(r).c_str()); early = false; break; } as = avformat_new_stream(o, nullptr); as->time_base = ae->time_base; avcodec_parameters_from_context(as->codecpar, ae); swr_alloc_set_opts2(&swr, &st, ae->sample_fmt, SR, &st, AV_SAMPLE_FMT_FLT, SR, 0, nullptr); swr_init(swr);
         }
+        if (!job["subs"].a.empty() && video)
+        {
+            const AVCodec* c = avcodec_find_encoder(cont == "mkv" ? AV_CODEC_ID_SUBRIP : cont == "webm" ? AV_CODEC_ID_WEBVTT : AV_CODEC_ID_MOV_TEXT); static const char HD[] = "[Script Info]\r\nScriptType: v4.00+\r\nPlayResX: 384\r\nPlayResY: 288\r\n\r\n[V4+ Styles]\r\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\r\nStyle: Default,Arial,16,&Hffffff,&Hffffff,&H0,&H0,0,0,0,0,100,100,0,0,1,1,0,2,10,10,10,1\r\n\r\n[Events]\r\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\r\n";
+            if (c) { se = avcodec_alloc_context3(c); se->time_base = {1, 1000}; se->width = w; se->height = h; se->subtitle_header = (uint8_t*)av_mallocz(sizeof HD); memcpy(se->subtitle_header, HD, sizeof HD); se->subtitle_header_size = sizeof HD - 1; if (avcodec_open2(se, c, nullptr) >= 0) { ss = avformat_new_stream(o, nullptr); ss->time_base = {1, 1000}; avcodec_parameters_from_context(ss->codecpar, se); std::string lg = job.str("subLang"); if (!lg.empty()) av_dict_set(&ss->metadata, "language", lg.c_str(), 0); } else avcodec_free_context(&se); }
+        }
+        size_t sn = 0; auto pushSubs = [&](tick until) { auto& sb = job["subs"].a; while (ss && sn < sb.size()) { tick a = std::max<tick>(0, sb[sn].tk("a") - T0), b = std::min(dur, sb[sn].tk("b") - T0); if (a > until) break; auto& q = sb[sn++]; if (b <= a) continue; std::string t = q.str("t"), e; for (char ch : t) if (ch == '\n') e += "\\N"; else if (ch != '\r') e += ch; AVSubtitle u{}; AVSubtitleRect rc{}; AVSubtitleRect* rp[1] = {&rc}; std::string as2 = "0,0,Default,,0,0,0,," + e; rc.type = SUBTITLE_ASS; rc.ass = as2.data(); u.num_rects = 1; u.rects = rp; u.end_display_time = (uint32_t)av_rescale(b - a, 1000, TPS); std::vector<uint8_t> bf(65536 + e.size() * 2); int k = avcodec_encode_subtitle(se, bf.data(), (int)bf.size(), &u); if (k <= 0) continue; AVPacket* p = av_packet_alloc(); av_new_packet(p, k); memcpy(p->data, bf.data(), k); p->stream_index = ss->index; p->pts = p->dts = av_rescale(a, 1000, TPS); p->duration = av_rescale(b - a, 1000, TPS); p->flags |= AV_PKT_FLAG_KEY; av_packet_rescale_ts(p, {1, 1000}, ss->time_base); av_interleaved_write_frame(o, p); av_packet_free(&p); } };
         for (auto& m : job["meta"].o) if (!m.second.s.empty()) av_dict_set(&o->metadata, m.first.c_str(), m.second.s.c_str(), 0);
         auto& ch = job["chapters"].a; if (!ch.empty()) { o->chapters = (AVChapter**)av_calloc(ch.size(), sizeof(void*)); for (size_t i = 0; i < ch.size(); i++) { tick a = ch[i].tk("t") - T0, b = i + 1 < ch.size() ? ch[i + 1].tk("t") - T0 : dur; if (a < 0 || a >= dur || b <= a) continue; auto* c = (AVChapter*)av_mallocz(sizeof(AVChapter)); c->id = i; c->time_base = {1, 1000}; c->start = av_rescale(a, 1000, TPS); c->end = av_rescale(std::min(b, dur), 1000, TPS); av_dict_set(&c->metadata, "title", ch[i].str("title").c_str(), 0); o->chapters[o->nb_chapters++] = c; } }
         if ((r = avio_open(&o->pb, part.c_str(), AVIO_FLAG_WRITE)) < 0) { setErr("파일을 만들 수 없음: %s", averr(r).c_str()); early = false; break; }
@@ -66,19 +72,19 @@ static int runOnce(const J& job, const Timeline& tl, const std::string& vname, b
         if (!video) { while (apos < A) { if (!pushAudio(apos * TPSMP + TPS / 2)) { bad = true; break; } if (prog(0)) { cancel = true; break; } } }
         else for (int64_t i = 0; i < N; i++)
         {
-            tick t = T0 + av_rescale(i, TPS * fps.den, fps.num); auto g = comp->render(tl, std::min(t, std::max<tick>(0, tl.dur - 1)), w, h); if (!g) { bad = true; break; } comp->useProxy = false; AVFrame* f = fm.push(*g, i); if (!f && d3d) { bad = true; break; }
+            tick t = T0 + av_rescale(i, TPS * fps.den, fps.num); auto g = comp->render(tl, std::min(t, std::max<tick>(0, tl.dur - 1)), w, h); if (!g) { bad = true; break; } comp->useProxy = false; AVFrame* f = fm.push(*g, i); if (!f && (d3d || fm.alpha)) { bad = true; break; }
             if (f) { if (f->pts == 0) f->pict_type = AV_PICTURE_TYPE_NONE; r = drain(ve, f, o, vs, pk, 1); av_frame_free(&f); if (r < 0) { setErr("%s: %s", vname.c_str(), averr(r).c_str()); bad = true; break; } }
-            if (!pushAudio(t - T0)) { bad = true; early = false; break; } if (i > 60) early = false; if (prog(i + 1)) { cancel = true; break; }
+            if (!pushAudio(t - T0)) { bad = true; early = false; break; } pushSubs(t - T0 + TPS); if (i > 60) early = false; if (prog(i + 1)) { cancel = true; break; }
         }
         if (!cancel && !bad) { while (AVFrame* f = fm.gpu ? fm.pull() : nullptr) { r = drain(ve, f, o, vs, pk, 1); av_frame_free(&f); if (r < 0) { bad = true; setErr("%s: %s", vname.c_str(), averr(r).c_str()); break; } } if (!bad && !pushAudio(INT64_MAX)) bad = true; }
         if (!cancel && !bad) { if (ve && (r = drain(ve, nullptr, o, vs, pk, 1)) < 0) bad = true; if (ae && (r = drain(ae, nullptr, o, as, pk, 0)) < 0) bad = true; if (!bad && (r = av_write_trailer(o)) < 0) bad = true; if (bad) setErr("마무리: %s", averr(r).c_str()); }
         if (cancel) { ret = 1; early = false; break; } if (bad) break; QueryPerformanceCounter(&q1); double s = (double)(q1.QuadPart - q0.QuadPart) / qf.QuadPart; char b[256]; snprintf(b, sizeof b, "{\"encoder\":\"%s\",\"zeroCopy\":%s,\"frames\":%lld,\"seconds\":%.3f,\"fps\":%.1f,\"gpu\":", vname.c_str(), d3d ? "true" : "false", (long long)(video ? N : 0), s, video && s > 0 ? N / s : 0); gInfo = b + jesc(gpu ? gpu->name : "") + "}"; ret = 0;
     } while (false);
-    av_packet_free(&pk); swr_free(&swr); avcodec_free_context(&ve); avcodec_free_context(&ae); if (o) { avio_closep(&o->pb); avformat_free_context(o); } return ret;
+    av_packet_free(&pk); swr_free(&swr); avcodec_free_context(&ve); avcodec_free_context(&ae); avcodec_free_context(&se); if (o) { avio_closep(&o->pb); avformat_free_context(o); } return ret;
 }
 int exportTimeline(const J& job, ProgressFn cb, void* user)
 {
-    auto tl = Timeline::parse(job["timeline"]); if (!tl) return -1; std::string out = job.str("out"), part = outPart(out), vc = job.str("vcodec", "h264"); bool ten = job.b("ten"); int r = -1; bool early = true; std::string first;
+    auto tl = Timeline::parse(job["timeline"]); if (!tl) return -1; if (job.b("alpha")) tl->bg = 0; std::string out = job.str("out"), part = outPart(out), vc = job.str("vcodec", "h264"); bool ten = job.b("ten"); int r = -1; bool early = true; std::string first;
     if (vc == "none") { r = runOnce(job, *tl, "", false, false, nullptr, part, cb, user, early); }
     else
     {

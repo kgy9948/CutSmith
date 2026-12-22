@@ -1,0 +1,38 @@
+# 합성: 펜 마스크 · 매트 · 투명 영상 · 자막 트랙 · 목표 용량 · 전환 빠르기 · 낱말 노래방 · 타이머
+edition Acts
+size 1280 720
+mainsolid FF000000 2
+solidc FFFFFFFF 0 2
+pen 0:0 0 0.2 0.2 0.8 0.2 0.5 0.9
+export G:/as/github/EditNow/tests/out/m_pen.mp4 encode
+pen 0:0 1 0.3 0.3 0.7 0.3 0.7 0.7 0.3 0.7
+export G:/as/github/EditNow/tests/out/m_pens.mp4 encode
+undo
+undo
+undo
+undo
+mainsolid FFFF0000 2
+solidc FFFFFFFF 0 2
+maskset 0:0 1 0 0 40 40
+matte 0 1
+export G:/as/github/EditNow/tests/out/m_matte.mp4 encode
+matte 0 3
+export G:/as/github/EditNow/tests/out/m_matte3.mp4 encode
+undo
+alpha G:/as/github/EditNow/tests/out/m_alpha.mov
+matte 0 0
+undo
+undo
+undo
+undo
+undo
+undo
+mainsolid FFFF0000 2
+mainsolid FF0000FF 2
+trans 1 t-wipe 2
+transease 1 2
+export G:/as/github/EditNow/tests/out/m_ease.mp4 encode
+subs G:/as/github/EditNow/tests/cut.srt
+subtrack G:/as/github/EditNow/tests/out/m_subs.mp4
+subtrack G:/as/github/EditNow/tests/out/m_subs.mkv
+needs Edits

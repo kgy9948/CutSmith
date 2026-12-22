@@ -1,0 +1,26 @@
+# 배치: 분할 화면 · 앞뒤 비교 · 슬라이드쇼 · 그림 연속 · 타임랩스 · 로고 · 진행 막대
+edition Acts
+add G:/as/github/EditNow/tests/media/talkA.mp4 G:/as/github/EditNow/tests/media/talkB.mp4
+sel 0 1
+splitscreen 0
+tracks M[0+480] V[0+480]
+export G:/as/github/EditNow/tests/out/m_split.mp4 encode
+undo
+sel 0 1
+beforeafter
+tracks M[0+480] V[0+480]
+export G:/as/github/EditNow/tests/out/m_ba.mp4 encode
+undo
+progress
+export G:/as/github/EditNow/tests/out/m_prog.mp4 encode
+undo
+logo G:/as/github/EditNow/tests/media/p4.png 3
+export G:/as/github/EditNow/tests/out/m_logo.mp4 encode
+undo
+lapse 0 2
+undo
+sel 0 1
+del
+slides 2 1 t-dissolve G:/as/github/EditNow/tests/media/p1.png G:/as/github/EditNow/tests/media/p2.png G:/as/github/EditNow/tests/media/p3.png G:/as/github/EditNow/tests/media/p4.png
+expect 3@0+60 4@0+60 5@0+60 6@0+60
+export G:/as/github/EditNow/tests/out/m_slides.mp4 encode

@@ -1,5 +1,53 @@
 # Changelog
 
+## 1.7.0 (2026-12-22) — 도구 50여 가지 · Fifty more tools
+**합성**
+- 펜 마스크: 점을 찍어 원하는 모양으로 가리고 곡선으로 부드럽게. 마스크가 움직이는 것을 따라가게도 됩니다
+- 트랙 매트: 위 트랙의 글자나 모양을 틀로 써서 그 안에만 영상이 보이게
+- 도형 8가지, 그러데이션 · 격자 배경, 진행 막대, 타이머 · 초읽기, 로고 넣기, 소리 그림 5가지
+- 분할 화면 6가지, 앞뒤 비교(밀어 보기), 전환 빠르기 4가지
+
+**만들기**
+- 사진 슬라이드쇼(켄 번스 · 박자에 맞추기), 그림 연속 불러오기, 타임랩스(최고 60배)
+- 세로 화면으로 바꾸며 피사체 따라가기, 멀티캠을 말하는 쪽으로 자동 전환, 음악을 영상 끝에 맞추기
+- 미리 렌더링: 무거운 묶음을 영상으로 바꿔 두고 언제든 풀기
+- 움직임 번짐, 빛 궤적, 번쩍임 누그러뜨리기
+
+**말소리**
+- 노래방 자막: 말하는 낱말부터 색이 찹니다. 영어로 옮겨 적기(빠름 · 보통 모델)
+- 군말 지우기: "음…", "어…" 와 되풀이한 낱말을 찾아 자릅니다
+
+**보기와 소리**
+- 키프레임 곡선 창(F6): 점을 끌어 값과 시각을 고칩니다
+- 안내선, 얼룩말 무늬, 초점 강조, 노출 색 지도, 기준 화면과 견주기 (미리보기에만 나옵니다)
+- 검은 화면 · 멈춘 화면 · 흐린 화면 · 빠른 번쩍임 찾기
+- 방송 음량(LUFS) 재기와 맞추기
+- 마이크가 음소거이거나 소리가 들어오지 않으면 녹음 창에서 알려 줍니다
+
+**내보내기와 관리**
+- 투명 영상(ProRes 4444), 켜고 끄는 자막 트랙, 목표 용량, 클립마다 · 표시 사이마다 파일 하나씩, 여러 프로젝트 한꺼번에
+- OpenTimelineIO 저장과 불러오기, 저장 기록 30개, 단축키 바꾸기
+- 고침: 설정 창의 스크롤 막대가 어두운 테마에서 하얗게 나오던 문제, 한국어 Acts 화면의 탭이 잘리던 문제
+- 매트 · 펜 마스크 · 도형 · 노래방 자막 · 미리 렌더링을 쓴 프로젝트는 1.6 이하에서 열리지 않습니다
+
+---
+**Compositing**
+- Pen masks with smooth curves and tracking, track mattes, eight shapes, gradient and grid backgrounds, progress bar, timers and countdowns, logos, five audio visualizers, six split-screen layouts, before/after slider, transition easing
+
+**Create**
+- Photo slideshows (Ken Burns, beat sync), image sequences, time-lapse up to 60×, vertical reframing that follows a subject, multicam that switches to whoever is speaking, music fitted to the end of the video, pre-rendering of heavy nests, motion blur, light trails, flash reduction
+
+**Speech**
+- Karaoke captions timed to each spoken word, translation to English (Fast and Normal models), filler-word removal
+
+**View and sound**
+- Keyframe curve editor (F6), guides, zebra, focus peaking, false colour and reference comparison (preview only), detection of black, frozen, blurry and flashing footage, LUFS measuring and matching, a warning when the microphone is muted or silent
+
+**Export and management**
+- Transparent video (ProRes 4444), switchable caption tracks, target file size, one file per clip or marker, several projects at once, OpenTimelineIO in and out, 30 saved versions, custom shortcuts
+- Projects that use mattes, pen masks, shapes, karaoke captions or pre-rendering do not open in 1.6 or earlier
+- Fixed: white scroll bar in dark settings, clipped tabs in the Korean Acts layout
+
 ## 1.6.0 (2026-12-22) — 녹음과 녹화 · Recording
 - **내레이션 녹음**(F7): 타임라인을 보며 말하면 그 자리에 놓입니다. 들리는 소리에 맞춰 자리를 잡고, 늦게 들리는 블루투스 헤드폰은 따로 보정합니다
 - **화면 · 웹캠 녹화**(Shift+F7): 화면 전체, 창 하나, 네모로 고른 곳을 녹화합니다. 웹캠 · 마이크 · 컴퓨터 소리를 함께 담을 수 있습니다
