@@ -1,0 +1,11 @@
+edition Cuts
+add G:/as/github/EditNow/tests/media/a_h264.mp4
+now 3
+split
+now 9
+head
+save G:/as/github/EditNow/tests/out/p2.enow
+now 12
+split
+autosave
+kill

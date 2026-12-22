@@ -1,0 +1,21 @@
+# 함께 쓰는 오픈 소스 · Third-party software
+
+EditNow 는 GPL-3.0-or-later 입니다. 아래 라이브러리를 `engine\` 폴더의 FFmpeg DLL 안에 담아 배포합니다. 고치지 않은 원본 소스와 빌드 방법은 릴리스의 `EditNow-ffmpeg-8.1.4-sources.tar.xz` 와 `.github/workflows/ffmpeg.yml` 에 있습니다.
+EditNow is GPL-3.0-or-later. The libraries below ship inside the FFmpeg DLLs in `engine\`. Unmodified sources are attached to the release as `EditNow-ffmpeg-8.1.4-sources.tar.xz`; the build recipe is `.github/workflows/ffmpeg.yml`.
+
+| 이름 | 라이선스 | 쓰임 |
+|---|---|---|
+| [FFmpeg 8.1.4](https://ffmpeg.org) | GPL-3.0 (--enable-gpl --enable-version3) | 읽기 · 쓰기 · 소리 효과 |
+| [x264](https://www.videolan.org/developers/x264.html) | GPL-2.0-or-later | H.264 소프트웨어 압축 |
+| [x265](https://bitbucket.org/multicoreware/x265_git) | GPL-2.0-or-later | HEVC 소프트웨어 압축 |
+| [SVT-AV1](https://gitlab.com/AOMediaCodec/SVT-AV1) | BSD-3-Clause-Clear + AOM 특허 | AV1 소프트웨어 압축 |
+| [dav1d](https://code.videolan.org/videolan/dav1d) | BSD-2-Clause | AV1 소프트웨어 풀기 |
+| [Opus](https://opus-codec.org) | BSD-3-Clause | Opus 소리 |
+| [LAME 3.100](https://lame.sourceforge.io) | LGPL-2.0-or-later | MP3 소리 |
+| [vid.stab](https://github.com/georgmartius/vid.stab) | GPL-2.0-or-later | 흔들림 보정 필터 |
+| [zlib](https://zlib.net) | zlib | 압축 |
+| [nv-codec-headers](https://github.com/FFmpeg/nv-codec-headers) | MIT | NVENC · NVDEC 연결 |
+| [AMF](https://github.com/GPUOpen-LibrariesAndSDKs/AMF) (헤더) | MIT | AMD 연결 |
+| [oneVPL](https://github.com/intel/libvpl) | MIT | Intel Quick Sync 연결 |
+
+H.264 · HEVC · AAC 는 나라에 따라 특허 사용 조건이 있을 수 있습니다. · H.264, HEVC and AAC may be covered by patents in some countries.

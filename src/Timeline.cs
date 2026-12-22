@@ -1,0 +1,228 @@
+// 타임라인: 가운데 '지금' 선 밑으로 필름이 지나간다 (설정에서 움직이는 선으로 바꿀 수 있음). 맨 아래는 전체를 한눈에 보는 필름 지도
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Linq;
+using System.Windows.Forms;
+using NowKit;
+using NowKit.UI;
+
+namespace EditNow
+{
+    public sealed partial class TimelineView : Control
+    {
+        readonly Ed E; double _pps = 60; long _view; bool _hold;   // _view = 화면 가운데의 시간, _hold = 끄는 동안 따라가지 않음
+        public Func<Clip, ContextMenuStrip> ClipMenu; public Action ZoomChanged; int _scrollY;
+        enum Hit { None, Ruler, Empty, Clip, Head, Tail, Blade, Map, TrackHead, Fade }
+        sealed class Row { public Track T; public int Y, H; }
+        readonly List<Row> _rows = new List<Row>(); Hit _hot; Clip _hotClip; Hit _drag; Clip _dClip; Point _d0; long _t0; bool _moved, _multi; int _drop = -1; long _dropT; Track _dropTrack; bool _dropNew; string _snap; long _trimD; int _sx;
+        public TimelineView(Ed e)
+        {
+            E = e; SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.Selectable, true); Font = T.Cur.Font; BackColor = T.Cur.Window; AllowDrop = true; _view = e.Now; _pps = Kit.GetNum("zoom", 60);
+            E.Changed += OnEd; E.SelChanged += OnEd; E.NowChanged += OnNow; Cache.Updated += OnCache;
+        }
+        protected override void Dispose(bool d) { E.Changed -= OnEd; E.SelChanged -= OnEd; E.NowChanged -= OnNow; Cache.Updated -= OnCache; base.Dispose(d); }
+        void OnEd() { if (!IsDisposed) Invalidate(); }
+        void OnNow() { if (IsDisposed) return; if (!Prefs.FixedNow && !_hold && _drag == Hit.None) { int x = X(E.Now); if (x > Width - T.Dpi(24) || x < HeadW) { if (E.Playing) _view = E.Now + (long)((Width - HeadW) / 2.0 / _pps * En.TPS) - T0(30); } } Invalidate(); }
+        long T0(int px) => (long)(T.Dpi(px) / _pps * En.TPS);
+        void OnCache() { if (IsHandleCreated && !IsDisposed) try { BeginInvoke(new Action(Invalidate)); } catch { } }
+
+        // ── 자리 ──
+        public int HeadW => E.Edition == Edition.Cuts ? 0 : T.Dpi(112);
+        public int CenterX => HeadW + (Width - HeadW) / 2;
+        int RulerH => T.Dpi(28);
+        int MapH => T.Dpi(26);
+        double K => _pps / En.TPS;
+        int X(long t) => CenterX + (int)Math.Round((t - _view) * K);
+        long At(int x) => _view + (long)((x - CenterX) / K);
+        public double Pps { get => _pps; set { _pps = Math.Max(MinPps, Math.Min(T.Dpi(24) * E.P.Fn / (double)E.P.Fd, value)); Kit.Set("zoom", Math.Round(_pps, 4)); ZoomChanged?.Invoke(); Invalidate(); } }
+        double MinPps => Math.Min(30, Math.Max(.0005, (Width - HeadW) * .5 / Math.Max(1, E.P.Dur / (double)En.TPS)));
+        public void Zoom(double f, int atX = -1) { if (Prefs.FixedNow || atX < 0) { if (!Prefs.FixedNow) _view = E.Now; Pps = _pps * f; return; } long t = At(atX); Pps = _pps * f; _view = t - (long)((atX - CenterX) / K); Bound(); }
+        public void Fit() { if (E.P.Dur == 0) return; Pps = (Width - HeadW) * (Prefs.FixedNow ? .94 : .96) / (E.P.Dur / (double)En.TPS); if (!Prefs.FixedNow) _view = E.P.Dur / 2; else if (Prefs.FixedNow) { } Invalidate(); }
+        void Bound() { if (Prefs.FixedNow) return; long half = (long)((Width - HeadW) / 2.0 / K), pad = T0(24); long lo = half - pad, hi = Math.Max(lo, E.P.Dur - half + (long)(half * .5)); _view = Math.Max(lo, Math.Min(hi, _view)); }
+        /// <summary>화면 타이머에서: 지금 선까지 미끄러져 간다. 그릴 것이 있으면 true</summary>
+        public void Tick()
+        {
+            if (_hold || !Prefs.FixedNow) { if (_auto != 0) AutoScroll(); return; } if (_view == E.Now) return; double d = (E.Now - _view) * K; if (E.Playing || _drag == Hit.Empty || _drag == Hit.Ruler || _drag == Hit.Map || Math.Abs(d) < 1.2 || Math.Abs(d) > Width * 3) _view = E.Now; else _view += (long)((E.Now - _view) * .34); Invalidate();
+        }
+        int _auto; void AutoScroll() { _view += (long)(_auto / K); if (!Prefs.FixedNow) Bound(); else _view = Math.Max(0, Math.Min(E.P.Dur, _view)); OnMouseMove(new MouseEventArgs(MouseButtons.Left, 0, PointToClient(Cursor.Position).X, PointToClient(Cursor.Position).Y, 0)); Invalidate(); }
+
+        static int RowH(Track t, bool cuts) => cuts ? T.Dpi(104) : t.Role == "sub" ? T.Dpi(28) : t.Video ? T.Dpi(50) : T.Dpi(42);
+        void Rows()
+        {
+            _rows.Clear(); bool cuts = E.Edition == Edition.Cuts; var ord = cuts ? new List<Track> { E.P.Main } : E.P.Tracks.Where(t => t.Video).Reverse().Concat(E.P.Tracks.Where(t => !t.Video)).ToList(); int gap = T.Dpi(4), tot = 0; foreach (var t in ord) tot += (t == E.P.Main && !cuts ? T.Dpi(80) : RowH(t, cuts)) + gap; int area = Height - RulerH - MapH; _maxY = Math.Max(0, tot + T.Dpi(8) - area); _scrollY = Math.Max(0, Math.Min(_maxY, _scrollY)); int y = RulerH + (tot < area ? (area - tot) / 2 : T.Dpi(4)) - _scrollY;
+            foreach (var t in ord) { int h = t == E.P.Main && !cuts ? T.Dpi(80) : RowH(t, cuts); _rows.Add(new Row { T = t, Y = y, H = h }); y += h + gap; }
+        }
+        int _maxY;
+        Rectangle RectOf(Row r, Clip c) { int a = X(c.Start), b = X(c.End); return new Rectangle(a, r.Y, Math.Max(2, b - a), r.H); }
+        Rectangle BladeR { get { int x = X(E.Now), w = T.Dpi(26); return new Rectangle(x - w / 2, T.Dpi(1), w, RulerH - T.Dpi(4)); } }
+        Hit HitTest(Point p, out Clip c, out Row row)
+        {
+            c = null; row = null; if (p.Y >= Height - MapH) return Hit.Map; if (E.P.Dur > 0 && BladeR.Contains(p) && p.X >= HeadW) return Hit.Blade; if (p.Y < RulerH) return Hit.Ruler; row = _rows.FirstOrDefault(r => p.Y >= r.Y && p.Y < r.Y + r.H); if (p.X < HeadW) return Hit.TrackHead; if (row == null) return Hit.Empty;
+            long t = At(p.X); int edge = T.Dpi(7); Clip best = null; foreach (var k in row.T.Over(t - (long)(edge / K), t + (long)(edge / K) + 1)) { var r = RectOf(row, k); if (p.X >= r.Left - 1 && p.X <= r.Right) { best = k; break; } } if (best == null) return Hit.Empty; c = best; var q = RectOf(row, c); if (row.T.Lock) return Hit.Clip; int ed = Math.Min(edge, Math.Max(2, q.Width / 4)); return p.X < q.Left + ed ? Hit.Head : p.X > q.Right - ed ? Hit.Tail : Hit.Clip;
+        }
+
+        // ── 마우스 ──
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            Focus(); Rows(); var h = HitTest(e.Location, out var c, out var row); _d0 = e.Location; _sx = e.X; _moved = false; _dClip = c; _drop = -1;
+            if (e.Button == MouseButtons.Right) { if (c != null) { if (!E.Sel.Contains(c.Id)) E.Select(c.Id); ClipMenu?.Invoke(c)?.Show(this, e.Location); } return; }
+            if (e.Button == MouseButtons.Middle) { _drag = Hit.Empty; _t0 = Prefs.FixedNow ? E.Now : _view; return; } if (e.Button != MouseButtons.Left) return;
+            _drag = h; _multi = (ModifierKeys & (Keys.Control | Keys.Shift)) != 0; Capture = true;
+            switch (h)
+            {
+                case Hit.TrackHead: _drag = Hit.None; HeadClick(row, e.Location); break;
+                case Hit.Map: E.Pause(); MapTo(e.X); break;
+                case Hit.Ruler: case Hit.Empty: E.Pause(); _t0 = Prefs.FixedNow ? E.Now : _view; if (!Prefs.FixedNow && h == Hit.Ruler) E.Seek(At(e.X)); break;
+                case Hit.Head: case Hit.Tail: E.Pause(); if (!E.Sel.Contains(c.Id)) E.Select(c.Id); _undo = E.P.ToJson(); _trimD = 0; _hold = true; break;
+                case Hit.Clip: if (_multi) E.SelToggle(c.Id); break;
+            }
+            base.OnMouseDown(e);
+        }
+        string _undo;
+        void MapTo(int x) { double u = (x - T.Dpi(10)) / (double)Math.Max(1, Width - T.Dpi(20)); E.Seek((long)(Math.Max(0, Math.Min(1, u)) * E.P.Dur)); if (!Prefs.FixedNow) { _view = E.Now; Bound(); } }
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            if (_drag == Hit.None)
+            {
+                Rows(); var h = HitTest(e.Location, out var c, out var hr); if (h != _hot || c != _hotClip) { _hot = h; _hotClip = c; Cursor = h == Hit.Head || h == Hit.Tail ? Cursors.VSplit : h == Hit.Blade || h == Hit.Map || h == Hit.TrackHead ? Cursors.Hand : h == Hit.Ruler ? (Prefs.FixedNow ? Cursors.SizeWE : Cursors.Hand) : Cursors.Default; Invalidate(); } base.OnMouseMove(e); return;
+            }
+            if (!_moved && Math.Abs(e.X - _d0.X) + Math.Abs(e.Y - _d0.Y) < T.Dpi(4)) return; _moved = true; long dt = (long)((e.X - _d0.X) / K);
+            switch (_drag)
+            {
+                case Hit.Map: MapTo(e.X); break;
+                case Hit.Ruler: if (Prefs.FixedNow) E.Seek(_t0 - dt); else E.Seek(At(e.X)); break;
+                case Hit.Empty: if (Prefs.FixedNow) E.Seek(_t0 - dt); else { _view = _t0 - dt; Bound(); Invalidate(); } break;
+                case Hit.Head: case Hit.Tail: DragTrim(e.X); break;
+                case Hit.Clip: DragClip(e.Location); break;
+            }
+            base.OnMouseMove(e);
+        }
+        void DragTrim(int x)
+        {
+            // 매번 끌기 전 상태에서 다시 계산한다
+            var p = Project.FromJson(_undo); p.Folder = E.P.Folder; E.P = p; var c = p.Find(_dClip.Id, out var tr); if (c == null) return; bool head = _drag == Hit.Head; long d = (long)((x - _d0.X) / K), edge = head ? c.Start : c.End; d = SnapTo(edge + d, c, out _snap) - edge; d = E.TrimLimit(c, head, p.Snap(edge + d) - edge); _trimD = d;
+            long shown; bool main = tr == p.Main; if (d != 0) E.TrimRaw(c, head, d); shown = head ? c.Start : c.End - p.Frame; if (head && main) _view = _holdView(d); _dClip = c; E.Live(); E.Seek(Math.Max(0, shown));
+        }
+        long _hv = long.MinValue; long _holdView(long d) { if (_hv == long.MinValue) _hv = _view; return _hv - d; }   // 앞을 줄여도 잡은 가장자리가 마우스를 따라오게
+        long SnapTo(long t, Clip self, out string what)
+        {
+            what = null; if (!Prefs.Snap || (ModifierKeys & Keys.Alt) != 0) return t; long tol = (long)(T.Dpi(8) / K), best = tol, r = t; void Try(long s) { long d = Math.Abs(s - t); if (d < best) { best = d; r = s; } } if (E.Edition != Edition.Cuts) foreach (var tr in E.P.Tracks) foreach (var c in tr.Over(t - tol, t + tol + 1)) if (c.Id != self?.Id) { Try(c.Start); Try(c.End); } foreach (var m in E.P.Markers) Try(m.T); if (_drag == Hit.Clip) Try(E.Now); if (r != t) what = "s"; return r;
+        }
+        void DragClip(Point p)
+        {
+            var tr = E.TrackOf(_dClip); if (tr == null || tr.Lock) return; if (!E.Sel.Contains(_dClip.Id)) E.Select(_dClip.Id); _hold = true; _auto = p.X > Width - T.Dpi(40) ? T.Dpi(12) : p.X < HeadW + T.Dpi(40) ? -T.Dpi(12) : 0; Cursor = Cursors.SizeAll; Rows();
+            var row = _rows.FirstOrDefault(r => p.Y >= r.Y && p.Y < r.Y + r.H); bool vis = _dClip.Visual; _dropTrack = null; _dropNew = false; _drop = -1; long len = _dClip.Dur, st = _dClip.Start + (long)((p.X - _d0.X) / K) + (_view - _view0());
+            if (E.Edition == Edition.Cuts || (row != null && row.T == E.P.Main && vis)) { var m = E.P.Main.Clips; long t = At(p.X); int i = 0; while (i < m.Count && t > m[i].Start + m[i].Dur / 2) i++; _drop = i; _dropT = i < m.Count ? m[i].Start : E.P.Main.End; }
+            else { long a = SnapTo(st, _dClip, out _snap); if (_snap == null) { long b = SnapTo(st + len, _dClip, out _snap) - len; if (_snap != null) a = b; } _dropT = Math.Max(0, E.P.Snap(a)); if (row != null && row.T.Video == vis && !row.T.Lock && !row.T.Over(_dropT, _dropT + len).Any(c => c != _dClip && !E.Sel.Contains(c.Id))) _dropTrack = row.T; else _dropNew = true; }
+            Invalidate();
+        }
+        long _v0 = long.MinValue; long _view0() { if (_v0 == long.MinValue) _v0 = _view; return _v0; }
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            var d = _drag; _drag = Hit.None; Capture = false; _auto = 0; _hold = false; _hv = _v0 = long.MinValue; _snap = null;
+            if (e.Button == MouseButtons.Left) switch (d)
+            {
+                case Hit.Blade: if (!_moved) E.Split(); break;
+                case Hit.Ruler: case Hit.Empty: if (!_moved) { if (d == Hit.Empty) E.Select(); if (e.X >= HeadW && (d == Hit.Ruler || Prefs.FixedNow)) E.Seek(At(e.X)); } break;
+                case Hit.Head: case Hit.Tail:
+                    if (_trimD != 0) { var after = E.P; var before = Project.FromJson(_undo); E.P = after; E.Do("길이 바꾸기", () => { }); }
+                    break;
+                case Hit.Clip:
+                    if (!_moved) { if (!_multi) E.Select(_dClip.Id); if (!Prefs.FixedNow) { } }
+                    else if (_drop >= 0) { var ids = E.P.Main.Clips.Where(c => E.Sel.Contains(c.Id)).Select(c => c.Id).ToList(); if (E.P.Main.Clips.Contains(_dClip)) { E.MoveMain(ids, _drop); E.Seek(E.P.Find(_dClip.Id, out _).Start); } else E.ToMain(_dClip, _drop); }
+                    else if (_dropTrack != null || _dropNew) E.MoveFree(_dClip, _dropT, _dropNew ? null : _dropTrack);
+                    break;
+            }
+            _drop = -1; _dropTrack = null; _dropNew = false; Cursor = Cursors.Default; Invalidate(); base.OnMouseUp(e);
+        }
+        protected override void OnMouseDoubleClick(MouseEventArgs e) { Rows(); var h = HitTest(e.Location, out var c, out _); if (c != null && h == Hit.Clip) { E.Select(c.Id); E.Seek(c.Start); } base.OnMouseDoubleClick(e); }
+        protected override void OnMouseLeave(EventArgs e) { _hot = Hit.None; _hotClip = null; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnMouseWheel(MouseEventArgs e)
+        {
+            var k = ModifierKeys; if ((k & Keys.Control) != 0) Zoom(Math.Pow(1.25, e.Delta / 120.0), e.X); else if ((k & Keys.Shift) != 0 && _maxY > 0) { _scrollY -= e.Delta / 3; Rows(); Invalidate(); }
+            else if (Prefs.FixedNow) { E.Pause(); E.Seek(E.Now - (long)(e.Delta / 120.0 * T.Dpi(70) / K)); } else { _view -= (long)(e.Delta / 120.0 * T.Dpi(90) / K); Bound(); Invalidate(); }
+        }
+        // ── 끌어다 놓기 ──
+        protected override void OnDragEnter(DragEventArgs e) { e.Effect = e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetDataPresent("EditNow.Media") ? DragDropEffects.Copy : DragDropEffects.None; base.OnDragEnter(e); }
+        protected override void OnDragOver(DragEventArgs e) { var p = PointToClient(new Point(e.X, e.Y)); Rows(); long t = At(p.X); var m = E.P.Main.Clips; int i = 0; while (i < m.Count && t > m[i].Start + m[i].Dur / 2) i++; _drop = i; _dropT = i < m.Count ? m[i].Start : E.P.Main.End; e.Effect = DragDropEffects.Copy; Invalidate(); base.OnDragOver(e); }
+        protected override void OnDragLeave(EventArgs e) { _drop = -1; Invalidate(); base.OnDragLeave(e); }
+        public Action<string[], int> FilesDropped;
+        protected override void OnDragDrop(DragEventArgs e)
+        {
+            int at = _drop; _drop = -1; Invalidate(); if (e.Data.GetData("EditNow.Media") is int[] ids) { var ms = ids.Select(i => E.P.Media.FirstOrDefault(m => m.Id == i)).Where(m => m != null).ToList(); if (ms.Count > 0) E.Do("넣기", () => E.PutMedia(ms, at)); } else if (e.Data.GetData(DataFormats.FileDrop) is string[] fs) FilesDropped?.Invoke(fs, at); base.OnDragDrop(e);
+        }
+
+        // ── 그리기 ──
+        static readonly double[] Steps = { .1, .25, .5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600, 7200 };
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Rows(); var g = e.Graphics; var t = T.Cur; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit; g.InterpolationMode = InterpolationMode.NearestNeighbor; g.PixelOffsetMode = PixelOffsetMode.HighSpeed; Cache.TrimThumbs(); int now = X(E.Now); var film = new Rectangle(HeadW, RulerH, Width - HeadW, Height - RulerH - MapH); using (var b = new SolidBrush(Kit.Mix(t.Window, t.Dark ? Color.Black : t.Text, t.Dark ? .28 : .05))) g.FillRectangle(b, film);
+            g.SetClip(new Rectangle(HeadW, 0, Width - HeadW, Height - MapH)); PaintRuler(g);
+            if (E.P.Dur == 0) { TextRenderer.DrawText(g, I18n.T("영상 파일을 여기로 끌어다 놓으세요"), t.CardTitle, film, t.SubText, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter); }
+            else { g.SetClip(film); long a = At(HeadW), b = At(Width) + 1; foreach (var r in _rows) { if (r.Y > Height - MapH || r.Y + r.H < RulerH) continue; if (r.T != E.P.Main || E.Edition != Edition.Cuts) using (var br = new SolidBrush(Kit.Mix(t.Window, t.Text, t.Dark ? .05 : .035))) g.FillRectangle(br, HeadW, r.Y, Width - HeadW, r.H); foreach (var c in r.T.Over(a, b)) PaintClip(g, r, c); } }
+            if (_drop >= 0) { int x = X(_dropT); var r = _rows.First(q => q.T == E.P.Main); using (var br = new SolidBrush(t.Accent)) { g.FillRectangle(br, x - T.Dpi(2), r.Y - T.Dpi(6), T.Dpi(4), r.H + T.Dpi(12)); g.FillEllipse(br, x - T.Dpi(6), r.Y - T.Dpi(12), T.Dpi(12), T.Dpi(12)); } }
+            else if ((_dropTrack != null || _dropNew) && _dClip != null) { var r = _dropTrack != null ? _rows.First(q => q.T == _dropTrack) : null; int w = (int)(_dClip.Dur * K), h = r?.H ?? T.Dpi(40), y = r?.Y ?? Math.Max(RulerH, Math.Min(Height - MapH - h, PointToClient(Cursor.Position).Y - h / 2)); using (var br = new SolidBrush(Color.FromArgb(90, t.Accent))) g.FillRectangle(br, X(_dropT), y, w, h); using (var p = new Pen(t.Accent, 2) { DashStyle = _dropNew ? DashStyle.Dash : DashStyle.Solid }) g.DrawRectangle(p, X(_dropT), y, w, h); }
+            g.SetClip(new Rectangle(HeadW, 0, Width - HeadW, E.P.Dur == 0 ? RulerH + T.Dpi(8) : Height - MapH)); PaintNow(g, now); g.ResetClip(); if (HeadW > 0) PaintHeads(g); PaintMap(g); base.OnPaint(e);
+        }
+        void PaintRuler(Graphics g)
+        {
+            var t = T.Cur; double step = Steps.FirstOrDefault(s => s * _pps >= T.Dpi(72)); if (step == 0) step = Steps.Last(); double fps = E.P.Fn / (double)E.P.Fd; bool fr = _pps / fps >= T.Dpi(9); long a = Math.Max(0, At(HeadW)), b = Math.Min(E.P.Dur == 0 ? En.TPS * 60 : E.P.Dur + En.TPS * 3600, At(Width)); int sub = step >= 1 ? 5 : 1;
+            using (var p = new Pen(t.Border)) using (var p2 = new Pen(Kit.Mix(t.Border, t.Window, .3)))
+            {
+                if (fr) for (long n = E.P.FrameAt(a); E.P.FrameT(n) <= b; n++) { int x = X(E.P.FrameT(n)); g.DrawLine(p2, x, RulerH - T.Dpi(4), x, RulerH - 1); }
+                for (long i = (long)(a / (double)En.TPS / step * sub); i * step / sub <= b / (double)En.TPS; i++) { double s = i * step / sub; int x = X((long)(s * En.TPS)); bool maj = i % sub == 0; g.DrawLine(maj ? p : p2, x, RulerH - T.Dpi(maj ? 8 : 4), x, RulerH - 1); if (maj) TextRenderer.DrawText(g, Sec(s, step), t.Small, new Point(x + T.Dpi(4), T.Dpi(6)), t.SubText, TextFormatFlags.NoPadding | TextFormatFlags.PreserveGraphicsClipping); }
+            }
+            foreach (var m in E.P.Markers) { int x = X(m.T); using (var br = new SolidBrush(t.Warn)) g.FillPolygon(br, new[] { new Point(x - T.Dpi(5), RulerH - T.Dpi(12)), new Point(x + T.Dpi(5), RulerH - T.Dpi(12)), new Point(x, RulerH - T.Dpi(2)) }); }
+        }
+        static string Sec(double s, double step) { int h = (int)(s / 3600), m = (int)(s / 60) % 60; double x = s - h * 3600 - m * 60; string f = step < 1 ? x.ToString("00.0#", System.Globalization.CultureInfo.InvariantCulture) : ((int)Math.Round(x)).ToString("00"); return h > 0 ? h + ":" + m.ToString("00") + ":" + f : m + ":" + f; }
+        static readonly int[] Hues = { 0x5B8DEF, 0x43B89C, 0xE29A4A, 0xC56BD6, 0xE06C75, 0x7FB347, 0x4FB3D9, 0xB08D57 };
+        public static Color Tint(Clip c) => c.Tint > 0 ? Theme.C(Hues[(c.Tint - 1) % Hues.Length]) : c.Type == "title" ? Theme.C(0xD9A441) : c.Type == "audio" ? Theme.C(0x43B89C) : c.Type == "adjust" ? Theme.C(0xC56BD6) : Theme.C(Hues[Math.Max(0, c.Media) % Hues.Length]);
+        void PaintClip(Graphics g, Row row, Clip c)
+        {
+            var t = T.Cur; var r = RectOf(row, c); if (r.Right < HeadW || r.Left > Width) return; bool main = row.T == E.P.Main, sel = E.Sel.Contains(c.Id); var m = E.P.MediaOf(c); var col = Tint(c); int gap = r.Width > T.Dpi(8) ? 1 : 0; r.Width -= gap; var vis = Rectangle.Intersect(r, new Rectangle(HeadW - T.Dpi(12), r.Y, Width - HeadW + T.Dpi(24), r.H())); if (vis.Width <= 0) return;
+            int rad = Math.Min(T.Dpi(7), r.Width / 3); var st = g.Save(); using (var path = Theme.RoundRect(new RectangleF(Math.Max(r.X, -4000), r.Y, Math.Min(r.Right, Width + 4000) - Math.Max(r.X, -4000), r.Height), Math.Max(1, rad)))
+            {
+                bool film = c.Visual && m != null && m.Video; using (var b = new SolidBrush(Kit.Mix(t.Surface, col, film ? .30 : .62))) g.FillPath(b, path); if (rad >= T.Dpi(3)) g.SetClip(path, CombineMode.Intersect); else g.SetClip(r, CombineMode.Intersect);
+                int hasA = c.Type == "audio" ? 2 : m != null && m.Audio > 0 && !c.Mute ? 1 : 0; int wh = hasA == 2 ? r.Height - T.Dpi(14) : hasA == 1 ? (int)(r.Height * (main ? .36 : .30)) : 0; int hole = film && main ? T.Dpi(8) : 0; var fr = new Rectangle(r.X, r.Y + hole, r.Width, r.Height - wh - hole);
+                if (film && m.Missing) { using (var hb = new HatchBrush(HatchStyle.WideUpwardDiagonal, t.Danger, Kit.Mix(t.Danger, Color.Black, .5))) g.FillRectangle(hb, fr); } else if (film) PaintFilm(g, c, m, fr, vis);
+                if (hole > 0) { using (var b = new SolidBrush(Color.FromArgb(24, 24, 28))) g.FillRectangle(b, vis.X, r.Y, vis.Width, hole); int step = T.Dpi(12), hw = T.Dpi(6), hh = T.Dpi(4); using (var b = new SolidBrush(Color.FromArgb(120, 235, 235, 240))) for (int x = r.X + T.Dpi(4) + Math.Max(0, (vis.X - r.X) / step * step); x < vis.Right; x += step) g.FillRectangle(b, x, r.Y + (hole - hh) / 2, hw, hh); }
+                if (wh > 0) PaintWave(g, c, m, new Rectangle(r.X, r.Bottom - wh, r.Width, wh), vis, col);
+                PaintExtra(g, row, c, r, vis);
+                int tx = Math.Max(r.X, HeadW) + T.Dpi(6), tw = r.Right - tx - T.Dpi(4); if (tw > T.Dpi(28)) { string nm = c.Type == "title" ? (c.Text?.Text ?? "").Replace('\n', ' ') : m != null && m.Missing ? "⚠ " + m.Name : c.Name; if (E.Edition != Edition.Cuts && c.Speed != 1) nm = c.Speed.ToString("0.##") + "× " + nm; bool shade = film; var tr = new Rectangle(tx, r.Y + hole + T.Dpi(3), tw, T.Fh(15)); if (shade) { var sz = TextRenderer.MeasureText(g, nm, t.Small, tr.Size, TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding); using (var b = new SolidBrush(Color.FromArgb(130, 0, 0, 0))) g.FillRectangle(b, tx - T.Dpi(3), tr.Y - 1, Math.Min(tw, sz.Width) + T.Dpi(6), tr.Height); } TextRenderer.DrawText(g, nm, t.Small, tr, shade ? Color.White : Theme.Mix(t.Text, col, .1f), TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding | TextFormatFlags.PreserveGraphicsClipping | TextFormatFlags.NoPrefix); }
+                g.Restore(st); g.SmoothingMode = SmoothingMode.AntiAlias; if (sel) using (var p = new Pen(t.Accent, T.Dpi(3))) g.DrawPath(p, path); else if (c == _hotClip && _drag == Hit.None) using (var p = new Pen(Color.FromArgb(150, t.Text), 1)) g.DrawPath(p, path);
+                if (sel && r.Width > T.Dpi(20) && !row.T.Lock) using (var p = new Pen(Color.White, T.Dpi(2)) { StartCap = LineCap.Round, EndCap = LineCap.Round }) using (var b = new SolidBrush(t.Accent)) foreach (int x in new[] { r.X, r.Right - T.Dpi(8) }) { g.FillRectangle(b, x, r.Y + rad, T.Dpi(8), r.Height - rad * 2); g.DrawLine(p, x + T.Dpi(4), r.Y + r.Height / 2 - T.Dpi(7), x + T.Dpi(4), r.Y + r.Height / 2 + T.Dpi(7)); }
+                g.SmoothingMode = SmoothingMode.None;
+            }
+        }
+        void PaintFilm(Graphics g, Clip c, Media m, Rectangle fr, Rectangle vis)
+        {
+            int h = Math.Max(T.Dpi(24), fr.Height), w = Math.Max(8, (int)Math.Round(m.W * (double)h / Math.Max(1, m.H))); double srcPer = c.Timed ? w / _pps * c.Speed : 0; double iv = .1; foreach (var s in Steps) if (s <= srcPer * 1.01) iv = s; bool exact = iv <= 1 && m.H <= 1200; long q = (long)(iv * En.TPS);
+            for (int i = Math.Max(0, (vis.X - fr.X) / w); fr.X + (long)i * w < vis.Right && i * (long)w < fr.Width; i++) { long off = (long)(i * (double)w / _pps * c.Speed * En.TPS); long st = c.Timed ? (c.Rev ? c.In + c.SrcLen - off : c.In + off) : 0; st = Math.Max(0, st / q * q); var b = Cache.Thumb(m, st, h, exact) ?? (exact ? Cache.Thumb(m, st, h) : null); if (b != null) g.DrawImageUnscaled(b, fr.X + i * w, fr.Y); }
+        }
+        PointF[] _poly = new PointF[0];
+        void PaintWave(Graphics g, Clip c, Media m, Rectangle r, Rectangle vis, Color col)
+        {
+            var t = T.Cur; using (var b = new SolidBrush(Kit.Mix(t.Surface, col, .22))) g.FillRectangle(b, vis.X, r.Y, vis.Width, r.Height); if (m == null) return; var w = Cache.WaveOf(m, c.AStream); if (w == null || w.N == 0) return; int x0 = Math.Max(r.X, vis.X), x1 = Math.Min(r.Right, vis.Right), n = x1 - x0; if (n < 2) return; if (_poly.Length != n * 2) _poly = new PointF[n * 2];
+            double per = 100 / _pps * c.Speed, bas = c.In / (En.TPS / 100.0), len = c.SrcLen / (En.TPS / 100.0); float mid = r.Y + r.Height / 2f, amp = (r.Height - T.Dpi(4)) / 2f / 127f; float vol = (float)Math.Min(4, c.Vol.V);
+            for (int i = 0; i < n; i++) { double p = (x0 + i - r.X) * per; if (c.Rev) p = len - p - per; int a = (int)(bas + p), z = Math.Max(a + 1, (int)(bas + p + per)); int lo = 0, hi = 0; for (int k = Math.Max(0, a); k < z && k < w.N; k++) { int l = w.Lo(k), u = w.Hi(k); if (l < lo) lo = l; if (u > hi) hi = u; } _poly[i] = new PointF(x0 + i, mid - Math.Min(127, hi * vol) * amp - .5f); _poly[n * 2 - 1 - i] = new PointF(x0 + i, mid - Math.Max(-127, lo * vol) * amp + .5f); }
+            using (var b = new SolidBrush(Kit.Mix(col, t.Dark ? Color.White : Color.Black, .22))) g.FillPolygon(b, _poly);
+        }
+        partial void PaintExtra(Graphics g, Row row, Clip c, Rectangle r, Rectangle vis);
+        void PaintNow(Graphics g, int x)
+        {
+            var t = T.Cur; if (x < HeadW - 20 || x > Width + 20) return; g.SmoothingMode = SmoothingMode.AntiAlias; if (Prefs.FixedNow || E.P.Dur > 0) using (var p = new Pen(t.Accent, T.Dpi(2))) g.DrawLine(p, x, Prefs.FixedNow ? 0 : RulerH - T.Dpi(6), x, Height - MapH); if (E.P.Dur == 0) { g.SmoothingMode = SmoothingMode.None; return; }
+            var b = BladeR; bool hot = _hot == Hit.Blade && _drag == Hit.None; using (var path = Theme.RoundRect(b, b.Height / 2f)) using (var br = new SolidBrush(hot ? t.AccentHover : t.Accent)) g.FillPath(br, path); TextRenderer.DrawText(g, "\uE8C6", GlyphBar.Glyph, b, t.AccentText, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding); g.SmoothingMode = SmoothingMode.None;
+        }
+        /// <summary>필름 지도: 전체를 한 줄로, 지금 보이는 범위와 지금 선</summary>
+        void PaintMap(Graphics g)
+        {
+            var t = T.Cur; int y = Height - MapH, pad = T.Dpi(10), w = Width - pad * 2, h = MapH - T.Dpi(12), ty = y + T.Dpi(6); using (var b = new SolidBrush(BackColor)) g.FillRectangle(b, 0, y, Width, MapH); using (var p = new Pen(t.Border)) g.DrawLine(p, 0, y, Width, y); long dur = E.P.Dur; if (dur <= 0) return; double k = w / (double)dur; int last = int.MinValue; Color lc = Color.Empty;
+            foreach (var c in E.P.Main.Clips) { int a = pad + (int)(c.Start * k), z = pad + (int)(c.End * k); if (z <= last) continue; a = Math.Max(a, last == int.MinValue ? a : last); var col = E.Sel.Contains(c.Id) ? t.Accent : Kit.Mix(BackColor, Tint(c), .62); using (var b = new SolidBrush(col)) g.FillRectangle(b, a, ty, Math.Max(1, z - a - (z - a > 3 ? 1 : 0)), h); last = z; }
+            if (E.Edition != Edition.Cuts) foreach (var tr in E.P.Tracks) if (tr != E.P.Main) foreach (var c in tr.Clips) using (var b = new SolidBrush(Color.FromArgb(200, Tint(c)))) g.FillRectangle(b, pad + (int)(c.Start * k), tr.Video ? ty - T.Dpi(2) : ty + h, Math.Max(1, (int)(c.Dur * k)), T.Dpi(2));
+            long va = Math.Max(0, At(HeadW)), vb = Math.Min(dur, At(Width)); if (vb > va && (va > 0 || vb < dur)) using (var p = new Pen(Color.FromArgb(210, t.Text), T.Dpi(1))) using (var path = Theme.RoundRect(new RectangleF(pad + (int)(va * k), ty - T.Dpi(3), Math.Max(T.Dpi(6), (int)((vb - va) * k)), h + T.Dpi(6)), T.Dpi(3))) { g.SmoothingMode = SmoothingMode.AntiAlias; g.DrawPath(p, path); g.SmoothingMode = SmoothingMode.None; } using (var b = new SolidBrush(t.Accent)) g.FillRectangle(b, pad + (int)(E.Now * k) - T.Dpi(1), y + 2, T.Dpi(2), MapH - 4);
+        }
+    }
+    static class RectX { public static int H(this Rectangle r) => r.Height; }
+}

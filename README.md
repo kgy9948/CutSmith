@@ -1,0 +1,98 @@
+# EditNow
+
+**'지금' 선 하나로 자르고 잇는 영상 편집기 — 원본 화질 그대로, GPU 로 빠르게, 메모리는 적게.**
+**A video editor built around the Now line — original quality, GPU-fast, light on memory.**
+
+**[🌐 웹사이트 · Website](https://kgy9948.github.io/EditNow/)** · [다운로드 · Download](../../releases/latest)
+
+![EditNow](docs/img/main-dark.png)
+
+## 세 판
+설치는 하나, 프로젝트 파일도 하나입니다. 아래 판에서 만든 프로젝트를 위 판에서 그대로 엽니다.
+
+| 판 | 하는 일 | 상태 |
+|---|---|---|
+| **Cuts** | 자르기 · 나누기 · 순서 바꾸기 · 이어 붙이기 · 원본 화질 그대로 내보내기 | ✅ 1.0 |
+| **Edits** | 여러 트랙 · 자막 · 볼륨 믹서 · 전환 · 속도 · 색 보정 | 🚧 만드는 중 |
+| **Acts** | 크로마키 · 효과 · 마스크 · 키프레임 · 소리 효과 · LUT · 확장 | 🚧 만드는 중 |
+
+아직 만들지 않은 판은 앱에 보이지 않습니다. 판별 기능과 참고한 오픈 소스 편집기는 [docs/DESIGN.md](docs/DESIGN.md) 에 있습니다.
+
+## Cuts 로 할 수 있는 것
+- **지금 선**: 자를 곳이 늘 화면 가운데에 있습니다. 필름을 밀어 맞추고 `S`(나누기) · `Q`(앞 지우기) · `W`(뒤 지우기)
+- **스마트 컷**: 자른 자리 몇 장만 새로 압축하고 나머지는 원본을 그대로 옮깁니다. 프레임 단위로 정확합니다
+- **키프레임 컷**: 아무것도 새로 압축하지 않습니다. 시작점이 앞 키프레임으로 당겨질 수 있습니다
+- **조용한 구간 지우기**: 말소리 사이의 빈 시간을 찾아 한 번에
+- **다시 인코딩**: H.264 · HEVC · AV1 · ProRes 422 HQ, 8 · 10비트, MP4 · MKV · MOV · WebM
+- 되돌리기 · 다시 하기, 자동 저장, 갑자기 꺼진 뒤 되살리기, 한국어 · 영어, 심플 다크 · 심플 라이트
+
+## 하드웨어 가속
+영상을 풀 때는 Direct3D 11(D3D11VA)로 Intel · AMD · NVIDIA GPU 를 모두 씁니다. 압축할 때는 실제로 한 장을 압축해 보고 되는 것만 고릅니다. 안 되면 다음 장치, 마지막에는 CPU 가 맡습니다.
+
+| | 풀기 | 압축 | 직접 확인 |
+|---|---|---|---|
+| AMD Radeon (AMF) | D3D11VA · AMF | H.264 · HEVC · HEVC 10비트 · AV1 | ✅ RX 6800 에서 풀기 전부, H.264 · HEVC · HEVC 10비트 압축 (이 GPU 는 AV1 압축 없음) |
+| NVIDIA (NVENC · NVDEC) | D3D11VA · CUVID | H.264 · HEVC · AV1 | ⚠️ 코드는 들어 있으나 **실제 장치로 확인하지 못함** |
+| Intel (Quick Sync) | D3D11VA · QSV | H.264 · HEVC · AV1 | ⚠️ 코드는 들어 있으나 **실제 장치로 확인하지 못함** |
+| 소프트웨어 | FFmpeg · dav1d | x264 · x265 · SVT-AV1 · ProRes | ✅ |
+
+NVIDIA · Intel 에서 문제가 있으면 앱의 설정 › 정보 › 버그 리포트로 알려 주세요.
+
+## 메모리
+2시간짜리 4K 60fps HEVC(11 GB) 하나를 열어 잰 값입니다 (RX 6800 · 32 GB · Windows 11). '전체'는 프로세스 전용 메모리의 최고값이고 드라이버가 잡는 GPU 몫이 포함됩니다.
+
+| 하는 일 | 전체 최고 | 그중 GPU |
+|---|---|---|
+| 열기 | 224 MB | 99 MB |
+| 아무 데나 30번 옮기기 | 255 MB | 132 MB |
+| 4K60 재생 | 341 MB | 171 MB |
+| 2,001조각으로 나누고 섞어서 재생 | 670 MB | 312 MB |
+
+클립이 2,001개일 때 편집 하나를 처리하는 데 약 0.01초가 걸립니다. 같은 파일을 쓰는 클립은 수천 개여도 디코더를 2개만 엽니다. 상한은 설정 › 미리보기 · 메모리에서 바꿉니다. `EditNow.exe --uitest 결과.txt 영상.mp4 --mem` 으로 다시 잴 수 있습니다.
+
+## CLI
+```
+EditNow info 영상.mp4
+EditNow hw
+EditNow cut 영상.mp4 --from 0:10 --to 0:20 -o 결과.mp4
+EditNow join 1.mp4 2.mp4 -o 결과.mp4
+EditNow export 프로젝트.enow -o 결과.mp4 --codec hevc --quality 70
+```
+종료 코드: 0 성공 · 1 실패 · 2 잘못된 인자 · 3 엔진 시작 실패
+
+## 앱 성격
+| 항목 | |
+|---|---|
+| 관리자 권한 | X |
+| 자동 실행 | X |
+| LauncherNow 실행 · 관리 · 업데이트 | O |
+| 앱 자체 자동 업데이트 | O |
+| CLI | O |
+| 필요한 것 | Windows 10 · 11 64비트 |
+
+## 라이선스와 GPL
+EditNow 는 **GPL-3.0-or-later** 입니다. x264 · x265 가 들어간 FFmpeg 을 함께 배포하기 때문에 앱 전체가 GPL 을 따릅니다.
+- 앱을 쓰는 것, 만든 영상을 팔거나 공개하는 것에는 제한이 없습니다. GPL 은 영상에 적용되지 않습니다
+- EditNow 를 고쳐서 나눠 줄 때는 고친 소스도 GPL 로 공개해야 합니다
+- FFmpeg 과 라이브러리의 원본 소스는 릴리스에 첨부합니다. 목록은 [docs/THIRD-PARTY.md](docs/THIRD-PARTY.md)
+
+다른 Now 앱은 대부분 MIT 이지만 EditNow 는 다릅니다.
+
+## 빌드
+1. `.github/workflows/ffmpeg.yml` 로 만든 FFmpeg 을 `ffmpeg\` 에 풉니다 (릴리스의 소스 묶음으로 직접 만들어도 됩니다)
+2. `engine\build.cmd` (Visual Studio 2022 C++ x64) → `engine\build\EditNow.Engine.dll`
+3. `dotnet build -c Release`
+
+시험: `tests\t_*.py` (엔진), `tests\run.sh cuts` (편집 동작), `EditNow.exe --uitest` (화면 조작).
+
+## English
+EditNow keeps the cut point — the **Now line** — fixed in the middle of the screen while the film moves under it. Line it up and press `S` to split, `Q` to trim before, `W` to trim after. **Smart cut** exports at original quality, re-encoding only a few frames at each cut; **keyframe cut** re-encodes nothing. You can also re-encode to H.264, HEVC, AV1 or ProRes.
+
+One install and one project format cover three editions: **Cuts** (available now), **Edits** (tracks, captions, mixer, transitions, speed, colour) and **Acts** (chroma key, effects, masks, keyframes, sound FX, LUTs, extensions). Edits and Acts are in progress and stay hidden until they work.
+
+Decoding uses D3D11VA on any GPU; encoding tries NVENC, AMF or Quick Sync and falls back to the CPU. AMD was tested on an RX 6800. **NVIDIA and Intel paths are implemented but have not been tested on real hardware.**
+
+Licence: GPL-3.0-or-later, because the bundled FFmpeg includes x264 and x265. Videos you make are not affected.
+
+---
+NAMU.LABS · kgy9948@naver.com · [X](https://x.com/daenamu_Labs)

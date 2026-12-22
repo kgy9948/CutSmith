@@ -1,0 +1,303 @@
+되돌림: {0}	Undid: {0}
+다시 함: {0}	Redid: {0}
+열 수 없는 파일입니다.	This file can't be opened.
+소리 파일은 Edits 판부터 쓸 수 있습니다.	Audio files need the Edits edition or higher.
+사진은 Edits 판부터 쓸 수 있습니다.	Photos need the Edits edition or higher.
+가져오기	Import
+미디어 제거	Remove media
+지금 선이 클립 사이에 있어 나눌 것이 없습니다.	The Now line is between clips, so there is nothing to split.
+나누기	Split
+지금 선 앞쪽에 지울 부분이 없습니다.	There is nothing to remove before the Now line.
+앞 지우기	Trim before
+지금 선 뒤쪽에 지울 부분이 없습니다.	There is nothing to remove after the Now line.
+뒤 지우기	Trim after
+지우기	Delete
+순서 바꾸기	Reorder
+복제	Duplicate
+클립 {0}개를 복사했습니다.	Copied {0} clip(s).
+붙여넣기	Paste
+이음매 합치기	Join cuts
+길이 바꾸기	Change length
+표시	Marker
+타임라인이 비어 있습니다.	The timeline is empty.
+트랙 · 효과 · 속도처럼 화면을 새로 그려야 하는 편집이 들어 있습니다.	It contains edits that need re-rendering, such as tracks, effects or speed.
+원본 파일을 찾을 수 없습니다.	The source file can't be found.
+소리를 끈 클립이 있습니다.	Some clips are muted.
+영상 코덱이 서로 다른 파일이 섞여 있습니다.	The files use different video codecs.
+해상도가 서로 다른 파일이 섞여 있습니다.	The files have different resolutions.
+색 형식이 서로 다른 파일이 섞여 있습니다.	The files have different pixel formats.
+소리 형식이 서로 다른 파일이 섞여 있습니다.	The files have different audio formats.
+자르고 잇기	Cut and join
+트랙 · 자막 · 소리	Tracks · captions · audio
+효과 · 합성 · 소리 효과	Effects · compositing · sound FX
+원본들의 형식이 서로 달라 그대로 이을 수 없습니다 ({0}). '다시 인코딩' 으로 내보내 주세요.	The sources differ in format and can't be joined as is ({0}). Export with Re-encode instead.
+내보내기	Export
+찾아보기…	Browse…
+_편집	_edit
+방식	Method
+원본 화질 그대로 (스마트 컷)	Original quality (smart cut)
+자른 자리 앞뒤 몇 장만 새로 압축하고 나머지는 그대로 옮깁니다. 프레임 단위로 정확합니다.	Re-encodes only a few frames around each cut and copies the rest. Frame accurate.
+원본 화질 그대로 (키프레임 컷)	Original quality (keyframe cut)
+아무것도 새로 압축하지 않아 가장 빠릅니다. 시작점이 바로 앞 키프레임으로 당겨질 수 있습니다.	Nothing is re-encoded, so it is the fastest. A start point may move back to the previous keyframe.
+다시 인코딩	Re-encode
+형식 · 크기 · 용량을 바꾸거나, 화면을 새로 그려야 하는 편집일 때	To change format, size or bitrate, or when edits need re-rendering
+원본 그대로 내보낼 수 없는 까닭: {0}	Why a lossless export isn't possible: {0}
+결과	Result
+구간 {0}개 · 길이 {1} · 형식 {2}	{0} segment(s) · {1} · {2}
+키프레임을 살펴보는 중입니다…	Scanning keyframes…
+시작점이 키프레임에 딱 맞는 구간 {0} / {1}	Segments starting exactly on a keyframe: {0} / {1}
+영상	Video
+H.264 — 어디서나 재생	H.264 — plays everywhere
+HEVC (H.265) — 같은 화질에 더 작게	HEVC (H.265) — smaller at the same quality
+AV1 — 가장 작게	AV1 — smallest
+ProRes 422 HQ — 편집용 원본	ProRes 422 HQ — editing master
+코덱	Codec
+자동 ({0})	Automatic ({0})
+압축 장치	Encoder
+이 PC 에서 쓸 수 있는 하드웨어 가속을 확인하는 중입니다…	Checking which hardware acceleration works on this PC…
+이 코덱을 압축할 수 있는 GPU 가 없어 CPU 로 처리합니다.	No GPU here can encode this codec, so the CPU is used.
+프로젝트 그대로 ({0}×{1})	Same as project ({0}×{1})
+크기	Size
+거의 원본	Near original
+좋음	Good
+보통	Normal
+작은 용량	Small file
+화질	Quality
+빠르게	Fast
+꼼꼼하게	Thorough
+압축 방식	Effort
+10비트 색 (부드러운 그러데이션)	10-bit colour (smoother gradients)
+소리 · 파일 형식	Audio and file format
+소리 없음	No audio
+무손실	Lossless
+소리	Audio
+파일	File
+편집 중인 원본 파일 위에는 저장할 수 없습니다. 다른 이름을 골라 주세요.	You can't save over a source file in use. Choose another name.
+'{0}' 이(가) 이미 있습니다. 바꿀까요?	'{0}' already exists. Replace it?
+바꾸기	Replace
+찾을 수 없는 원본 파일이 있습니다. 미디어 선반에서 다시 연결해 주세요.	Some source files are missing. Relink them in the media shelf.
+멈추기	Stop
+{0} 남음	{0} left
+{0} · {1} 만에 끝났습니다.	{0} · finished in {1}.
+압축 장치: {0}	Encoder: {0}
+그대로 옮긴 프레임 {0} · 새로 압축한 프레임 {1}	Frames copied: {0} · re-encoded: {1}
+내보내기를 마쳤습니다.	Export finished.
+폴더 열기	Open folder
+재생	Play
+내보내지 못했습니다.	Export failed.
+멈췄습니다.	Stopped.
+소프트웨어 (CPU)	Software (CPU)
+자동	Automatic
+고른 클립	Selected clip
+길이	Length
+원본	Source
+← 앞으로	← Earlier
+뒤로 →	Later →
+키프레임	Keyframes
+살펴보는 중입니다…	Scanning…
+✓ 시작점이 키프레임입니다. 그대로 옮겨도 정확합니다.	✓ Starts on a keyframe, so a plain copy is exact.
+시작점보다 {0:0.00}초 앞에 키프레임이 있습니다.	The nearest keyframe is {0:0.00} s before the start.
+앞 키프레임으로	To previous keyframe
+뒤 키프레임으로	To next keyframe
+클립 {0}개 · 모두 {1}	{0} clips · {1} in total
+그대로 이어지는 조각이 아니라 합칠 수 없습니다.	These pieces aren't continuous, so they can't be joined.
+이음매 {0}곳을 합쳤습니다.	Joined {0} cut(s).
+✓ 화질 손실 없이 내보낼 수 있습니다.	✓ Can be exported without quality loss.
+내보내기…	Export…
+프로젝트	Project
+클립 {0}개	{0} clip(s)
+화면 크기	Frame size
+프레임 속도	Frame rate
+그쪽에는 키프레임이 없습니다.	There is no keyframe in that direction.
+키프레임에 맞추기	Align to keyframe
+조용한 구간 지우기	Remove silences
+말소리 사이의 빈 시간을 찾아 한 번에 잘라 냅니다. 되돌리기로 언제든 되돌릴 수 있습니다.	Finds the gaps between speech and cuts them all at once. You can always undo it.
+찾은 구간 지우기	Remove found gaps
+찾는 중…	Searching…
+이보다 작은 소리	Quieter than
+이보다 길 때만	Only if longer than
+앞뒤로 남길 시간	Keep around speech
+조건에 맞는 조용한 구간이 없습니다.	No silence matches these settings.
+{0}곳 · 모두 {1} 줄어듭니다.	{0} gap(s) · {1} shorter in total.
+프로젝트 열기 (Ctrl+O)	Open project (Ctrl+O)
+프로젝트 저장 (Ctrl+S)	Save project (Ctrl+S)
+내보내기 (Ctrl+E)	Export (Ctrl+E)
+영상 엔진을 시작하지 못했습니다.	The video engine could not start.
+새 프로젝트	New project
+새 버전 v{0} 를 받아 두었습니다. 창을 닫으면 설치됩니다.	Version {0} is ready and will be installed when you close the window.
+파일 가져오기	Import files
+영상 · 소리 · 사진	Video, audio, photos
+모든 파일	All files
+가져오지 못한 파일	Files that could not be imported
+저장하지 않은 편집이 있습니다. 저장할까요?	You have unsaved edits. Save them?
+저장	Save
+저장 안 함	Don't save
+찾을 수 없는 파일이 {0}개 있습니다. 미디어 선반에서 다시 연결하세요.	{0} file(s) are missing. Relink them in the media shelf.
+열 수 없음	Can't open
+프로젝트 열기…	Open project…
+다른 이름으로 저장…	Save as…
+EditNow 프로젝트	EditNow project
+저장했습니다.	Saved.
+저장하지 못했습니다	Could not save
+이 프로젝트에는 {0} 판의 편집이 들어 있어 더 낮은 판으로 바꾸면 화면에 보이지 않습니다. 편집은 그대로 남습니다.	This project contains {0} edits. A lower edition won't show their controls, but the edits are kept.
+지금 선에서 나누기	Split at the Now line
+지금 선 앞쪽 지우기	Trim before the Now line
+지금 선 뒤쪽 지우기	Trim after the Now line
+앞으로 옮기기	Move earlier
+뒤로 옮기기	Move later
+복사	Copy
+지금 화면을 사진으로 저장…	Save this frame as a photo…
+보기	View
+재생 · 멈춤	Play / pause
+한 프레임 뒤로	Back one frame
+한 프레임 앞으로	Forward one frame
+1초 뒤로	Back 1 second
+1초 앞으로	Forward 1 second
+이전 이음매	Previous cut
+다음 이음매	Next cut
+맨 앞	Start
+맨 끝	End
+거꾸로 재생 (다시 누르면 더 빠르게)	Play backwards (press again to speed up)
+멈춤	Pause
+재생 (다시 누르면 더 빠르게)	Play (press again to speed up)
+전체 화면	Full screen
+자르기	Cutting
+고른 클립 지우기	Delete selected clips
+표시 넣기 · 빼기	Add or remove marker
+편집	Edit
+되돌리기	Undo
+다시 하기	Redo
+잘라내기	Cut
+지금 선에 붙여넣기	Paste at the Now line
+모두 고르기	Select all
+프로젝트 열기	Open project
+프로젝트 저장	Save project
+다른 이름으로 저장	Save as
+지금 화면을 사진으로 저장	Save this frame as a photo
+크게 보기	Zoom in
+작게 보기	Zoom out
+전체 보기	Fit all
+지난번에 EditNow 가 갑자기 꺼져 저장하지 못한 편집이 있습니다.\n\n{0} · {1}	EditNow closed unexpectedly last time and left unsaved edits.\n\n{0} · {1}
+되살리기	Recover
+버리기	Discard
+재생 · 멈춤 (Space)	Play / pause (Space)
+지금 선 앞쪽을 지우기 (Q)	Trim before the Now line (Q)
+한 프레임 앞으로 되돌리기 (←)	Back one frame (←)
+이전 이음매 (↑)	Previous cut (↑)
+지금 선 뒤쪽을 지우기 (W)	Trim after the Now line (W)
+다음 프레임 (→)	Next frame (→)
+다음 이음매 (↓)	Next cut (↓)
+되돌리기 (Ctrl+Z)	Undo (Ctrl+Z)
+다시 하기 (Ctrl+Y)	Redo (Ctrl+Y)
+고른 클립 지우기 (Delete)	Delete selected clips (Delete)
+조용한 구간 찾아 지우기	Find and remove silences
+전체 보기 (Shift+Z)	Fit all (Shift+Z)
+크게 보기 (Ctrl+휠)	Zoom in (Ctrl+wheel)
+작게 보기 (Ctrl+휠)	Zoom out (Ctrl+wheel)
+미리 듣기 소리 켜기 · 끄기	Preview sound on / off
+찾을 수 없는 파일: {0}	Missing files: {0}
+명령을 이해하지 못했습니다.	The command was not understood.
+끝났습니다: {0}	Done: {0}
+하드웨어 가속	Hardware acceleration
+미리보기 · 메모리	Preview and memory
+단축키	Shortcuts
+모양	Appearance
+타임라인	Timeline
+지금 선	Now line
+가운데에 고정 (필름이 움직임)	Fixed in the centre (the film moves)
+선이 움직임	The line moves
+가장자리에 달라붙기 (Alt 를 누르면 잠깐 끔)	Snap to edges (hold Alt to turn off briefly)
+자동 저장	Autosave
+편집 중 저장 간격	Save while editing every
+10초	10 seconds
+20초	20 seconds
+1분	1 minute
+3분	3 minutes
+끄기	Off
+앱이 갑자기 꺼져도 다음에 켤 때 되살릴 수 있습니다. 원래 프로젝트 파일은 직접 저장할 때만 바뀝니다.	If the app closes unexpectedly you can recover next time. Your project file only changes when you save it yourself.
+실제로 한 장씩 풀고 압축해 본 결과입니다. 안 되는 장치는 자동으로 소프트웨어가 대신합니다.	Results of actually decoding and encoding a frame. Software takes over automatically where a device can't.
+쓸 장치	Devices to use
+자동 (GPU — Quick Sync · Radeon · NVIDIA 공용)	Automatic (GPU — Quick Sync, Radeon or NVIDIA)
+NVIDIA NVDEC (전용 디코더)	NVIDIA NVDEC (dedicated decoder)
+Intel Quick Sync (전용 디코더)	Intel Quick Sync (dedicated decoder)
+AMD AMF (전용 디코더)	AMD AMF (dedicated decoder)
+영상 풀기	Decoding
+압축하기 (기본값)	Encoding (default)
+그래픽 장치	Graphics device
+확인한 결과	Test results
+풀기 (GPU)	Decode (GPU)
+압축 · {0}	Encode · {0}
+다시 확인	Test again
+프레임은 필요한 만큼만 풀어 정해 둔 양까지만 남깁니다.	Only the frames needed are decoded, and only up to the limits you set are kept.
+미리보기	Preview
+창 크기 그대로	Match the window
+절반 (가볍게)	Half (lighter)
+¼ (아주 가볍게)	¼ (lightest)
+프록시	Proxies
+큰 영상을 작게 만들어 두고 편집할 때만 씁니다. 내보낼 때는 항상 원본을 씁니다	Small copies of large videos, used only while editing. Exports always use the originals
+만들어 둔 프록시로 미리보기	Preview with proxies when available
+자동으로 만들기	Create automatically
+안 함	Never
+4K 이상	4K and above
+1440p 이상	1440p and above
+1080p 이상	1080p and above
+프록시 크기	Proxy size
+메모리 상한	Memory limits
+풀어 둔 프레임	Decoded frames
+동시에 여는 영상	Videos open at once
+타임라인 썸네일	Timeline thumbnails
+지금 EditNow 가 쓰는 메모리 {0}	EditNow is using {0} of memory now
+디스크 캐시	Disk cache
+썸네일 · 파형 · 프록시	Thumbnails · waveforms · proxies
+상한	Limit
+지금 {0}	Now {0}
+비우기	Clear
+최신 버전입니다.	You have the latest version.
+NAMU.LABS · Now 시리즈 · GPL-3.0-or-later\nFFmpeg · x264 · x265 · SVT-AV1 · dav1d · Opus · LAME 을 함께 씁니다. 전체 소스와 라이선스는 GitHub 에 있습니다.	NAMU.LABS · Now series · GPL-3.0-or-later\nBuilt with FFmpeg, x264, x265, SVT-AV1, dav1d, Opus and LAME. Full source and licences are on GitHub.
+설정 · 기록 위치: {0}	Settings and logs: {0}
+처음 설정 다시	Run first setup again
+속도와 메모리	Speed and memory
+준비 완료	Ready
+EditNow 에 오신 것을 환영합니다. 그대로 넘어가도 괜찮습니다.	Welcome to EditNow. You can keep everything as it is.
+이 PC 에서 되는 가속을 확인해 알맞게 맞춰 둡니다.	Checks which acceleration works on this PC and sets it up.
+다 됐습니다. 고른 것은 설정에서 언제든 바꿀 수 있습니다.	All set. You can change your choices in Settings at any time.
+EditNow 처음 설정	EditNow first setup
+이전	Back
+다음	Next
+{0} / {1} 단계	Step {0} of {1}
+시작하기	Start
+가운데 고정이면 자를 곳이 늘 화면 한가운데에 있어 눈과 마우스를 옮기지 않아도 됩니다.	When fixed, the cut point is always mid-screen, so your eyes and mouse can stay put.
+압축하기	Encoding
+큰 영상	Large videos
+프록시 자동 만들기	Create proxies automatically
+PC 가 느리면 4K 영상을 작은 사본(프록시)으로 편집하고, 내보낼 때만 원본을 씁니다.	On slower PCs, edit 4K through small copies (proxies) and use the originals only for export.
+이렇게 시작하세요	How to start
+1. 영상 파일을 창에 끌어다 놓습니다.	1. Drop a video file on the window.
+2. 가운데 '지금' 선에 자를 곳을 맞추고 S (나누기) · Q (앞 지우기) · W (뒤 지우기) 를 누릅니다.	2. Line up the cut with the Now line, then press S (split), Q (trim before) or W (trim after).
+3. 클립을 끌어 순서를 바꾸고, 오른쪽 위 내보내기를 누릅니다. 자르기만 했다면 화질 손실이 없습니다.	3. Drag clips to reorder, then press Export at the top right. If you only cut, no quality is lost.
+이어 붙이기	Append
+파일 가져오기…	Import files…
+끝에 이어 붙이기	Append to the end
+지금 선 자리에 넣기	Insert at the Now line
+넣기	Insert
+프로젝트 규격을 이 영상에 맞추기	Match the project to this video
+프로젝트 규격	Project format
+프록시 만들기 멈춤	Stop creating proxy
+프록시 만들기 (가벼운 미리보기)	Create proxy (lighter preview)
+프록시 지우기	Delete proxy
+탐색기에서 보기	Show in Explorer
+파일 다시 연결…	Relink file…
+프로젝트에서 빼기	Remove from project
+타임라인의 클립 {0}개도 함께 사라집니다. 원본 파일은 지우지 않습니다.	{0} clip(s) on the timeline will go too. The source file is not deleted.
+빼기	Remove
+파일 다시 연결	Relink file
+영상을 끌어다 놓거나\n눌러서 고르세요	Drop videos here\nor click to choose
+파일을 찾을 수 없음	File not found
+프록시 실패	Proxy failed
+프록시 만드는 중 {0}%	Creating proxy {0}%
+미리보기를 시작할 수 없습니다	The preview could not start
+여기에 영상을 놓으면 바로 자를 수 있어요	Drop a video here and start cutting
+가운데 '지금' 선에 자를 곳을 맞추고 S 키 또는 가위를 누르세요	Line up the cut with the Now line, then press S or the scissors
+영상 파일을 여기로 끌어다 놓으세요	Drop video files here
+본편으로	To main track
+옮기기	Move

@@ -1,0 +1,4 @@
+//@id t-dissolve
+//@name 겹쳐 바꾸기 | Cross dissolve
+//@kind transition
+float4 effect(float2 uv) { return lerp(src.Sample(smp, uv), src2.Sample(smp, uv), progress); }

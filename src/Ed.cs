@@ -1,0 +1,233 @@
+// 편집 상태와 동작. 화면 · 명령줄 · 시험이 모두 이 동작을 부른다.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using NowKit;
+
+namespace EditNow
+{
+    public sealed partial class Ed
+    {
+        public static readonly Ed I = new Ed();
+        public Project P = new Project(); public readonly History H = new History(); public readonly HashSet<long> Sel = new HashSet<long>(); public string FilePath; public bool Dirty; public IntPtr Player; public Edition Edition = Prefs.Edition;
+        long _now; public bool Playing; public double Rate = 1;
+        /// <summary>프로젝트가 바뀜 · 고른 것이 바뀜 · 지금 위치가 바뀜 · 알림 글</summary>
+        public event Action Changed, SelChanged, NowChanged; public event Action<string> Notice;
+        public Ed() { H.Reset(P); }
+        public long Now { get => _now; set { long v = Math.Max(0, Math.Min(value, P.Dur)); if (v == _now) return; _now = v; NowChanged?.Invoke(); } }
+        public void Say(string s) => Notice?.Invoke(s);
+
+        // ── 재생기 ──
+        public bool OpenPlayer()
+        {
+            if (Player != IntPtr.Zero) return true; if (!En.Init()) return false; Player = En.en_open(MiniJson.Write(MiniJson.O("fxDir", En.FxDirs))); if (Player == IntPtr.Zero) { En.LoadError = En.Error; Kit.Log("재생기: " + En.Error); return false; } ApplyPlayer(); Push(); return true;
+        }
+        /// <summary>가속 설정이 바뀌어 재생기를 새로 연다</summary>
+        public void Reopen() { Pause(); if (Player != IntPtr.Zero) { En.en_close(Player); Player = IntPtr.Zero; } En.Reinit(); OpenPlayer(); long t = _now; Fire(); Seek(t); Reopened?.Invoke(); }
+        public event Action Reopened;
+        public void ApplyPlayer() { if (Player != IntPtr.Zero) En.en_set(Player, Prefs.Quality, Prefs.UseProxy ? 1 : 0, (float)Prefs.Volume, Prefs.Readers, Prefs.CacheMB); }
+        public void Push() { if (Player != IntPtr.Zero && En.en_timeline(Player, P.ToJson(true)) != 0) Kit.Log("타임라인 전달 실패: " + En.Error); }
+        public void Seek(long t, bool snap = true) { t = Math.Max(0, Math.Min(snap ? P.Snap(t) : t, P.Dur)); if (P.Dur > 0 && t >= P.Dur && !Playing) t = P.Dur; Now = t; if (Player != IntPtr.Zero) En.en_seek(Player, t >= P.Dur && P.Dur > 0 ? P.Dur - P.Frame : t); }
+        public void Play(double rate = 1) { if (Player == IntPtr.Zero || P.Dur == 0) return; if (rate > 0 && _now >= P.Dur - P.Frame) { Now = 0; En.en_seek(Player, 0); } Rate = rate; Playing = true; En.en_play(Player, rate); NowChanged?.Invoke(); }
+        public void Pause() { if (!Playing) return; Playing = false; if (Player != IntPtr.Zero) { En.en_pause(Player); En.en_state(Player, out var s); Now = P.Snap(s.Pos); } NowChanged?.Invoke(); }
+        public void Toggle() { if (Playing) Pause(); else Play(); }
+        /// <summary>화면 타이머가 부른다: 재생 위치를 따라간다</summary>
+        public void Poll() { if (!Playing || Player == IntPtr.Zero) return; En.en_state(Player, out var s); if (s.Playing == 0) { Playing = false; Now = s.Pos >= P.Dur - P.Frame * 3 / 2 && Rate > 0 ? P.Dur : s.Pos; NowChanged?.Invoke(); return; } Now = s.Pos; }
+
+        // ── 바꾸기 틀 ──
+        /// <summary>프로젝트를 바꾸고 되돌리기에 기록한다. what = 되돌리기 이름</summary>
+        public bool Do(string what, Action a, string merge = null)
+        {
+            a(); foreach (var t in P.Tracks) t.Sort(); bool c = H.Commit(P, what, merge); if (c) { Dirty = true; Stamp++; } Fire(); return c;
+        }
+        public long Stamp;
+        void Fire() { Sel.RemoveWhere(id => P.Find(id, out _) == null); if (_now > P.Dur) Now = P.Dur; Push(); Changed?.Invoke(); }
+        /// <summary>끄는 중: 기록하지 않고 화면만</summary>
+        public void Live() { foreach (var t in P.Tracks) t.Sort(); Push(); Changed?.Invoke(); }
+        public void Undo() { var p = H.Undo(out string w); if (p == null) return; Swap(p); Say(I18n.F("되돌림: {0}", I18n.T(w))); }
+        public void Redo() { var p = H.Redo(out string w); if (p == null) return; Swap(p); Say(I18n.F("다시 함: {0}", I18n.T(w))); }
+        void Swap(Project p) { p.Folder = P.Folder; P = p; Dirty = true; Stamp++; Fire(); SelChanged?.Invoke(); }
+        public void Select(params long[] ids) { if (Sel.SetEquals(ids)) return; Sel.Clear(); foreach (var i in ids) Sel.Add(i); SelChanged?.Invoke(); }
+        public void SelToggle(long id) { if (!Sel.Remove(id)) Sel.Add(id); SelChanged?.Invoke(); }
+        public List<Clip> SelClips => P.Tracks.SelectMany(t => t.Clips).Where(c => Sel.Contains(c.Id)).ToList();
+        public Clip One => Sel.Count == 1 ? P.Find(Sel.First(), out _) : null;
+        public Track TrackOf(Clip c) => P.Tracks.FirstOrDefault(t => t.Clips.Contains(c));
+
+        // ── 파일 ──
+        public void New() { P = new Project(); FilePath = null; AfterLoad(); }
+        public void Open(string path) { P = Project.Load(path); FilePath = path; AfterLoad(); Recent(path); }
+        public void Recover(string auto, string orig) { P = Project.Load(auto); FilePath = orig; P.Folder = orig == null ? null : Path.GetDirectoryName(orig); AfterLoad(); Dirty = true; }
+        void AfterLoad() { Pause(); H.Reset(P); Sel.Clear(); Dirty = false; Stamp++; _now = 0; var need = P.Needs(); if (need > Edition && need <= EditionInfo.Max) { Edition = need; Prefs.Edition = need; } Seek(0); Fire(); SelChanged?.Invoke(); NowChanged?.Invoke(); }
+        public void Save(string path) { P.Save(path); FilePath = path; Dirty = false; Recent(path); Changed?.Invoke(); }
+        public static List<string> Recents => Kit.Get("recent", "").Split('|').Where(x => x != "").ToList();
+        static void Recent(string p) { p = Path.GetFullPath(p); Kit.Set("recent", string.Join("|", new[] { p }.Concat(Recents.Where(x => !x.Equals(p, StringComparison.OrdinalIgnoreCase))).Take(10))); }
+
+        // ── 미디어 ──
+        public static readonly string[] Exts = "mp4 mov m4v mkv webm avi ts m2ts mts mpg mpeg vob wmv flv 3gp ogv mxf y4m gif mp3 m4a aac wav flac ogg opus wma aiff aif ac3 mka png jpg jpeg bmp webp tif tiff avif".Split(' ');
+        public static bool CanOpen(string f) => Exts.Contains(Path.GetExtension(f).TrimStart('.').ToLowerInvariant());
+        /// <summary>파일을 읽어 미디어로. 이미 있으면 그것을</summary>
+        public Media Import(string path, out string error)
+        {
+            error = null; path = Path.GetFullPath(path); var old = P.Media.FirstOrDefault(m => m.Path.Equals(path, StringComparison.OrdinalIgnoreCase)); if (old != null) return old;
+            var n = Media.Probe(path); if (n == null) { error = Path.GetFileName(path) + ": " + (En.Error == "" ? I18n.T("열 수 없는 파일입니다.") : En.Error); return null; } if (Edition == Edition.Cuts && !n.Video) { error = Path.GetFileName(path) + ": " + I18n.T("소리 파일은 Edits 판부터 쓸 수 있습니다."); return null; } if (Edition == Edition.Cuts && n.Kind == "image") { error = Path.GetFileName(path) + ": " + I18n.T("사진은 Edits 판부터 쓸 수 있습니다."); return null; }
+            n.Id = P.Media.Count == 0 ? 1 : P.Media.Max(m => m.Id) + 1; P.Media.Add(n); if (P.Auto && n.Kind == "video") { UseFormat(n); P.Auto = false; } return n;
+        }
+        public void UseFormat(Media m) { P.W = Math.Max(16, m.W & ~1); P.H = Math.Max(16, m.H & ~1); double f = m.Fn / (double)m.Fd; if (f >= 1 && f <= 240) { if (m.Vfr) { P.Fn = f > 40 ? 60 : 30; P.Fd = 1; } else { P.Fn = m.Fn; P.Fd = m.Fd; } } }
+        public Clip NewClip(Media m)
+        {
+            long d = m.Kind == "image" ? En.TPS * 5 : m.Dur; d = P.FrameT(Math.Max(1, P.FrameAt(d + P.Frame / 50))); return new Clip { Id = P.NextId++, Type = m.Kind, Media = m.Id, Name = m.Name, Dur = d };
+        }
+        /// <summary>여러 파일을 한 번에. at = 본편의 몇 번째 자리에 넣을지 (-1 = 끝, -2 = 미디어에만)</summary>
+        public List<string> AddFiles(IEnumerable<string> files, int at = -1)
+        {
+            var errs = new List<string>(); var ms = new List<Media>(); foreach (var f in files) { var m = Import(f, out string e); if (m == null) errs.Add(e); else ms.Add(m); } if (ms.Count == 0) return errs;
+            Do("가져오기", () => { if (at == -2) return; PutMedia(ms, at); }); return errs;
+        }
+        public void PutMedia(List<Media> ms, int at)
+        {
+            var vis = ms.Where(m => m.Video).Select(NewClip).ToList(); if (vis.Count > 0) InsertMain(vis, at < 0 ? P.Main.Clips.Count : at); var au = ms.Where(m => !m.Video).ToList(); foreach (var m in au) PutFree(NewClip(m), _now);
+            Sel.Clear(); foreach (var c in vis) Sel.Add(c.Id); SelChanged?.Invoke();
+        }
+        public void RemoveMedia(IEnumerable<Media> ms) { var ids = new HashSet<int>(ms.Select(m => m.Id)); Do("미디어 제거", () => { foreach (var t in P.Tracks) { bool main = t == P.Main; foreach (var c in t.Clips.Where(c => ids.Contains(c.Media)).ToList()) if (main) RemoveMain(c); else t.Clips.Remove(c); } P.Media.RemoveAll(m => ids.Contains(m.Id)); }); foreach (var m in ms) if (Player != IntPtr.Zero) En.en_forget(Player, m.Path); }
+
+        // ── 본편(빈틈 없는 트랙) ──
+        /// <summary>앞에서부터 빈틈없이 붙인다</summary>
+        void Pack() { long t = 0; foreach (var c in P.Main.Clips) { c.Start = t; t += c.Dur; } }
+        IEnumerable<Track> Others => P.Tracks.Where(t => t != P.Main && !t.Lock);
+        /// <summary>본편의 [a, b) 가 사라졌을 때 다른 트랙을 함께 당긴다</summary>
+        void ShiftOut(long a, long b) { foreach (var t in Others) { foreach (var c in t.Clips) if (c.Start >= b) c.Start -= b - a; else if (c.Start >= a) c.Start = a; Untangle(t); } foreach (var m in P.Markers.ToList()) if (m.T >= b) m.T -= b - a; else if (m.T >= a) P.Markers.Remove(m); }
+        void ShiftIn(long at, long len) { foreach (var t in Others) foreach (var c in t.Clips) if (c.Start >= at) c.Start += len; foreach (var m in P.Markers) if (m.T >= at) m.T += len; }
+        static void Untangle(Track t) { t.Sort(); long e = 0; foreach (var c in t.Clips) { if (c.Start < e) c.Start = e; e = c.End; } }
+        void InsertMain(List<Clip> cs, int at)
+        {
+            var m = P.Main.Clips; at = Math.Max(0, Math.Min(at, m.Count)); long pos = at < m.Count ? m[at].Start : P.Main.End, len = cs.Sum(c => c.Dur); if (at < m.Count) ShiftIn(pos, len); m.InsertRange(at, cs); Pack();
+        }
+        void RemoveMain(Clip c) { long a = c.Start, b = c.End; P.Main.Clips.Remove(c); Pack(); ShiftOut(a, b); }
+        /// <summary>본편의 시간 구간을 도려내고 당긴다 (겹친 클립은 잘린다)</summary>
+        void CutMain(long a, long b)
+        {
+            if (b <= a) return; SplitAt(P.Main, a); SplitAt(P.Main, b); P.Main.Clips.RemoveAll(c => c.Start >= a && c.End <= b); Pack(); ShiftOut(a, b);
+        }
+        Clip SplitAt(Track t, long at)
+        {
+            var c = t.At(at); if (c == null || at <= c.Start || at >= c.End) return null; long d = at - c.Start; var r = c.Copy(P.NextId++); r.CutHead(d); c.CutTail(c.Dur - d); r.TIn = ""; r.TInDur = 0; r.AIn = r.VIn = 0; c.TOut = ""; c.TOutDur = 0; c.AOut = c.VOut = 0; t.Clips.Insert(t.Clips.IndexOf(c) + 1, r); return r;
+        }
+
+        // ── 자르기 동작 ──
+        /// <summary>고른 클립이 지금 선에 걸려 있으면 그것만, 아니면 본편 (Edits 부터는 걸린 모든 트랙)</summary>
+        public bool Split(bool all = false)
+        {
+            long at = P.Snap(_now); var ts = P.Tracks.Where(t => !t.Lock && t.At(at) is Clip c && at > c.Start && at < c.End).ToList(); var s = ts.Where(t => Sel.Contains(t.At(at).Id)).ToList(); if (!all) ts = s.Count > 0 ? s : ts.Contains(P.Main) ? new List<Track> { P.Main } : ts; if (ts.Count == 0) { Say(I18n.T("지금 선이 클립 사이에 있어 나눌 것이 없습니다.")); return false; }
+            Clip last = null; Do("나누기", () => { foreach (var t in ts) last = SplitAt(t, at); }); Select(last.Id); return true;
+        }
+        Track SelTrackAtNow(long at) { foreach (var t in P.Tracks) if (t != P.Main && !t.Lock) { var c = t.At(at); if (c != null && Sel.Contains(c.Id)) return t; } return P.Main; }
+        /// <summary>지금 선 앞쪽을 버린다</summary>
+        public bool CutHead()
+        {
+            long at = P.Snap(_now); var t = SelTrackAtNow(at); var c = t.At(at); if (c == null || at <= c.Start) { Say(I18n.T("지금 선 앞쪽에 지울 부분이 없습니다.")); return false; } long s = c.Start;
+            Do("앞 지우기", () => { if (t == P.Main) CutMain(s, at); else c.CutHead(at - s); }); if (t == P.Main) { Select(P.Main.At(s)?.Id ?? 0); Seek(s); } return true;
+        }
+        /// <summary>지금 선 뒤쪽을 버린다</summary>
+        public bool CutTail()
+        {
+            long at = P.Snap(_now); var t = SelTrackAtNow(at); var c = t.At(at); if (c == null || at <= c.Start) { Say(I18n.T("지금 선 뒤쪽에 지울 부분이 없습니다.")); return false; } long e = c.End;
+            Do("뒤 지우기", () => { if (t == P.Main) CutMain(at, e); else c.CutTail(e - at); }); Seek(at); return true;
+        }
+        public bool Delete()
+        {
+            var cs = SelClips.Where(c => !TrackOf(c).Lock).ToList(); if (cs.Count == 0) return false; long first = cs.Min(c => c.Start); bool main = cs.Any(c => P.Main.Clips.Contains(c)); int ix = main ? P.Main.Clips.FindIndex(c => cs.Contains(c)) : -1;
+            Do("지우기", () => { foreach (var c in cs) { var t = TrackOf(c); if (t == null) continue; if (t == P.Main) RemoveMain(c); else t.Clips.Remove(c); } DropEmpty(); });
+            if (main && P.Main.Clips.Count > 0) { Select(P.Main.Clips[Math.Min(ix, P.Main.Clips.Count - 1)].Id); Seek(Math.Min(first, P.Dur)); } else Select(); return true;
+        }
+        /// <summary>비어 버린 덧붙임 트랙은 지운다</summary>
+        void DropEmpty() { P.Tracks.RemoveAll(t => t != P.Main && t.Clips.Count == 0 && !t.Lock && t.Name == "" && !t.Dsp.On && t.Vol.V == 1); }
+        /// <summary>본편에서 고른 클립들을 to 번째 자리로 (to 는 옮기기 전 순서 기준의 틈 번호)</summary>
+        public void MoveMain(List<long> ids, int to)
+        {
+            var m = P.Main.Clips; var mv = m.Where(c => ids.Contains(c.Id)).ToList(); if (mv.Count == 0) return; var old = m.ToDictionary(c => c.Id, c => c.Start); var rest = m.Where(c => !mv.Contains(c)).ToList(); int at = m.Take(to).Count(c => !mv.Contains(c));
+            Do("순서 바꾸기", () =>
+            {
+                // 다른 트랙의 클립은 그 아래에 있던 본편 클립을 따라간다
+                var tie = Others.SelectMany(t => t.Clips).Select(c => new { c, a = P.Main.At(c.Start) }).ToList(); m.Clear(); m.AddRange(rest); m.InsertRange(at, mv); Pack(); foreach (var x in tie) if (x.a != null) x.c.Start += x.a.Start - old[x.a.Id]; foreach (var t in Others) Untangle(t);
+            });
+        }
+        public void MoveBy(int dir) { var m = P.Main.Clips; var ix = m.Select((c, i) => new { c, i }).Where(x => Sel.Contains(x.c.Id)).Select(x => x.i).ToList(); if (ix.Count == 0) return; int to = dir < 0 ? ix.First() - 1 : ix.Last() + 2; if (to < 0 || to > m.Count) return; MoveMain(Sel.ToList(), to); Seek(P.Find(Sel.First(), out _).Start); }
+        public void Duplicate()
+        {
+            var cs = SelClips; if (cs.Count == 0) return; var made = new List<long>(); Do("복제", () => { var ms = P.Main.Clips.Where(cs.Contains).ToList(); if (ms.Count > 0) { var cp = ms.Select(c => c.Copy(P.NextId++)).ToList(); foreach (var c in cp) { c.TIn = ""; made.Add(c.Id); } InsertMain(cp, P.Main.Clips.IndexOf(ms.Last()) + 1); } foreach (var c in cs.Where(c => !ms.Contains(c))) { var n = c.Copy(P.NextId++); n.Start = c.End; made.Add(n.Id); PutFree(n, n.Start, TrackOf(c)); } }); Select(made.ToArray());
+        }
+        List<Clip> _clip = new List<Clip>(); public bool HasClipboard => _clip.Count > 0;
+        public void Copy() { var cs = SelClips; if (cs.Count == 0) return; _clip = cs.Select(c => { var n = c.Copy(0); n.Tint = P.Main.Clips.Contains(c) ? 0 : 1; return n; }).ToList(); Say(I18n.F("클립 {0}개를 복사했습니다.", cs.Count)); }
+        public void Paste()
+        {
+            var cs = _clip.Where(c => c.Media < 0 || P.Media.Any(m => m.Id == c.Media)).ToList(); if (cs.Count == 0) return; var made = new List<long>(); long at = P.Snap(_now), b0 = cs.Min(c => c.Start);
+            Do("붙여넣기", () => { var ms = cs.Where(c => c.Tint == 0 && c.Visual).Select(c => { var n = c.Copy(P.NextId++); made.Add(n.Id); return n; }).ToList(); foreach (var c in cs.Where(c => !(c.Tint == 0 && c.Visual))) { var n = c.Copy(P.NextId++); n.Tint = 0; made.Add(n.Id); PutFree(n, at + c.Start - b0); } if (ms.Count > 0) { SplitAt(P.Main, at); InsertMain(ms, P.Main.Clips.Count(c => c.Start < at)); } }); Select(made.ToArray());
+        }
+        /// <summary>나뉜 채 이어지는 조각들을 다시 하나로</summary>
+        public int Join()
+        {
+            int n = 0; Do("이음매 합치기", () => { foreach (var t in P.Tracks) for (int i = 0; i + 1 < t.Clips.Count;) { var a = t.Clips[i]; var b = t.Clips[i + 1]; if ((Sel.Count < 2 || (Sel.Contains(a.Id) && Sel.Contains(b.Id))) && Through(a, b)) { a.Dur += b.Dur; if (a.Rev) a.In = b.In; a.AOut = b.AOut; a.VOut = b.VOut; a.TOut = b.TOut; a.TOutDur = b.TOutDur; t.Clips.RemoveAt(i + 1); n++; } else i++; } }); return n;
+        }
+        /// <summary>b 가 a 에서 그대로 이어지는 조각인가 (원본 위치 · 속도 · 꾸밈이 같음)</summary>
+        public bool Through(Clip a, Clip b)
+        {
+            if (!a.Timed || a.Type != b.Type || a.Media != b.Media || a.End != b.Start || a.Speed != b.Speed || a.Rev != b.Rev || a.Mute != b.Mute || b.TIn != "" || Math.Abs(a.Rev ? b.In + b.SrcLen - a.In : a.In + a.SrcLen - b.In) > En.TPS / 5000 || a.Params.Concat(b.Params).Any(p => p.Animated)) return false; var x = a.Copy(0); var y = b.Copy(0); foreach (var c in new[] { x, y }) { c.Start = c.In = 0; c.Dur = 1; c.AIn = c.AOut = c.VIn = c.VOut = 0; c.TIn = c.TOut = ""; c.TInDur = c.TOutDur = 0; } var s1 = new System.Text.StringBuilder("["); var s2 = new System.Text.StringBuilder("["); x.Write(s1, P, false); y.Write(s2, P, false); return s1.ToString() == s2.ToString();
+        }
+
+        /// <summary>가장자리 끌기. head = 앞쪽, d = 늘리거나(+뒤로) 줄이는 시간. 원본 길이를 넘지 않는다. 돌려주는 값 = 실제로 움직인 만큼</summary>
+        public long TrimLimit(Clip c, bool head, long d)
+        {
+            var m = P.MediaOf(c); long min = P.Frame; if (head) { d = Math.Min(d, c.Dur - min); if (c.Timed && m != null) { long room = c.Rev ? m.Dur - c.In - c.SrcLen : c.In; d = Math.Max(d, -P.FrameT(P.FrameAt((long)(room / c.Speed) + 1))); } if (TrackOf(c) != P.Main) { var t = TrackOf(c); int i = t.Clips.IndexOf(c); d = Math.Max(d, (i > 0 ? t.Clips[i - 1].End : 0) - c.Start); } }
+            else { d = Math.Max(d, min - c.Dur); if (c.Timed && m != null) { long room = c.Rev ? c.In : m.Dur - c.In - c.SrcLen; d = Math.Min(d, P.FrameT(P.FrameAt((long)(Math.Max(0, room) / c.Speed) + P.Frame / 50))); } if (TrackOf(c) != P.Main) { var t = TrackOf(c); int i = t.Clips.IndexOf(c); if (i + 1 < t.Clips.Count) d = Math.Min(d, t.Clips[i + 1].Start - c.End); } } return d;
+        }
+        /// <summary>기록 없이 적용만 (끄는 동안 거듭 부른다 → 부르기 전에 원래 값으로 되돌려 둘 것)</summary>
+        public void TrimRaw(Clip c, bool head, long d)
+        {
+            if (d == 0) return; var t = TrackOf(c); long s = c.Start, e = c.End; if (head) c.CutHead(d); else c.CutTail(-d); if (t != P.Main) return; Pack(); if (head) { if (d > 0) ShiftOut(s, s + d); else ShiftIn(s, -d); } else if (d < 0) ShiftOut(e + d, e); else ShiftIn(e, d);
+        }
+        public void Trim(Clip c, bool head, long d) { d = TrimLimit(c, head, P.Snap(d)); if (d != 0) Do("길이 바꾸기", () => TrimRaw(c, head, d)); }
+
+        // ── 이동 ──
+        public List<long> Edges(bool mainOnly = false) { var s = new SortedSet<long> { 0 }; foreach (var t in P.Tracks) if (!mainOnly || t == P.Main) foreach (var c in t.Clips) { s.Add(c.Start); s.Add(c.End); } foreach (var m in P.Markers) s.Add(m.T); return s.ToList(); }
+        public void PrevCut() { Seek(Edges(Edition == Edition.Cuts).Where(t => t < _now).DefaultIfEmpty(0).Last()); }
+        public void NextCut() { Seek(Edges(Edition == Edition.Cuts).Where(t => t > _now).DefaultIfEmpty(P.Dur).First()); }
+        public void Step(int n) { Pause(); Seek(P.FrameT(P.FrameAt(_now) + n), false); }
+        public void Marker() { long t = P.Snap(_now); Do("표시", () => { if (P.Markers.RemoveAll(m => Math.Abs(m.T - t) < P.Frame / 2) == 0) { P.Markers.Add(new Marker { T = t }); P.Markers.Sort((a, b) => a.T.CompareTo(b.T)); } }); }
+
+        // ── 조용한 구간 ──
+        /// <summary>본편에서 db 보다 조용한 상태가 min 초 넘게 이어지는 구간들 (앞뒤로 pad 초는 남김)</summary>
+        public List<KeyValuePair<long, long>> Silences(double db, double min, double pad, Func<bool> cancel = null)
+        {
+            var r = new List<KeyValuePair<long, long>>(); int th = Math.Max(1, (int)Math.Round(Math.Pow(10, db / 20) * 127)); long run = -1, end = 0;
+            void Close(long at) { if (run >= 0 && at - run >= min * En.TPS) { long a = run == 0 ? 0 : P.Snap(run + (long)(pad * En.TPS)), b = at >= P.Main.End ? at : P.Snap(at - (long)(pad * En.TPS)); if (b - a >= P.Frame * 2) r.Add(new KeyValuePair<long, long>(a, b)); } run = -1; }
+            foreach (var c in P.Main.Clips)
+            {
+                if (cancel != null && cancel()) return null; var m = P.MediaOf(c); if (m == null || !c.Timed) { Close(c.Start); continue; } var w = c.Mute ? null : Cache.WaveNow(m, c.AStream); if (w == null) { if (run < 0) run = c.Start; end = c.End; continue; }
+                long cell = En.TPS / 100; int i0 = (int)(c.In / cell), i1 = (int)((c.In + c.SrcLen) / cell); for (int i = i0; i < i1; i++) { bool q = i >= w.N || Math.Max(-w.Lo(i), w.Hi(i)) <= th; int k = c.Rev ? i1 - 1 - (i - i0) : i; if (c.Rev) q = k >= w.N || Math.Max(-w.Lo(k), w.Hi(k)) <= th; long at = c.Start + (long)((i - i0) * cell / c.Speed); if (q) { if (run < 0) run = at; } else Close(at); } end = c.End;
+            }
+            Close(P.Main.End); return r;
+        }
+        public void RemoveRanges(List<KeyValuePair<long, long>> rs, string what) { Do(what, () => { foreach (var r in rs.OrderByDescending(x => x.Key)) CutMain(r.Key, r.Value); }); Seek(Math.Min(_now, P.Dur)); }
+
+        // ── 덧붙임 트랙 (Edits 부터) ──
+        /// <summary>겹치지 않는 자리를 찾아 놓는다. 자리가 없으면 새 트랙</summary>
+        public Track PutFree(Clip c, long at, Track want = null, string role = "")
+        {
+            at = Math.Max(0, P.Snap(at)); bool vid = c.Visual; if (c.Type == "title" && role == "sub") { } var ok = (want != null && want != P.Main && want.Video == vid && !want.Lock ? new[] { want } : new Track[0]).Concat(P.Tracks.Where(t => t != P.Main && t.Video == vid && t.Role == role && !t.Lock)); c.Start = at; var tr = ok.FirstOrDefault(t => !t.Over(at, at + c.Dur).Any(x => x != c));
+            if (tr == null) { tr = new Track { Id = P.NextId++, Video = vid, Role = role }; int ix = vid ? (role == "sub" ? P.Tracks.Count(t => t.Video) : P.Tracks.FindLastIndex(t => t.Video && t.Role != "sub") + 1) : P.Tracks.Count; P.Tracks.Insert(ix, tr); } tr.Clips.Add(c); tr.Sort(); return tr;
+        }
+
+        // ── 무손실 ──
+        /// <summary>지금 타임라인을 다시 인코딩하지 않고 이을 수 있는가. 안 되면 까닭</summary>
+        public string WhyNotLossless()
+        {
+            if (P.Main.Clips.Count == 0) return "타임라인이 비어 있습니다."; if (P.Needs() > Edition.Cuts) return "트랙 · 효과 · 속도처럼 화면을 새로 그려야 하는 편집이 들어 있습니다."; var ms = P.Main.Clips.Select(c => P.MediaOf(c)).Distinct().ToList(); if (ms.Any(m => m == null || m.Missing)) return "원본 파일을 찾을 수 없습니다."; if (P.Main.Clips.Any(c => c.Mute)) return "소리를 끈 클립이 있습니다.";
+            var a = ms[0]; foreach (var b in ms.Skip(1)) { if (b.VCodec != a.VCodec) return "영상 코덱이 서로 다른 파일이 섞여 있습니다."; if (b.W != a.W || b.H != a.H || b.Rot != a.Rot) return "해상도가 서로 다른 파일이 섞여 있습니다."; if (b.Pix != a.Pix) return "색 형식이 서로 다른 파일이 섞여 있습니다."; if (b.ACodec != a.ACodec || (b.Audio > 0) != (a.Audio > 0)) return "소리 형식이 서로 다른 파일이 섞여 있습니다."; } return null;
+        }
+        public List<object> LosslessSegs()
+        {
+            var r = new List<object>(); Clip last = null; foreach (var c in P.Main.Clips) { if (last != null && last.Media == c.Media && Math.Abs(last.In + last.Dur - c.In) < En.TPS / 5000) { var d = (Dictionary<string, object>)r[r.Count - 1]; d["out"] = (double)(c.In + c.Dur); } else r.Add(MiniJson.O("src", P.MediaOf(c).Path, "in", (double)c.In, "out", (double)(c.In + c.Dur))); last = c; } return r;
+        }
+    }
+}

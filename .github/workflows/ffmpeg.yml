@@ -1,0 +1,130 @@
+# EditNow 가 함께 배포하는 경량 FFmpeg (GPLv3, x264 · x265 포함) 를 소스에서 빌드한다.
+# 결과물: 실행 DLL + 개발 파일 + 쓰인 모든 소스 묶음 (GPL 소스 제공 의무)
+name: ffmpeg
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/ffmpeg.yml']
+env:
+  FF: '8.1.4'
+  X265: '4.2'
+  SVT: 'v4.2.0'
+  X264: 'b35605ace3ddf7c1a5d67a2eb553f034aef41d55'
+  DAV1D: '1.5.5'
+  OPUS: 'v1.6.1'
+  LAME: '3.100'
+  ZLIB: 'v1.3.1'
+  NV: 'n13.0.19.1'
+  AMF: 'v1.5.0'
+  VPL: 'v2.15.0'
+  VIDSTAB: 'v1.1.1'
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends g++-mingw-w64-x86-64-posix gcc-mingw-w64-x86-64-posix mingw-w64-tools nasm meson ninja-build cmake pkg-config zip autoconf automake libtool
+      - name: sources
+        run: |
+          mkdir -p src && cd src
+          g(){ git -c advice.detachedHead=false clone -q --depth 1 -b "$2" "$1" "$3"; }
+          curl -sfL https://ffmpeg.org/releases/ffmpeg-$FF.tar.xz | tar xJ & 
+          curl -sfL https://downloads.sourceforge.net/project/lame/lame/$LAME/lame-$LAME.tar.gz | tar xz &
+          g https://bitbucket.org/multicoreware/x265_git.git $X265 x265 &
+          g https://gitlab.com/AOMediaCodec/SVT-AV1.git $SVT svt &
+          (git clone -q https://code.videolan.org/videolan/x264.git x264 && git -C x264 -c advice.detachedHead=false checkout -q $X264) &
+          g https://code.videolan.org/videolan/dav1d.git $DAV1D dav1d &
+          g https://github.com/xiph/opus.git $OPUS opus &
+          g https://github.com/madler/zlib.git $ZLIB zlib &
+          g https://github.com/FFmpeg/nv-codec-headers.git $NV nv &
+          g https://github.com/GPUOpen-LibrariesAndSDKs/AMF.git $AMF amf &
+          g https://github.com/intel/libvpl.git $VPL vpl &
+          g https://github.com/georgmartius/vid.stab.git $VIDSTAB vidstab &
+          wait
+          rm -rf amf/amf/public/{samples,proj*} amf/Thirdparty amf/amf/doc
+          ls -d ffmpeg-$FF lame-$LAME x265/source svt/Source x264/configure dav1d/meson.build opus/CMakeLists.txt zlib/zlib.h nv/Makefile amf/amf/public/include vpl/CMakeLists.txt vidstab/CMakeLists.txt
+          for d in x264 x265 svt dav1d opus zlib nv amf vpl vidstab; do echo "$d $(git -C $d rev-parse HEAD)"; done | tee SOURCES.txt
+          echo "ffmpeg $FF / lame $LAME (release tarballs)" >> SOURCES.txt
+          cp $GITHUB_WORKSPACE/../../../$GITHUB_WORKFLOW_REF . 2>/dev/null || true
+          tar cJf ../editnow-ffmpeg-$FF-sources.tar.xz --exclude=.git .
+      - name: toolchain
+        run: |
+          P=$PWD/pfx; mkdir -p $P/lib/pkgconfig $P/include
+          T=x86_64-w64-mingw32
+          cat > tc.cmake <<X
+          set(CMAKE_SYSTEM_NAME Windows)
+          set(CMAKE_SYSTEM_PROCESSOR x86_64)
+          set(CMAKE_C_COMPILER $T-gcc-posix)
+          set(CMAKE_CXX_COMPILER $T-g++-posix)
+          set(CMAKE_RC_COMPILER $T-windres)
+          set(CMAKE_ASM_NASM_COMPILER nasm)
+          set(CMAKE_FIND_ROOT_PATH $P /usr/$T)
+          set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
+          set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
+          set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
+          X
+          cat > cross.ini <<X
+          [binaries]
+          c = '$T-gcc-posix'
+          cpp = '$T-g++-posix'
+          ar = '$T-ar'
+          strip = '$T-strip'
+          windres = '$T-windres'
+          [host_machine]
+          system = 'windows'
+          cpu_family = 'x86_64'
+          cpu = 'x86_64'
+          endian = 'little'
+          X
+          sed -i 's/^ *//' tc.cmake cross.ini
+      - name: libraries
+        run: |
+          set -e
+          P=$PWD/pfx; T=x86_64-w64-mingw32; R=$PWD
+          CM="cmake -G Ninja -DCMAKE_TOOLCHAIN_FILE=$R/tc.cmake -DCMAKE_INSTALL_PREFIX=$P -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5"
+          cd src
+          zlib(){ cd zlib; CC=$T-gcc-posix AR=$T-ar RANLIB=$T-ranlib CHOST=$T ./configure --static --prefix=$P; make -j4 libz.a; cp libz.a $P/lib; cp zlib.h zconf.h $P/include; printf "prefix=$P\nlibdir=\${prefix}/lib\nincludedir=\${prefix}/include\nName: zlib\nDescription: zlib\nVersion: 1.3.1\nLibs: -L\${libdir} -lz\nCflags: -I\${includedir}\n" > $P/lib/pkgconfig/zlib.pc; }
+          x264(){ cd x264; CC=$T-gcc-posix ./configure --host=$T --cross-prefix=$T- --prefix=$P --enable-static --disable-cli --disable-opencl; make -j4; make install; }
+          x265(){ cd x265; mkdir -p b8 b10; H="-DCMAKE_TOOLCHAIN_FILE=$R/tc.cmake -DCMAKE_BUILD_TYPE=Release -DENABLE_SHARED=OFF -DENABLE_CLI=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5"
+            (cd b10; cmake -G Ninja ../source $H -DHIGH_BIT_DEPTH=ON -DEXPORT_C_API=OFF; ninja; cp libx265.a ../b8/libx265_main10.a)
+            cd b8; cmake -G Ninja ../source $H -DCMAKE_INSTALL_PREFIX=$P -DEXTRA_LIB="x265_main10.a" -DEXTRA_LINK_FLAGS=-L. -DLINKED_10BIT=ON; ninja
+            mv libx265.a libx265_main.a; printf "CREATE libx265.a\nADDLIB libx265_main.a\nADDLIB libx265_main10.a\nSAVE\nEND\n" | $T-ar -M; ninja install; }
+          svt(){ cd svt; mkdir -p b; cd b; $CM .. -DBUILD_APPS=OFF -DBUILD_DEC=OFF -DBUILD_TESTING=OFF -DSVT_AV1_LTO=OFF; ninja install; }
+          dav1d(){ cd dav1d; meson setup b --cross-file $R/cross.ini --prefix=$P --libdir=lib --buildtype=release --default-library=static -Denable_tools=false -Denable_tests=false; ninja -C b install; }
+          opus(){ cd opus; mkdir -p b; cd b; $CM .. -DOPUS_BUILD_TESTING=OFF -DOPUS_BUILD_PROGRAMS=OFF -DOPUS_STACK_PROTECTOR=OFF -DOPUS_FORTIFY_SOURCE=OFF; ninja install; }
+          lame(){ cd lame-$LAME; CC=$T-gcc-posix ./configure --host=$T --prefix=$P --enable-static --disable-shared --disable-frontend --disable-decoder; make -j4; make install; }
+          vpl(){ cd vpl; mkdir -p b; cd b; $CM .. -DBUILD_TOOLS=OFF -DBUILD_EXAMPLES=OFF -DBUILD_TESTS=OFF -DINSTALL_EXAMPLES=OFF -DINSTALL_EXAMPLE_CODE=OFF; ninja install; }
+          vidstab(){ cd vidstab; mkdir -p b; cd b; $CM .. -DUSE_OMP=OFF; ninja install; }
+          make -C nv PREFIX=$P install
+          mkdir -p $P/include/AMF; cp -r amf/amf/public/include/* $P/include/AMF/
+          pids=(); for l in zlib x264 x265 svt dav1d opus lame vpl vidstab; do ( set -e; $l ) > $R/$l.log 2>&1 & pids+=($!:$l); done
+          bad=0; for p in "${pids[@]}"; do wait ${p%%:*} || { bad=1; echo "::group::${p##*:} FAILED"; tail -40 $R/${p##*:}.log; echo "::endgroup::"; }; done
+          ls $P/lib $P/lib/pkgconfig; exit $bad
+      - name: ffmpeg
+        run: |
+          P=$PWD/pfx; T=x86_64-w64-mingw32; O=$PWD/out
+          # C++ 정적 라이브러리(x265 · vpl)가 libstdc++ · winpthread 를 DLL 안에 넣도록
+          sed -i 's/-lgcc_s//g; s/-lgcc_eh//g; s/-lgcc_s//g' $P/lib/pkgconfig/*.pc
+          cat $P/lib/pkgconfig/x265.pc $P/lib/pkgconfig/vpl.pc
+          cd src/ffmpeg-$FF
+          PKG_CONFIG_LIBDIR=$P/lib/pkgconfig ./configure --prefix=$O --arch=x86_64 --target-os=mingw32 --cross-prefix=$T- --cc=$T-gcc-posix --cxx=$T-g++-posix --pkg-config=pkg-config --pkg-config-flags=--static \
+            --enable-shared --disable-static --enable-gpl --enable-version3 --disable-autodetect --disable-doc --disable-debug --disable-network --disable-avdevice --disable-ffplay \
+            --enable-w32threads --enable-d3d11va --enable-dxva2 --enable-amf --enable-ffnvcodec --enable-nvenc --enable-nvdec --enable-cuvid --enable-libvpl --enable-mediafoundation \
+            --enable-libx264 --enable-libx265 --enable-libsvtav1 --enable-libdav1d --enable-libopus --enable-libmp3lame --enable-libvidstab --enable-zlib \
+            --extra-cflags="-I$P/include" --extra-ldflags="-L$P/lib -static -static-libgcc -static-libstdc++" --extra-libs="-lstdc++ -lwinpthread" || { tail -60 ffbuild/config.log; exit 1; }
+          make -j$(nproc) 2>&1 | grep -vE "^(CC|X86ASM|GEN|STRIP|AR|LD|INSTALL|HOSTCC|HOSTLD|POOL|DEPX86ASM)" | tail -40
+          make install > /dev/null
+          cd $O; $T-strip bin/*.dll bin/*.exe; ls -la bin lib
+          for d in bin/*.dll; do echo $d; $T-objdump -p $d | grep "DLL Name" | sort -u | tr '\n' ' '; echo; done
+          cp $GITHUB_WORKSPACE/src/SOURCES.txt . ; cp $GITHUB_WORKSPACE/src/ffmpeg-$FF/COPYING.GPLv3 .
+          zip -qr9 ../editnow-ffmpeg-$FF-win64.zip bin include lib SOURCES.txt COPYING.GPLv3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: editnow-ffmpeg
+          path: |
+            editnow-ffmpeg-*-win64.zip
+            editnow-ffmpeg-*-sources.tar.xz
+          compression-level: 0

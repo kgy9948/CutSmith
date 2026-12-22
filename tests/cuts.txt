@@ -1,0 +1,55 @@
+edition Cuts
+add G:/as/github/EditNow/tests/media/a_h264.mp4 G:/as/github/EditNow/tests/media/b_h264.mp4
+expect 1@0+600 2@0+360
+now 5
+split
+expect 1@0+150 1@150+450 2@0+360
+now 7
+head
+expect 1@0+150 1@210+390 2@0+360
+now 10
+tail
+expect 1@0+150 1@210+150 2@0+360
+undo
+expect 1@0+150 1@210+390 2@0+360
+redo
+move 2 0
+expect 2@0+360 1@0+150 1@210+150
+move 0 2
+expect 1@0+150 2@0+360 1@210+150
+sel 1
+del
+expect 1@0+150 1@210+150
+undo
+trimhead 1 1
+trimtail 1 -2
+expect 1@0+150 2@30+270 1@210+150
+trimhead 1 -9
+expect 1@0+150 2@0+300 1@210+150
+trimtail 1 99
+expect 1@0+150 2@0+360 1@210+150
+sel 2
+dup
+expect 1@0+150 2@0+360 1@210+150 1@210+150
+undo
+now 2
+split
+now 4
+split
+expect 1@0+60 1@60+60 1@120+30 2@0+360 1@210+150
+sel
+join
+expect 1@0+150 2@0+360 1@210+150
+sel 0 2
+copy
+now 5
+paste
+expect 1@0+150 1@0+150 1@210+150 2@0+360 1@210+150
+undo
+why
+save G:/as/github/EditNow/tests/out/p1.enow
+open G:/as/github/EditNow/tests/out/p1.enow
+expect 1@0+150 2@0+360 1@210+150
+export G:/as/github/EditNow/tests/out/c_smart.mp4 smart
+export G:/as/github/EditNow/tests/out/c_enc.mp4 encode --codec h264
+export G:/as/github/EditNow/tests/out/c_enc.webm encode --codec av1 --encoder sw --height 360 --speed 0

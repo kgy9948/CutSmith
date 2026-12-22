@@ -1,0 +1,242 @@
+// 프로젝트 모델 (.enow). 세 판이 같은 파일을 쓴다. 시간은 모두 틱(1초 = 705,600,000).
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Text;
+using NowKit;
+
+namespace EditNow
+{
+    public struct Kf { public long T; public double V; public int Ease; }
+    /// <summary>값 하나 또는 키프레임</summary>
+    public sealed class P
+    {
+        public double V; public List<Kf> K;
+        public P(double v) { V = v; }
+        public bool Animated => K != null && K.Count > 0;
+        public double At(long t)
+        {
+            if (!Animated) return V; if (t <= K[0].T) return K[0].V; if (t >= K[K.Count - 1].T) return K[K.Count - 1].V;
+            int i = 1; while (K[i].T <= t) i++; var a = K[i - 1]; var b = K[i]; double u = (t - a.T) / (double)Math.Max(1, b.T - a.T);
+            switch (a.Ease) { case 1: u = u * u * (3 - 2 * u); break; case 2: u = 0; break; case 3: u *= u; break; case 4: u = 1 - (1 - u) * (1 - u); break; }
+            return a.V + (b.V - a.V) * u;
+        }
+        /// <summary>키프레임이 있으면 그 자리에 키프레임을, 없으면 값 자체를 바꾼다</summary>
+        public void Set(long t, double v, long tol)
+        {
+            if (!Animated) { V = v; return; }
+            int i = K.FindIndex(k => Math.Abs(k.T - t) <= tol); if (i >= 0) { var k = K[i]; k.V = v; K[i] = k; } else { int ease = 1; K.Add(new Kf { T = t, V = v, Ease = ease }); K.Sort((a, b) => a.T.CompareTo(b.T)); }
+        }
+        public P Copy() => new P(V) { K = K == null ? null : new List<Kf>(K) };
+        /// <summary>앞을 잘라 냈을 때 키프레임을 당긴다</summary>
+        public void Shift(long d) { if (K != null) for (int i = 0; i < K.Count; i++) { var k = K[i]; k.T += d; K[i] = k; } }
+        public void Write(StringBuilder s, string key, double def)
+        {
+            if (!Animated) { if (V != def) J.Num(s, key, V); return; }
+            J.Key(s, key); s.Append('['); for (int i = 0; i < K.Count; i++) { if (i > 0) s.Append(','); s.Append('[').Append(K[i].T).Append(',').Append(K[i].V.ToString("R", CultureInfo.InvariantCulture)).Append(',').Append(K[i].Ease).Append(']'); } s.Append(']');
+        }
+        public static P Read(object o, string key, double def)
+        {
+            var v = MiniJson.Get(o, key); if (v is double d) return new P(d); var p = new P(def);
+            if (v is List<object> l && l.Count > 0) { p.K = l.OfType<List<object>>().Where(x => x.Count >= 2).Select(x => new Kf { T = (long)(double)x[0], V = (double)x[1], Ease = x.Count > 2 ? (int)(double)x[2] : 0 }).ToList(); if (p.K.Count > 0) p.V = p.K[0].V; }
+            return p;
+        }
+    }
+    /// <summary>작은 JSON 쓰기 도우미 (기본값은 적지 않아 큰 프로젝트도 가볍다)</summary>
+    static class J
+    {
+        public static void Key(StringBuilder s, string k) { char c = s[s.Length - 1]; if (c != '{' && c != '[') s.Append(','); s.Append('"').Append(k).Append("\":"); }
+        public static void Num(StringBuilder s, string k, double v) { Key(s, k); s.Append(v.ToString("R", CultureInfo.InvariantCulture)); }
+        public static void Int(StringBuilder s, string k, long v, long def = 0) { if (v == def) return; Key(s, k); s.Append(v); }
+        public static void Bool(StringBuilder s, string k, bool v, bool def = false) { if (v == def) return; Key(s, k); s.Append(v ? "true" : "false"); }
+        public static void Str(StringBuilder s, string k, string v, string def = "") { if ((v ?? "") == def) return; Key(s, k); Quote(s, v); }
+        public static void Quote(StringBuilder s, string v) { s.Append('"'); foreach (char c in v ?? "") { if (c == '"' || c == '\\') s.Append('\\').Append(c); else if (c == '\n') s.Append("\\n"); else if (c == '\r') { } else if (c < 32) s.Append("\\u").Append(((int)c).ToString("x4")); else s.Append(c); } s.Append('"'); }
+        public static void Next(StringBuilder s) { char c = s[s.Length - 1]; if (c == '}' || c == ']') s.Append(','); }
+    }
+
+    public sealed class Media
+    {
+        public int Id; public string Path = "", Kind = "video"; public long Dur; public int W, H, Fn = 30, Fd = 1, Audio, Bits = 8, Rot; public bool Video, Hdr, Vfr; public string VCodec = "", Pix = "", ACodec = "", Format = ""; public double Kbps;
+        public string Name => System.IO.Path.GetFileName(Path);
+        public bool Missing => !File.Exists(Path);
+        public string Info() => Video ? (Kind == "image" ? W + "×" + H : W + "×" + H + " · " + (Fn / (double)Fd).ToString("0.##") + "fps · " + VCodec.ToUpperInvariant() + (Bits > 8 ? " " + Bits + "bit" : "") + (Hdr ? " HDR" : "")) : ACodec.ToUpperInvariant();
+        public static Media Probe(string path)
+        {
+            var o = En.Probe(path); if (o == null) return null; var m = new Media { Path = path, Dur = (long)MiniJson.Num(o, 0, "dur"), Format = MiniJson.Str(o, "format") ?? "", Kbps = MiniJson.Num(o, 0, "kbps") };
+            var v = MiniJson.Get(o, "video"); var a = MiniJson.Arr(MiniJson.Get(o, "audio")); m.Audio = a?.Count ?? 0; if (m.Audio > 0) m.ACodec = MiniJson.Str(a[0], "codec") ?? "";
+            if (v != null)
+            {
+                m.Video = true; int w = (int)MiniJson.Num(v, 0, "w"), h = (int)MiniJson.Num(v, 0, "h"); m.Rot = (int)MiniJson.Num(v, 0, "rot"); double par = MiniJson.Num(v, 1, "par"); w = (int)Math.Round(w * par); if (m.Rot % 180 != 0) { int x = w; w = h; h = x; } m.W = w; m.H = h;
+                m.Fn = Math.Max(1, (int)MiniJson.Num(v, 30, "fn")); m.Fd = Math.Max(1, (int)MiniJson.Num(v, 1, "fd")); m.VCodec = MiniJson.Str(v, "codec") ?? ""; m.Pix = MiniJson.Str(v, "pix") ?? ""; m.Bits = (int)MiniJson.Num(v, 8, "bits"); m.Hdr = MiniJson.Bool(v, false, "hdr"); m.Vfr = MiniJson.Bool(v, false, "vfr");
+            }
+            m.Kind = MiniJson.Bool(o, false, "image") ? "image" : m.Video ? "video" : m.Audio > 0 ? "audio" : null; if (m.Kind == null) return null; if (m.Kind == "image") { m.Dur = 0; m.Audio = 0; } else if (m.Dur <= 0) return null; return m;
+        }
+        public void Write(StringBuilder s) { s.Append('{'); J.Int(s, "id", Id, -1); J.Str(s, "path", Path); J.Str(s, "kind", Kind, "video"); J.Int(s, "dur", Dur); J.Int(s, "w", W); J.Int(s, "h", H); J.Int(s, "fn", Fn, 30); J.Int(s, "fd", Fd, 1); J.Int(s, "audio", Audio); J.Int(s, "bits", Bits, 8); J.Int(s, "rot", Rot); J.Bool(s, "video", Video); J.Bool(s, "hdr", Hdr); J.Bool(s, "vfr", Vfr); J.Str(s, "vc", VCodec); J.Str(s, "pix", Pix); J.Str(s, "ac", ACodec); J.Str(s, "fmt", Format); if (Kbps > 0) J.Num(s, "kbps", Math.Round(Kbps)); s.Append('}'); }
+        public static Media Read(object o) => new Media { Id = (int)MiniJson.Num(o, 0, "id"), Path = MiniJson.Str(o, "path") ?? "", Kind = MiniJson.Str(o, "kind") ?? "video", Dur = (long)MiniJson.Num(o, 0, "dur"), W = (int)MiniJson.Num(o, 0, "w"), H = (int)MiniJson.Num(o, 0, "h"), Fn = (int)MiniJson.Num(o, 30, "fn"), Fd = (int)MiniJson.Num(o, 1, "fd"), Audio = (int)MiniJson.Num(o, 0, "audio"), Bits = (int)MiniJson.Num(o, 8, "bits"), Rot = (int)MiniJson.Num(o, 0, "rot"), Video = MiniJson.Bool(o, false, "video"), Hdr = MiniJson.Bool(o, false, "hdr"), Vfr = MiniJson.Bool(o, false, "vfr"), VCodec = MiniJson.Str(o, "vc") ?? "", Pix = MiniJson.Str(o, "pix") ?? "", ACodec = MiniJson.Str(o, "ac") ?? "", Format = MiniJson.Str(o, "fmt") ?? "", Kbps = MiniJson.Num(o, 0, "kbps") };
+    }
+
+    public sealed class FxI
+    {
+        public string Id; public bool On = true; public Dictionary<string, P> Par = new Dictionary<string, P>(); public string File;
+        public FxI Copy() { var f = new FxI { Id = Id, On = On, File = File }; foreach (var k in Par) f.Par[k.Key] = k.Value.Copy(); return f; }
+        public void Write(StringBuilder s) { s.Append('{'); J.Str(s, "id", Id); J.Bool(s, "on", On, true); J.Key(s, "p"); s.Append('{'); foreach (var k in Par) k.Value.Write(s, k.Key, double.NaN); J.Str(s, "file", File); s.Append("}}"); }
+        public static FxI Read(object o) { var f = new FxI { Id = MiniJson.Str(o, "id") ?? "", On = MiniJson.Bool(o, true, "on") }; var p = MiniJson.Obj(MiniJson.Get(o, "p")); if (p != null) foreach (var k in p) if (k.Value is string x) f.File = x; else f.Par[k.Key] = P.Read(p, k.Key, 0); return f; }
+    }
+    public sealed class TextS
+    {
+        public string Text = "", Font = "맑은 고딕"; public double Size = 6, OutlineW = 0.4, ShadowD = 0, Spacing = 0, LineH = 1.2, BoxPad = 1, MaxW = 90; public uint Color = 0xFFFFFFFF, Outline = 0xFF000000, Box = 0, Shadow = 0; public bool Bold, Italic; public int Align = 1, VAlign = 1;
+        public TextS Copy() => (TextS)MemberwiseClone();
+        public void Write(StringBuilder s) { s.Append('{'); J.Str(s, "text", Text); J.Str(s, "font", Font, "\0"); J.Num(s, "size", Size); J.Num(s, "outlineW", OutlineW); J.Num(s, "shadowD", ShadowD); J.Num(s, "spacing", Spacing); J.Num(s, "lineH", LineH); J.Num(s, "boxPad", BoxPad); J.Num(s, "maxW", MaxW); J.Int(s, "color", Color, -1); J.Int(s, "outline", Outline, -1); J.Int(s, "box", Box, -1); J.Int(s, "shadow", Shadow, -1); J.Bool(s, "bold", Bold); J.Bool(s, "italic", Italic); J.Int(s, "align", Align, -1); J.Int(s, "valign", VAlign, -1); s.Append('}'); }
+        public static TextS Read(object o) { double N(string k, double d) => MiniJson.Num(o, d, k); return new TextS { Text = MiniJson.Str(o, "text") ?? "", Font = MiniJson.Str(o, "font") ?? "맑은 고딕", Size = N("size", 6), OutlineW = N("outlineW", .4), ShadowD = N("shadowD", 0), Spacing = N("spacing", 0), LineH = N("lineH", 1.2), BoxPad = N("boxPad", 1), MaxW = N("maxW", 90), Color = (uint)N("color", 0xFFFFFFFF), Outline = (uint)N("outline", 0xFF000000), Box = (uint)N("box", 0), Shadow = (uint)N("shadow", 0), Bold = MiniJson.Bool(o, false, "bold"), Italic = MiniJson.Bool(o, false, "italic"), Align = (int)N("align", 1), VAlign = (int)N("valign", 1) }; }
+    }
+    public sealed class MaskS
+    {
+        public int Type; public bool Inv; public P X = new P(0), Y = new P(0), W = new P(50), H = new P(50), Rot = new P(0), Feather = new P(5), Round = new P(0);
+        public MaskS Copy() => new MaskS { Type = Type, Inv = Inv, X = X.Copy(), Y = Y.Copy(), W = W.Copy(), H = H.Copy(), Rot = Rot.Copy(), Feather = Feather.Copy(), Round = Round.Copy() };
+        public IEnumerable<P> All => new[] { X, Y, W, H, Rot, Feather, Round };
+        public void Write(StringBuilder s) { s.Append('{'); J.Int(s, "type", Type, -1); J.Bool(s, "inv", Inv); X.Write(s, "x", 0); Y.Write(s, "y", 0); W.Write(s, "w", 50); H.Write(s, "h", 50); Rot.Write(s, "rot", 0); Feather.Write(s, "feather", 5); Round.Write(s, "round", 0); s.Append('}'); }
+        public static MaskS Read(object o) => new MaskS { Type = (int)MiniJson.Num(o, 0, "type"), Inv = MiniJson.Bool(o, false, "inv"), X = P.Read(o, "x", 0), Y = P.Read(o, "y", 0), W = P.Read(o, "w", 50), H = P.Read(o, "h", 50), Rot = P.Read(o, "rot", 0), Feather = P.Read(o, "feather", 5), Round = P.Read(o, "round", 0) };
+    }
+
+    public sealed class Clip
+    {
+        public long Id; public string Type = "video", Name = ""; public int Media = -1; public long Start, Dur, In; public double Speed = 1; public bool Rev, Mute, Pitch = true; public int AStream = -1;
+        public P Opacity = new P(1), X = new P(0), Y = new P(0), Scale = new P(1), Rot = new P(0), Vol = new P(1), Pan = new P(0); public double[] Crop = new double[4]; public int Fit, Blend; public bool FlipH, FlipV; public long AIn, AOut, VIn, VOut;
+        public string TIn = "", TOut = ""; public long TInDur, TOutDur; public List<FxI> Fx = new List<FxI>(), AFx = new List<FxI>(); public uint Color = 0xFF000000; public TextS Text; public MaskS Mask; public int Tint;
+        public long End => Start + Dur;
+        public long SrcLen => (long)Math.Round(Dur * Speed);
+        public bool Timed => Type == "video" || Type == "audio";    // 원본 길이에 묶이는 종류
+        public bool Visual => Type != "audio";
+        /// <summary>클립 안에서 흐르는 시간에 매인 값들 (자르면 같이 당긴다)</summary>
+        public IEnumerable<P> Params { get { yield return Opacity; yield return X; yield return Y; yield return Scale; yield return Rot; yield return Vol; yield return Pan; foreach (var f in Fx) foreach (var p in f.Par.Values) yield return p; if (Mask != null) foreach (var p in Mask.All) yield return p; } }
+        public Clip Copy(long id)
+        {
+            var c = (Clip)MemberwiseClone(); c.Id = id; c.Opacity = Opacity.Copy(); c.X = X.Copy(); c.Y = Y.Copy(); c.Scale = Scale.Copy(); c.Rot = Rot.Copy(); c.Vol = Vol.Copy(); c.Pan = Pan.Copy(); c.Crop = (double[])Crop.Clone(); c.Fx = Fx.Select(f => f.Copy()).ToList(); c.AFx = AFx.Select(f => f.Copy()).ToList(); c.Text = Text?.Copy(); c.Mask = Mask?.Copy(); return c;
+        }
+        /// <summary>앞쪽을 d 만큼 잘라 낸다 (음수 = 늘리기). Start 는 그대로 두지 않고 함께 민다</summary>
+        public void CutHead(long d) { if (Timed && !Rev) In += (long)Math.Round(d * Speed); Start += d; Dur -= d; foreach (var p in Params) p.Shift(-d); }
+        public void CutTail(long d) { if (Timed && Rev) In += (long)Math.Round(d * Speed); Dur -= d; }
+        public void Write(StringBuilder s, Project pr, bool eng)
+        {
+            s.Append('{'); J.Int(s, "id", Id, -1); J.Str(s, "type", Type, "video"); J.Int(s, "start", Start); J.Int(s, "dur", Dur); J.Int(s, "in", In);
+            if (eng) { var m = pr.MediaOf(this); if (m != null) { J.Str(s, "src", m.Path); if (m.Kind == "video") { string px = Cache.ProxyIfReady(m); if (px != null) J.Str(s, "proxy", px); } J.Bool(s, "audio", m.Audio > 0, true); } string af = AudioFx.Chain(AFx); J.Str(s, "afx", af); }
+            else { J.Str(s, "name", Name); J.Int(s, "media", Media, -1); J.Int(s, "tint", Tint); if (AFx.Count > 0) { J.Key(s, "afxl"); s.Append('['); foreach (var f in AFx) { J.Next(s); f.Write(s); } s.Append(']'); } }
+            if (Speed != 1) J.Num(s, "speed", Speed); J.Bool(s, "rev", Rev); J.Bool(s, "mute", Mute); J.Bool(s, "pitch", Pitch, true); J.Int(s, "as", AStream, -1);
+            Opacity.Write(s, "opacity", 1); X.Write(s, "x", 0); Y.Write(s, "y", 0); Scale.Write(s, "scale", 1); Rot.Write(s, "rot", 0); Vol.Write(s, "vol", 1); Pan.Write(s, "pan", 0);
+            if (Crop.Any(v => v != 0)) { J.Key(s, "crop"); s.Append('[').Append(string.Join(",", Crop.Select(v => v.ToString("R", CultureInfo.InvariantCulture)))).Append(']'); }
+            J.Int(s, "fit", Fit); J.Int(s, "blend", Blend); J.Bool(s, "flipH", FlipH); J.Bool(s, "flipV", FlipV); J.Int(s, "aIn", AIn); J.Int(s, "aOut", AOut); J.Int(s, "vIn", VIn); J.Int(s, "vOut", VOut);
+            void Tr(string k, string id, long d) { if (string.IsNullOrEmpty(id) || d <= 0) return; J.Key(s, k); s.Append('{'); J.Str(s, "id", id); J.Int(s, "dur", d); s.Append('}'); } Tr("tin", TIn, TInDur); Tr("tout", TOut, TOutDur);
+            if (Fx.Count > 0) { J.Key(s, "fx"); s.Append('['); foreach (var f in Fx) { J.Next(s); f.Write(s); } s.Append(']'); }
+            if (Type == "color") J.Int(s, "color", Color, -1); if (Text != null) { J.Key(s, "text"); Text.Write(s); } if (Mask != null && Mask.Type > 0) { J.Key(s, "mask"); Mask.Write(s); } s.Append('}');
+        }
+        public static Clip Read(object o)
+        {
+            double N(string k, double d = 0) => MiniJson.Num(o, d, k); bool B(string k, bool d = false) => MiniJson.Bool(o, d, k); string S(string k) => MiniJson.Str(o, k);
+            var c = new Clip { Id = (long)N("id"), Type = S("type") ?? "video", Name = S("name") ?? "", Media = (int)N("media", -1), Start = (long)N("start"), Dur = (long)N("dur"), In = (long)N("in"), Speed = N("speed", 1), Rev = B("rev"), Mute = B("mute"), Pitch = B("pitch", true), AStream = (int)N("as", -1), Tint = (int)N("tint"), Opacity = P.Read(o, "opacity", 1), X = P.Read(o, "x", 0), Y = P.Read(o, "y", 0), Scale = P.Read(o, "scale", 1), Rot = P.Read(o, "rot", 0), Vol = P.Read(o, "vol", 1), Pan = P.Read(o, "pan", 0), Fit = (int)N("fit"), Blend = (int)N("blend"), FlipH = B("flipH"), FlipV = B("flipV"), AIn = (long)N("aIn"), AOut = (long)N("aOut"), VIn = (long)N("vIn"), VOut = (long)N("vOut"), Color = (uint)N("color", 0xFF000000) };
+            var cr = MiniJson.Arr(MiniJson.Get(o, "crop")); if (cr != null) for (int i = 0; i < 4 && i < cr.Count; i++) c.Crop[i] = (double)cr[i];
+            c.TIn = MiniJson.Str(o, "tin", "id") ?? ""; c.TInDur = (long)MiniJson.Num(o, 0, "tin", "dur"); c.TOut = MiniJson.Str(o, "tout", "id") ?? ""; c.TOutDur = (long)MiniJson.Num(o, 0, "tout", "dur");
+            foreach (var f in MiniJson.Arr(MiniJson.Get(o, "fx")) ?? new List<object>()) c.Fx.Add(FxI.Read(f)); foreach (var f in MiniJson.Arr(MiniJson.Get(o, "afxl")) ?? new List<object>()) c.AFx.Add(FxI.Read(f));
+            var x = MiniJson.Get(o, "text"); if (x != null) c.Text = TextS.Read(x); var m = MiniJson.Get(o, "mask"); if (m != null) c.Mask = MaskS.Read(m); return c;
+        }
+    }
+    public sealed class Dsp { public bool On; public double Low, Mid, High, MidF = 1000, Comp, Gate; public Dsp Copy() => (Dsp)MemberwiseClone(); }
+    public sealed class Track
+    {
+        public long Id; public bool Video = true, Mute, Hide, Lock, Solo; public string Name = ""; public P Vol = new P(1), Pan = new P(0); public Dsp Dsp = new Dsp(); public List<Clip> Clips = new List<Clip>();
+        public string Role = "";   // "" 보통 · "sub" 자막
+        public long End => Clips.Count == 0 ? 0 : Clips[Clips.Count - 1].End;
+        public void Sort() => Clips.Sort((a, b) => a.Start.CompareTo(b.Start));
+        /// <summary>[a, b) 와 겹치는 클립</summary>
+        public IEnumerable<Clip> Over(long a, long b) { int i = First(a); for (; i < Clips.Count && Clips[i].Start < b; i++) if (Clips[i].End > a) yield return Clips[i]; }
+        int First(long t) { int lo = 0, hi = Clips.Count; while (lo < hi) { int m = (lo + hi) / 2; if (Clips[m].End <= t) lo = m + 1; else hi = m; } return lo; }
+        public Clip At(long t) { int i = First(t); return i < Clips.Count && Clips[i].Start <= t ? Clips[i] : null; }
+        public Clip Prev(Clip c) { int i = Clips.IndexOf(c); return i > 0 && Clips[i - 1].End == c.Start ? Clips[i - 1] : null; }
+        public void Write(StringBuilder s, Project p, bool eng, bool muted)
+        {
+            s.Append('{'); J.Int(s, "id", Id, -1); J.Bool(s, "video", Video, true); J.Bool(s, "mute", eng ? muted : Mute); J.Bool(s, "hide", Hide); Vol.Write(s, "vol", 1); Pan.Write(s, "pan", 0); if (!eng) { J.Bool(s, "lock", Lock); J.Bool(s, "solo", Solo); J.Str(s, "name", Name); J.Str(s, "role", Role); }
+            if (Dsp.On || (!eng && (Dsp.Low != 0 || Dsp.Mid != 0 || Dsp.High != 0 || Dsp.Comp != 0 || Dsp.Gate != 0))) { J.Key(s, "dsp"); s.Append('{'); J.Key(s, "on"); s.Append(Dsp.On ? "true" : "false"); J.Num(s, "low", Dsp.Low); J.Num(s, "mid", Dsp.Mid); J.Num(s, "high", Dsp.High); J.Num(s, "midF", Dsp.MidF); J.Num(s, "comp", Dsp.Comp); J.Num(s, "gate", Dsp.Gate); s.Append('}'); }
+            J.Key(s, "clips"); s.Append('['); foreach (var c in Clips) { J.Next(s); c.Write(s, p, eng); } s.Append("]}");
+        }
+        public static Track Read(object o)
+        {
+            var t = new Track { Id = (long)MiniJson.Num(o, 0, "id"), Video = MiniJson.Bool(o, true, "video"), Mute = MiniJson.Bool(o, false, "mute"), Hide = MiniJson.Bool(o, false, "hide"), Lock = MiniJson.Bool(o, false, "lock"), Solo = MiniJson.Bool(o, false, "solo"), Name = MiniJson.Str(o, "name") ?? "", Role = MiniJson.Str(o, "role") ?? "", Vol = P.Read(o, "vol", 1), Pan = P.Read(o, "pan", 0) };
+            var d = MiniJson.Get(o, "dsp"); if (d != null) t.Dsp = new Dsp { On = MiniJson.Bool(d, false, "on"), Low = MiniJson.Num(d, 0, "low"), Mid = MiniJson.Num(d, 0, "mid"), High = MiniJson.Num(d, 0, "high"), MidF = MiniJson.Num(d, 1000, "midF"), Comp = MiniJson.Num(d, 0, "comp"), Gate = MiniJson.Num(d, 0, "gate") };
+            foreach (var c in MiniJson.Arr(MiniJson.Get(o, "clips")) ?? new List<object>()) t.Clips.Add(Clip.Read(c)); t.Sort(); return t;
+        }
+    }
+    public sealed class Marker { public long T; public string Name = ""; }
+
+    public sealed class Project
+    {
+        public const int FileVersion = 1;
+        public int W = 1920, H = 1080, Fn = 30, Fd = 1; public uint Bg = 0xFF000000; public double Master = 1; public bool Limiter = true, Auto = true;   // Auto: 첫 영상에 맞춰 규격을 정함
+        public List<Media> Media = new List<Media>(); public List<Track> Tracks = new List<Track>(); public List<Marker> Markers = new List<Marker>(); public long NextId = 1; public string Folder;
+        public Project() { Tracks.Add(new Track { Id = NextId++, Name = "본편" }); }
+        public Track Main => Tracks.First(t => t.Video && t.Role == "");
+        public long Dur { get { long d = 0; foreach (var t in Tracks) d = Math.Max(d, t.End); return d; } }
+        public Media MediaOf(Clip c) => c.Media < 0 ? null : Media.FirstOrDefault(m => m.Id == c.Media);
+        public long FrameT(long n) => (long)((decimal)n * En.TPS * Fd / Fn);
+        public long FrameAt(long t) => (long)Math.Floor((decimal)t * Fn / ((decimal)En.TPS * Fd) + 0.0001m);
+        public long Snap(long t) => FrameT((long)Math.Round((decimal)t * Fn / ((decimal)En.TPS * Fd)));
+        public long Frame => FrameT(1);
+        public Clip Find(long id, out Track tr) { foreach (var t in Tracks) foreach (var c in t.Clips) if (c.Id == id) { tr = t; return c; } tr = null; return null; }
+        public string Tc(long t) { double f = Fn / (double)Fd; int fi = (int)Math.Round(f); long n = FrameAt(Math.Max(0, t)), s = (long)Math.Floor(Math.Max(0, t) / (double)En.TPS + 1e-6), ff = Math.Max(0, Math.Min(fi - 1, n - (long)Math.Ceiling(s * f - 1e-6))); return $"{s / 3600:00}:{s / 60 % 60:00}:{s % 60:00}:{ff:00}"; }
+
+        public string ToJson(bool eng = false)
+        {
+            var s = new StringBuilder(4096); s.Append('{'); if (!eng) { J.Int(s, "enow", FileVersion); J.Str(s, "app", "EditNow " + Kit.Version); J.Int(s, "next", NextId); J.Bool(s, "auto", Auto, true); }
+            J.Int(s, "w", W); J.Int(s, "h", H); J.Int(s, "fn", Fn); J.Int(s, "fd", Fd); J.Int(s, "bg", Bg, -1); if (Master != 1) J.Num(s, "master", Master); J.Bool(s, "limiter", Limiter, true);
+            if (!eng) { J.Key(s, "media"); s.Append('['); foreach (var m in Media) { J.Next(s); m.Write(s); } s.Append(']'); J.Key(s, "markers"); s.Append('['); foreach (var m in Markers) { J.Next(s); s.Append('{'); J.Int(s, "t", m.T, -1); J.Str(s, "name", m.Name); s.Append('}'); } s.Append(']'); }
+            bool solo = Tracks.Any(t => t.Solo); J.Key(s, "tracks"); s.Append('['); foreach (var t in Tracks) { J.Next(s); t.Write(s, this, eng, t.Mute || (solo && !t.Solo)); } s.Append("]}"); return s.ToString();
+        }
+        public static Project FromJson(string json)
+        {
+            var o = MiniJson.Parse(json); if (o == null || MiniJson.Num(o, 0, "enow") < 1) throw new InvalidDataException(I18n.T("EditNow 프로젝트 파일이 아닙니다.")); if (MiniJson.Num(o, 0, "enow") > FileVersion) throw new InvalidDataException(I18n.T("더 새로운 EditNow 에서 만든 프로젝트입니다. 앱을 업데이트해 주세요."));
+            var p = new Project { W = (int)MiniJson.Num(o, 1920, "w"), H = (int)MiniJson.Num(o, 1080, "h"), Fn = (int)MiniJson.Num(o, 30, "fn"), Fd = (int)MiniJson.Num(o, 1, "fd"), Bg = (uint)MiniJson.Num(o, 0xFF000000, "bg"), Master = MiniJson.Num(o, 1, "master"), Limiter = MiniJson.Bool(o, true, "limiter"), Auto = MiniJson.Bool(o, true, "auto") };
+            foreach (var m in MiniJson.Arr(MiniJson.Get(o, "media")) ?? new List<object>()) p.Media.Add(EditNow.Media.Read(m)); foreach (var m in MiniJson.Arr(MiniJson.Get(o, "markers")) ?? new List<object>()) p.Markers.Add(new Marker { T = (long)MiniJson.Num(m, 0, "t"), Name = MiniJson.Str(m, "name") ?? "" });
+            var tr = MiniJson.Arr(MiniJson.Get(o, "tracks")); if (tr != null && tr.Count > 0) { p.Tracks = tr.Select(Track.Read).ToList(); if (!p.Tracks.Any(t => t.Video && t.Role == "")) p.Tracks.Insert(0, new Track { Id = 0, Name = "본편" }); }
+            p.NextId = Math.Max((long)MiniJson.Num(o, 1, "next"), 1 + p.Tracks.SelectMany(t => t.Clips.Select(c => c.Id).Concat(new[] { t.Id })).DefaultIfEmpty(0).Max()); return p;
+        }
+        public void Save(string path)
+        {
+            // 옆에 다 쓴 뒤 바꿔치기: 저장 중에 꺼져도 원래 파일은 남는다
+            string tmp = path + ".tmp"; File.WriteAllText(tmp, ToJson(), new UTF8Encoding(false)); if (File.Exists(path)) File.Replace(tmp, path, null); else File.Move(tmp, path); Folder = System.IO.Path.GetDirectoryName(path);
+        }
+        public static Project Load(string path)
+        {
+            var p = FromJson(File.ReadAllText(path)); p.Folder = System.IO.Path.GetDirectoryName(path);
+            foreach (var m in p.Media.Where(m => m.Missing)) { string alt = System.IO.Path.Combine(p.Folder, m.Name); if (File.Exists(alt)) m.Path = alt; }   // 폴더째 옮긴 프로젝트
+            return p;
+        }
+        /// <summary>이 프로젝트를 다루는 데 필요한 가장 낮은 판</summary>
+        public Edition Needs()
+        {
+            var cs = Tracks.SelectMany(t => t.Clips).ToList();
+            if (cs.Any(c => c.Fx.Any(f => f.Id != "color") || c.AFx.Count > 0 || (c.Mask?.Type ?? 0) > 0 || c.Blend > 0 || c.Type == "adjust" || c.Params.Any(p => p.Animated)) || Tracks.Any(t => t.Dsp.On)) return Edition.Acts;
+            if (Tracks.Count(t => t.Clips.Count > 0) > 1 || cs.Any(c => c.Type != "video" || c.Speed != 1 || c.Rev || c.TIn != "" || c.TOut != "" || c.Fx.Count > 0 || c.Vol.V != 1 || c.AIn + c.AOut + c.VIn + c.VOut > 0 || c.Scale.V != 1 || c.X.V != 0 || c.Y.V != 0 || c.Rot.V != 0 || c.Opacity.V != 1 || c.Crop.Any(v => v != 0))) return Edition.Edits; return Edition.Cuts;
+        }
+    }
+
+    /// <summary>되돌리기: 바뀔 때마다 프로젝트 전체를 압축해 쌓는다 (클립 수천 개도 수십 KB)</summary>
+    public sealed class History
+    {
+        sealed class Snap { public byte[] Z; public string What; }
+        readonly List<Snap> _u = new List<Snap>(), _r = new List<Snap>(); byte[] _cur; long _bytes; const long Cap = 32 << 20;
+        static byte[] Zip(string s) { using (var m = new MemoryStream()) { using (var g = new DeflateStream(m, CompressionLevel.Fastest, true)) { var b = Encoding.UTF8.GetBytes(s); g.Write(b, 0, b.Length); } return m.ToArray(); } }
+        static string Unzip(byte[] z) { using (var g = new DeflateStream(new MemoryStream(z), CompressionMode.Decompress)) using (var r = new StreamReader(g, Encoding.UTF8)) return r.ReadToEnd(); }
+        public void Reset(Project p) { _u.Clear(); _r.Clear(); _bytes = 0; _cur = Zip(p.ToJson()); }
+        public bool CanUndo => _u.Count > 0; public bool CanRedo => _r.Count > 0; public string UndoName => CanUndo ? _u[_u.Count - 1].What : null; public string RedoName => CanRedo ? _r[_r.Count - 1].What : null; public int Count => _u.Count;
+        string _mergeKey; DateTime _mergeAt;
+        /// <summary>방금 한 변경을 기록. merge 가 같으면(슬라이더를 끄는 중 등) 1.2초 안에서는 한 번으로 묶는다</summary>
+        public bool Commit(Project p, string what, string merge = null)
+        {
+            var z = Zip(p.ToJson()); if (_cur != null && z.Length == _cur.Length && z.SequenceEqual(_cur)) return false; bool same = merge != null && merge == _mergeKey && (DateTime.UtcNow - _mergeAt).TotalSeconds < 1.2 && _u.Count > 0; _mergeKey = merge; _mergeAt = DateTime.UtcNow;
+            if (!same) { _u.Add(new Snap { Z = _cur, What = what }); _bytes += _cur.Length; while (_u.Count > 1 && (_bytes > Cap || _u.Count > 500)) { _bytes -= _u[0].Z.Length; _u.RemoveAt(0); } } _r.Clear(); _cur = z; return true;
+        }
+        public Project Undo(out string what) { what = null; if (!CanUndo) return null; var s = _u[_u.Count - 1]; _u.RemoveAt(_u.Count - 1); _bytes -= s.Z.Length; _r.Add(new Snap { Z = _cur, What = s.What }); _cur = s.Z; what = s.What; _mergeKey = null; return Project.FromJson(Unzip(_cur)); }
+        public Project Redo(out string what) { what = null; if (!CanRedo) return null; var s = _r[_r.Count - 1]; _r.RemoveAt(_r.Count - 1); _u.Add(new Snap { Z = _cur, What = s.What }); _bytes += _cur.Length; _cur = s.Z; what = s.What; _mergeKey = null; return Project.FromJson(Unzip(_cur)); }
+    }
+}

@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    EditNow : '지금' 선으로 자르고 잇는 영상 편집기. 화면은 .NET Framework 4.8 (Windows 10/11 기본 내장), 엔진은 engine\ 의 C++ DLL + FFmpeg.
+    빌드 순서: ffmpeg\ 에 FFmpeg 풀기(.github/workflows/ffmpeg.yml 결과물) → engine\build.cmd → dotnet build -c Release
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>EditNow</AssemblyName>
+    <RootNamespace>EditNow</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon Condition="Exists('app.ico')">app.ico</ApplicationIcon>
+    <PlatformTarget>x64</PlatformTarget>
+    <Version>1.0.0</Version>
+    <Product>EditNow</Product>
+    <Company>NAMU.LABS</Company>
+    <AssemblyTitle>EditNow</AssemblyTitle>
+    <Description>Video editor built around the Now line</Description>
+    <DebugType>none</DebugType>
+    <SatelliteResourceLanguages>ko</SatelliteResourceLanguages>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="Microsoft.VisualBasic" />
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Remove="docs\**;bin\**;obj\**;engine\**;ffmpeg\**;tests\**" />
+    <EmbeddedResource Include="src\i18n_en.tsv" LogicalName="i18n_en.tsv" />
+    <EmbeddedResource Include="src\Kit\kit.i18n_en.tsv" LogicalName="kit.i18n_en.tsv" />
+    <None Include="engine\build\EditNow.Engine.dll" CopyToOutputDirectory="PreserveNewest" Link="engine\EditNow.Engine.dll" />
+    <None Include="ffmpeg\bin\*.dll" CopyToOutputDirectory="PreserveNewest" Link="engine\%(Filename)%(Extension)" />
+    <None Include="effects\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="LICENSE" CopyToOutputDirectory="PreserveNewest" Link="LICENSE.txt" />
+    <None Include="docs\THIRD-PARTY.md" CopyToOutputDirectory="PreserveNewest" Link="THIRD-PARTY.md" Condition="Exists('docs\THIRD-PARTY.md')" />
+  </ItemGroup>
+</Project>

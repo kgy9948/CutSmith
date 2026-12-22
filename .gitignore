@@ -1,0 +1,13 @@
+bin/
+obj/
+out/
+*.user
+.vs/
+ffmpeg/
+engine/build/
+tests/media/
+tests/out/
+signing/
+*.jks
+*.keystore
+keystore.properties
