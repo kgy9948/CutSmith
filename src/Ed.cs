@@ -26,7 +26,7 @@ namespace EditNow
         /// <summary>가속 설정이 바뀌어 재생기를 새로 연다</summary>
         public void Reopen() { Pause(); if (Player != IntPtr.Zero) { En.en_close(Player); Player = IntPtr.Zero; } En.Reinit(); OpenPlayer(); long t = _now; Fire(); Seek(t); Reopened?.Invoke(); }
         public event Action Reopened;
-        public void ApplyPlayer() { if (Player != IntPtr.Zero) En.en_set(Player, Prefs.Quality, Prefs.UseProxy ? 1 : 0, (float)Prefs.Volume, Prefs.Readers, Prefs.CacheMB); }
+        public void ApplyPlayer() { if (Player == IntPtr.Zero) return; En.en_device(Player, Prefs.OutDev); En.en_set(Player, Prefs.Quality, Prefs.UseProxy ? 1 : 0, (float)Prefs.Volume, Prefs.Readers, Prefs.CacheMB); }
         public void Push() { if (Player != IntPtr.Zero && En.en_timeline(Player, P.ToJson(true)) != 0) Kit.Log("타임라인 전달 실패: " + En.Error); }
         public void Seek(long t, bool snap = true) { t = Math.Max(0, Math.Min(snap ? P.Snap(t) : t, P.Dur)); if (P.Dur > 0 && t >= P.Dur && !Playing) t = P.Dur; Now = t; if (Player != IntPtr.Zero) En.en_seek(Player, t >= P.Dur && P.Dur > 0 ? P.Dur - P.Frame : t); }
         public void Play(double rate = 1) { if (Player == IntPtr.Zero || P.Dur == 0) return; if (rate > 0 && _now >= P.Dur - P.Frame) { Now = 0; En.en_seek(Player, 0); } Rate = rate; Playing = true; En.en_play(Player, rate); NowChanged?.Invoke(); }

@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.6.0 (2026-12-22) — 녹음과 녹화 · Recording
+- **내레이션 녹음**(F7): 타임라인을 보며 말하면 그 자리에 놓입니다. 들리는 소리에 맞춰 자리를 잡고, 늦게 들리는 블루투스 헤드폰은 따로 보정합니다
+- **화면 · 웹캠 녹화**(Shift+F7): 화면 전체, 창 하나, 네모로 고른 곳을 녹화합니다. 웹캠 · 마이크 · 컴퓨터 소리를 함께 담을 수 있습니다
+- **따로 저장, 나란히 놓기**: 화면 · 얼굴 · 목소리를 따로 저장하고 시작 시각을 맞춰 타임라인에 놓습니다. 나중에 얼굴만 옮기거나 목소리만 다듬을 수 있습니다
+- 녹화하는 동안 작은 막대에서 잠깐 멈추고 끝냅니다. Ctrl+Shift+F9 로도 끝낼 수 있습니다
+- 녹화 중에 앱이 꺼져도 그때까지 저장된 부분을 되살립니다
+- 웹캠과 마이크는 직접 켤 때까지 켜지지 않습니다
+- 설정에서 소리 나가는 장치를 고를 수 있습니다
+- 명령줄에 `record` 를 더했습니다
+
+---
+- **Record narration** (F7): speak while the timeline plays and your voice lands in the right place. It lines up with what you hear, with a correction for late Bluetooth headphones
+- **Record screen and webcam** (Shift+F7): a whole screen, one window or an area you draw, with webcam, microphone and computer sound
+- **Saved separately, placed together**: screen, face and voice are separate files that start at the same moment, so you can move or polish each one later
+- Pause or stop from a small bar while recording, or stop with Ctrl+Shift+F9
+- If the app closes during a recording, the part already saved is recovered
+- The webcam and microphone stay off until you turn them on
+- Choose the sound output device in Settings
+- New `record` command
+
 ## 1.5.0 (2026-12-22) — 말소리 자막과 멀티캠 · Speech captions and multicam
 - **말소리로 자막 만들기**: 말을 알아듣고 자막을 제자리에 넣습니다. 이 PC 안에서만 처리하고 영상이나 소리를 인터넷으로 보내지 않습니다. 음성 모델은 처음 한 번만 받습니다(148 · 190 · 574 MB 가운데 고름). 한 문장씩 · 짧게 · 낱말마다 가운데 고를 수 있습니다
 - **글로 자르기**: 자막을 고르고 '고른 자막만큼 영상 잘라 내기' 를 누르면 그 말이 나오는 동안의 영상이 잘립니다

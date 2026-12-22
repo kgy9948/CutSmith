@@ -66,13 +66,13 @@ struct Player
         {
             if (!aRun) { std::unique_lock<std::mutex> l(mu); cv.wait_for(l, std::chrono::milliseconds(200), [&] { return quit || aRun; }); if (!aRun) continue; }
             ComPtr<IMMDeviceEnumerator> en; ComPtr<IMMDevice> dv; ComPtr<IAudioClient> ac; ComPtr<IAudioRenderClient> rc; ComPtr<IAudioClock> ck; UINT32 bf = 0; UINT64 fr = 1; HRESULT hr = CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, IID_PPV_ARGS(&en));
-            if (SUCCEEDED(hr)) hr = en->GetDefaultAudioEndpoint(eRender, eConsole, &dv); if (SUCCEEDED(hr)) hr = dv->Activate(__uuidof(IAudioClient), CLSCTX_ALL, nullptr, (void**)ac.GetAddressOf()); WAVEFORMATEX wf{WAVE_FORMAT_IEEE_FLOAT, 2, SR, SR * 8, 8, 32, 0};
+            std::string want; { std::lock_guard<std::mutex> l(mu); want = devId; } devDirty = false; if (SUCCEEDED(hr) && !want.empty()) en->GetDevice(wide(want).c_str(), &dv); if (dv) { DWORD ds = 0; if (FAILED(dv->GetState(&ds)) || ds != DEVICE_STATE_ACTIVE) dv.Reset(); } if (SUCCEEDED(hr) && !dv) hr = en->GetDefaultAudioEndpoint(eRender, eConsole, &dv); if (SUCCEEDED(hr)) hr = dv->Activate(__uuidof(IAudioClient), CLSCTX_ALL, nullptr, (void**)ac.GetAddressOf()); WAVEFORMATEX wf{WAVE_FORMAT_IEEE_FLOAT, 2, SR, SR * 8, 8, 32, 0};
             if (SUCCEEDED(hr)) hr = ac->Initialize(AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, 1500000, 0, &wf, nullptr); if (SUCCEEDED(hr)) hr = ac->GetBufferSize(&bf); if (SUCCEEDED(hr)) hr = ac->GetService(IID_PPV_ARGS(&rc)); if (SUCCEEDED(hr)) hr = ac->GetService(IID_PPV_ARGS(&ck)); if (SUCCEEDED(hr)) ck->GetFrequency(&fr);
             if (FAILED(hr)) { logf("소리 장치 없음 %s", hrStr(hr).c_str()); if (!clkOn) { clkBase = qpc(); clkOn = true; } for (int i = 0; i < 20 && aRun && !quit; i++) Sleep(50); continue; }
             bool started = false; int64_t s = 0, s0 = 0; UINT64 p0 = 0; int ep = -1; bool lost = false;
             while (!quit && aRun && !lost)
             {
-                if (ep != epoch) { ep = epoch; if (started) { ac->Stop(); ac->Reset(); } started = false; s = s0 = clkTick / TPSMP; aFlush = false; p0 = 0; }
+                if (devDirty) { lost = true; break; } if (ep != epoch) { ep = epoch; if (started) { ac->Stop(); ac->Reset(); } started = false; s = s0 = clkTick / TPSMP; aFlush = false; p0 = 0; }
                 TLP t; { std::lock_guard<std::mutex> l(mu); t = tl; } UINT32 pad = 0; if (FAILED(ac->GetCurrentPadding(&pad))) { lost = true; break; } UINT32 room = bf - pad; bool wrote = false;
                 while (room >= 480 && aRun && ep == epoch) { UINT32 n = std::min<UINT32>(room, 960); mix.render(*t, s, n, buf.data()); float v = outVol; if (v != 1) for (UINT32 i = 0; i < n * 2; i++) buf[i] *= v; BYTE* d; if (FAILED(rc->GetBuffer(n, &d))) { lost = true; break; } memcpy(d, buf.data(), (size_t)n * 8); rc->ReleaseBuffer(n, 0); s += n; room -= n; wrote = true; }
                 if (!started && ep == epoch) { if (FAILED(ac->Start())) lost = true; started = true; }
@@ -112,6 +112,10 @@ API void __stdcall en_state(void* h, State* s)
     if (!h) { memset(s, 0, sizeof *s); return; }
     auto& p = *(Player*)h; s->playing = p.playing; s->pos = p.pos; s->warp = p.gpu->warp; s->renderW = p.rw; s->renderH = p.rh; s->dropped = p.dropped; s->fps = p.fps; { std::lock_guard<std::mutex> l(p.mix.lvMu); s->l = p.mix.mL; s->r = p.mix.mR; p.mix.mL = p.mix.mR = 0; } s->vram = gCnt.vram; s->readers = gCnt.readers; s->hw = gCnt.hwFrames > 0;
 }
+/// 소리 나가는 장치 (빈 글이면 Windows 기본 장치). 없어진 장치면 기본 장치로
+API void __stdcall en_device(void* h, const char* id) { if (!h) return; auto& p = *(Player*)h; std::lock_guard<std::mutex> l(p.mu); if (p.devId != id) { p.devId = id; p.devDirty = true; } }
+/// 지금(QPC 초)과 그때 들리고 있는 타임라인 시각. 재생 중이 아니면 0 을 돌려준다
+API int __stdcall en_clock(void* h, double* q, int64_t* t) { if (!h) return 0; auto& p = *(Player*)h; *q = qpc(); *t = p.clock(); return p.playing && p.clkOn ? 1 : 0; }
 API int __stdcall en_levels(void* h, int64_t* ids, float* lr, int cap) { auto& p = *(Player*)h; std::lock_guard<std::mutex> l(p.mix.lvMu); int n = 0; for (auto& k : p.mix.levels) { if (n >= cap) break; ids[n] = k.first; lr[n * 2] = k.second.first; lr[n * 2 + 1] = k.second.second; n++; k.second = {0, 0}; } return n; }
 /// 쉬는 동안 디코더와 텍스처를 놓아 준다
 API void __stdcall en_trim(void* h) { if (!h) return; auto& p = *(Player*)h; if (p.playing) return; std::lock_guard<std::mutex> l(p.muComp); p.comp.pool->clear(); p.comp.stills.clear(); p.comp.stillBytes = 0; p.gpu->trim(); }

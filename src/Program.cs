@@ -26,7 +26,7 @@ namespace EditNow
     /// <summary>EditNow 명령줄: 화면 없이 정보 · 자르기 · 잇기 · 프로젝트 내보내기</summary>
     static class CliApp
     {
-        static readonly string[] Verbs = { "help", "version", "info", "hw", "cut", "join", "export", "run", "proxy", "captions" };
+        static readonly string[] Verbs = { "help", "version", "info", "hw", "cut", "join", "export", "run", "proxy", "captions", "record" };
         public static bool Is(string s) => Verbs.Contains(s);
         static long Time(string s) { double r = 0; foreach (var p in s.Split(':')) r = r * 60 + double.Parse(p, System.Globalization.CultureInfo.InvariantCulture); return (long)Math.Round(r * En.TPS); }
         public static int Run(string[] args)
@@ -43,6 +43,12 @@ namespace EditNow
                     case "cut": { string from = Cli.Opt(a, "--from", "0"), to = Cli.Opt(a, "--to"), o = Cli.Opt(a, "-o") ?? Cli.Opt(a, "--out"), mode = Cli.Opt(a, "--mode", "smart"); if (a.Count < 1 || o == null) { Cli.Err(Help); return 2; } e.Edition = Edition.Cuts; var er = e.AddFiles(new[] { a[0] }); if (er.Count > 0) { Cli.Err(er[0]); return 1; } var c = e.P.Main.Clips[0]; long t0 = Time(from), t1 = to == null ? c.Dur : Time(to); e.Do("cut", () => { c.In = t0; c.Dur = Math.Max(e.P.Frame, e.P.Snap(Math.Min(t1, e.P.Media[0].Dur) - t0)); }); return Export(e, a, o, mode); }
                     case "join": { string o = Cli.Opt(a, "-o") ?? Cli.Opt(a, "--out"), mode = Cli.Opt(a, "--mode", "smart"); if (a.Count < 2 || o == null) { Cli.Err(Help); return 2; } e.Edition = Edition.Cuts; var er = e.AddFiles(a.Where(x => !x.StartsWith("--"))); if (er.Count > 0) { Cli.Err(string.Join("\n", er)); return 1; } return Export(e, a, o, mode); }
                     case "export": { string o = Cli.Opt(a, "-o") ?? Cli.Opt(a, "--out"), mode = Cli.Opt(a, "--mode", "encode"); if (a.Count < 1 || o == null) { Cli.Err(Help); return 2; } e.Open(a[0]); var miss = e.P.Media.Where(m => m.Missing).ToList(); if (miss.Count > 0) { Cli.Err(I18n.F("찾을 수 없는 파일: {0}", string.Join(", ", miss.Select(m => m.Path)))); return 1; } return Export(e, a, o, mode); }
+                    case "record":
+                        {
+                            string o = Cli.Opt(a, "-o") ?? Cli.Opt(a, "--out"), win = Cli.Opt(a, "--window"), cam = Cli.Opt(a, "--cam"), scr = Cli.Opt(a, "--screen"), mic = Cli.Opt(a, "--mic"), snd = Cli.Opt(a, "--sound"); double sec = double.Parse(Cli.Opt(a, "--seconds", "0"), System.Globalization.CultureInfo.InvariantCulture), fps = double.Parse(Cli.Opt(a, "--fps", "60"), System.Globalization.CultureInfo.InvariantCulture); if (o == null || sec <= 0 || (win == null && cam == null && scr == null && mic == null && snd == null)) { Cli.Err(Help); return 2; } o = Path.GetFullPath(o); Rec.Devices(out var mics, out var outs, out var cams); Rec.Dev Pick(List<Rec.Dev> l, string q, string what) { var x = q == "default" ? l.FirstOrDefault() : l.FirstOrDefault(d => d.Name.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0); if (x == null) throw new Exception(I18n.F("{0} 장치를 찾지 못했습니다: {1}", I18n.T(what), q)); return x; }
+                            var j = (Dictionary<string, object>)MiniJson.O("kind", "none", "cursor", !a.Remove("--no-cursor")); if (win != null) { var w = RecSrc.Windows().FirstOrDefault(x => x.Title.IndexOf(win, StringComparison.OrdinalIgnoreCase) >= 0); if (w == null) throw new Exception(I18n.F("창을 찾지 못했습니다: {0}", win)); w.Json(j); } else if (cam != null) { j["kind"] = "camera"; j["id"] = Pick(cams, cam, "웹캠").Id; } else if (scr != null) { var l = RecSrc.Screens(); l[Math.Max(0, Math.Min(l.Count - 1, int.Parse(scr) - 1))].Json(j); } bool vid = win != null || cam != null || scr != null; if (snd != null) { j["audio"] = "sys"; j["audioId"] = Pick(outs, snd, "소리").Id; } else if (mic != null && !vid) { j["audio"] = "mic"; j["audioId"] = Pick(mics, mic, "마이크").Id; mic = null; }
+                            var rs = new List<Rec>(); try { rs.Add(Rec.Open(j, out string er)); if (er != null) throw new Exception(Rec.Why(er)); if (mic != null) { rs.Add(Rec.Open(MiniJson.O("kind", "none", "audio", "mic", "audioId", Pick(mics, mic, "마이크").Id), out er)); if (er != null) throw new Exception(Rec.Why(er)); } for (int i = 0; i < 100 && vid && (rs[0].Now.Flags & 2) != 0 && (rs[0].Now.Flags & 4) == 0; i++) System.Threading.Thread.Sleep(50); if ((rs[0].Now.Flags & 4) != 0) throw new Exception(Rec.Why(rs[0].Error)); System.Threading.Thread.Sleep(200); double at = Rec.Clock + .05; for (int i = 0; i < rs.Count; i++) { er = rs[i].Go(i == 0 ? o : Path.ChangeExtension(o, null) + " " + I18n.T("마이크") + ".wav", at, MiniJson.O("fn", fps, "vcodec", "h264", "encoder", Prefs.Encoder, "q", 22.0, "speed", 0.0)); if (er != null) throw new Exception(er); } while (Rec.Clock < at + sec) { System.Threading.Thread.Sleep(20); var s = rs[0].Now; Cli.Progress(Rec.Tm(s.Secs)); if (s.Status < 0) break; } Cli.ProgressEnd(); double q = Rec.Clock; foreach (var r in rs) { er = r.Stop(q); if (er != null) throw new Exception(er); Cli.Out(I18n.F("끝났습니다: {0}", r.Out)); Cli.JsonOut(r.Info); } return 0; } finally { foreach (var r in rs) r?.Dispose(); }
+                        }
                     case "captions":
                         {
                             string o = Cli.Opt(a, "-o") ?? Cli.Opt(a, "--out"), md = Cli.Opt(a, "--model", "turbo"), lang = Cli.Opt(a, "--lang", "auto"), st = Cli.Opt(a, "--style", "normal"); bool cpu = a.Remove("--cpu"); var m = Speech.Models.FirstOrDefault(x => x.Id == md); int si = Array.IndexOf(new[] { "normal", "short", "word" }, st); if (a.Count < 1 || o == null || m == null || si < 0 || !Speech.Langs.Contains(lang)) { Cli.Err(Help); return 2; } e.Edition = Edition.Edits; if (a[0].EndsWith(".enow", StringComparison.OrdinalIgnoreCase)) e.Open(a[0]); else { var er = e.AddFiles(new[] { a[0] }); if (er.Count > 0) { Cli.Err(er[0]); return 1; } }
@@ -74,7 +80,10 @@ namespace EditNow
         --quality 1-100  --kbps N  --speed 0-2  --height N  --10bit  --audio aac | opus | flac | none
         --start time  --end time
   EditNow captions <file|project.enow> -o <captions.srt|.ass>   speech to captions, on this PC only
-        --model base | small | turbo (downloaded once)  --lang auto | ko | en | ja …  --style normal | short | word  --cpu";
+        --model base | small | turbo (downloaded once)  --lang auto | ko | en | ja …  --style normal | short | word  --cpu
+  EditNow record -o <output.mp4|.wav> --seconds N
+        --screen 1 | --window ""title"" | --cam ""name""   --sound default | ""name""   --mic default | ""name""
+        --fps 30 | 60  --no-cursor";
         const string HelpKo = @"EditNow 명령줄
 
   EditNow info <파일>…                         파일 정보를 JSON 으로
@@ -87,7 +96,13 @@ namespace EditNow
         --quality 1-100  --kbps N  --speed 0-2  --height N  --10bit  --audio aac | opus | flac | none
         --start 시각  --end 시각
   EditNow captions <파일|프로젝트.enow> -o <자막.srt|.ass>      말소리를 자막으로 (이 PC 안에서만)
-        --model base | small | turbo (처음 한 번 받음)  --lang auto | ko | en | ja …  --style normal | short | word  --cpu";
+        --model base | small | turbo (처음 한 번 받음)  --lang auto | ko | en | ja …  --style normal | short | word  --cpu
+  EditNow record -o <output.mp4|.wav> --seconds N
+        --screen 1 | --window ""title"" | --cam ""name""   --sound default | ""name""   --mic default | ""name""
+        --fps 30 | 60  --no-cursor
+  EditNow record -o <결과.mp4|.wav> --seconds 초
+        --screen 1 | --window ""제목"" | --cam ""이름""   --sound default | ""이름""   --mic default | ""이름""
+        --fps 30 | 60  --no-cursor";
     }
 
     /// <summary>시험용: 화면과 같은 편집 동작을 글로 적은 순서대로 한다</summary>
@@ -135,6 +150,7 @@ namespace EditNow
             {
                 Kit.Set("theme", th); Kit.ApplyTheme(); var f = new MainForm { StartPosition = FormStartPosition.Manual, Location = new Point(30, 20) }; f.Show(); Pump(400); if (pj == null) Take(f, Path.Combine(dir, "empty-" + th + suf + ".png")); else { if (pj.EndsWith(".enow")) f.OpenFile(Path.GetFullPath(pj)); else f.AddOnStart(new[] { Path.GetFullPath(pj) }); f.Shot(at); int tab = a.Contains("--fx") ? 3 : a.Contains("--mixer") ? 2 : a.Contains("--subs") ? 1 : 0; f.Tab(tab); Pump(1800); if (tab == 2) { Prefs.Volume = 0; Ed.I.ApplyPlayer(); Ed.I.Play(); Pump(900); } Take(f, Path.Combine(dir, "main-" + (tab == 3 ? "fx-" : tab == 2 ? "mixer-" : tab == 1 ? "subs-" : "") + th + suf + ".png")); }
                 if (a.Contains("--tools")) { var m = f.ToolsMenuX(); m.Show(f, new Point(760, 40)); Pump(500); using (var b = new Bitmap(m.Width, m.Height)) { m.DrawToBitmap(b, new Rectangle(0, 0, b.Width, b.Height)); b.Save(Path.Combine(dir, "tools-" + th + suf + ".png")); } m.Close(); Queue.Items.Add(new Queue.Item { Out = "C:\\영상\\여행.mp4", P = 1, State = 2 }); Queue.Items.Add(new Queue.Item { Out = "C:\\영상\\여행 세로.mp4", P = .42, State = 1 }); QueueForm.Show_(f); Pump(300); var qf = Application.OpenForms.OfType<QueueForm>().First(); Take(qf, Path.Combine(dir, "queue-" + th + suf + ".png")); qf.Close(); Queue.Items.Clear(); var sc = new ScopeForm(Ed.I, f); sc.Show(); Pump(700); Take(sc, Path.Combine(dir, "scope-" + th + suf + ".png")); sc.Close(); }
+                if (a.Contains("--rec")) { var vs = Ed.I.P.Media.Where(x => x.Kind == "video").Select(x => x.Path).ToList(); Rec.TestScr = vs[0]; Rec.TestCam = vs[1 % vs.Count]; Rec.Folder = "C:\\"; Kit.Set("rec.count", true); var rf = new RecForm(Ed.I, f); rf.Show(); rf.Tick_("cam", true); rf.Tick_("mic", true); Pump(1500); Take(rf, Path.Combine(dir, "rec-" + th + suf + ".png")); rf.Close(); var nf = new NarrForm(Ed.I, f); nf.Show(); Pump(500); Take(nf, Path.Combine(dir, "narr-" + th + suf + ".png")); nf.Close(); Kit.Set("rec.dir", null); }
                 if (a.Contains("--seq"))
                 {
                     void Sh(string n, Form d, int ms = 900) { d.StartPosition = FormStartPosition.Manual; d.Location = new Point(80, 60); d.Show(f); Pump(ms); Take(d, Path.Combine(dir, n + "-" + th + suf + ".png")); d.Close(); d.Dispose(); }

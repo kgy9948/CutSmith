@@ -5,5 +5,5 @@ g() { n=$1; shift; ( for x in "$@"; do case $x in *.py*) python -X utf8 tests/$x
 case $1 in
  1) g a cuts cuts2 cuts3 quiet t_cuts.py & g b edits1 edits2 edits3 t_edits.py & g c seq1 seq2 seq3 seq4 t_seq.py & wait; cat tests/out/all_[abc].txt;;
  2) g d acts1 acts2 t_acts.py afx fxcheck & g e tools1 tools2 tools3 tools4 tools5 t_tools.py & g f smart1 smart2 smart3 t_smart.py prores & wait; cat tests/out/all_[def].txt;;
- 3) g h t_misc.py "t_lossless.py 1" "t_lossless.py 2" t_export.py & g i ui_now ui_classic & wait; cat tests/out/all_[hi].txt;;
+ 3) g h t_rec.py t_misc.py "t_lossless.py 1" "t_lossless.py 2" t_export.py & g i ui_now ui_classic & wait; cat tests/out/all_[hi].txt;;
 esac

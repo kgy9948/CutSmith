@@ -30,7 +30,7 @@ namespace EditNow
         [DllImport(D)] public static extern void en_set(IntPtr h, double quality, int proxy, float volume, int readers, int cacheMB);
         [DllImport(D)] public static extern void en_state(IntPtr h, out State s);
         [DllImport(D)] public static extern int en_levels(IntPtr h, [Out] long[] ids, [Out] float[] lr, int cap);
-        [DllImport(D)] public static extern void en_trim(IntPtr h);
+        [DllImport(D)] public static extern void en_trim(IntPtr h); [DllImport(D)] public static extern void en_device(IntPtr h, [MarshalAs(U8)] string id);
         [DllImport(D)] public static extern int en_frame(IntPtr h, long t, int w, int hh, IntPtr bgra);
         [DllImport(D)] static extern IntPtr en_fxerror(IntPtr h, [MarshalAs(U8)] string id);
         [DllImport(D)] public static extern void en_fxreload(IntPtr h);
@@ -69,7 +69,7 @@ namespace EditNow
         public static string UserFxDir => Path.Combine(Kit.DataDir, "effects");
 
         public static string Str(IntPtr p) { if (p == IntPtr.Zero) return ""; int n = 0; while (Marshal.ReadByte(p, n) != 0) n++; var b = new byte[n]; Marshal.Copy(p, b, 0, n); return Encoding.UTF8.GetString(b); }
-        public static string Error => Str(en_error());
+        public static string Error => Str(en_error()); public static string InfoText => Str(en_info());
         public static string FxError(IntPtr h, string id) => Str(en_fxerror(h, id));
         delegate int Fill(byte[] b, int cap);
         static object Json(Fill f) { var b = new byte[65536]; int n = f(b, b.Length); if (n < 0) { b = new byte[-n]; n = f(b, b.Length); } return n <= 0 ? null : MiniJson.Parse(Encoding.UTF8.GetString(b, 0, n)); }
@@ -107,6 +107,7 @@ namespace EditNow
         public static bool Snap { get => Kit.GetBool("snap", true); set => Kit.Set("snap", value); }
         public static int AutoSaveSec { get => (int)Kit.GetNum("autosave", 20); set => Kit.Set("autosave", value); }
         public static Edition Edition { get => (Edition)Math.Max(0, Math.Min((int)EditionInfo.Max, (int)Kit.GetNum("edition", 0))); set => Kit.Set("edition", (int)value); }
+        public static string OutDev { get => Kit.Get("out.dev", ""); set => Kit.Set("out.dev", value); }
         public static string LastDir { get => Kit.Get("lastdir", ""); set => Kit.Set("lastdir", value); }
     }
 
