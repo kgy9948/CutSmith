@@ -12,10 +12,12 @@ namespace EditNow
     {
         public static object Info; public static volatile bool Busy; public static event Action Ready; static string FileP => Path.Combine(Kit.DataDir, "hw.json"); static string _sig;
         static string Sig() { if (_sig != null) return _sig; var o = En.Gpus(); return _sig = Kit.Version + "|" + MiniJson.Write(o); }
+        static bool _tried; public static bool Failed => _tried && !Busy && Info == null;
+        /// <summary>가속을 확인한다. Ready 는 결과가 새로 생겼을 때만 부른다: 이미 아는데 또 부르면, Ready 를 받아 화면을 다시 그리는 쪽에서 끝없이 되풀이된다 (1.7.0 까지 처음 설정이 멈추던 원인)</summary>
         public static void Start(bool force = false)
         {
-            if (Busy) return; if (!force && Info == null) try { var o = MiniJson.Parse(File.ReadAllText(FileP)); if (MiniJson.Str(o, "sig") == Sig()) Info = MiniJson.Get(o, "hw"); } catch { }
-            if (Info != null && !force) { Ready?.Invoke(); return; } Busy = true; var th = new Thread(() => { Detect(); Busy = false; Ready?.Invoke(); }) { IsBackground = true, Priority = ThreadPriority.BelowNormal }; th.Start();
+            if (Busy || (!force && (Info != null || _tried))) return; if (!force) try { var o = MiniJson.Parse(File.ReadAllText(FileP)); if (MiniJson.Str(o, "sig") == Sig()) Info = MiniJson.Get(o, "hw"); } catch { }
+            if (Info != null && !force) { Ready?.Invoke(); return; } _tried = true; Busy = true; var th = new Thread(() => { Detect(); Busy = false; Ready?.Invoke(); }) { IsBackground = true, Priority = ThreadPriority.BelowNormal }; th.Start();
         }
         public static object Now() { if (Info == null) { try { var o = MiniJson.Parse(File.ReadAllText(FileP)); if (MiniJson.Str(o, "sig") == Sig()) Info = MiniJson.Get(o, "hw"); } catch { } if (Info == null) Detect(); } return Info; }
         static void Detect() { try { Info = En.Detect(); File.WriteAllText(FileP, MiniJson.Write(MiniJson.O("sig", Sig(), "hw", Info))); } catch (Exception ex) { Kit.Log("가속 확인: " + ex.Message); } }

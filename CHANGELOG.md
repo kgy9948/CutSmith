@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.1 (2026-12-24) — 처음 설정이 멈추던 문제 · Setup freeze
+- **고침**: 처음 설정 2단계(속도와 메모리)에서 앱이 멈추던 문제. 가속 확인이 끝나면 화면을 끝없이 다시 그렸습니다
+- 가속을 확인하지 못했을 때 그렇다고 알려 줍니다
+
+---
+- **Fixed**: the app froze on step 2 of the first-run setup (Speed and memory). It kept redrawing the page once the hardware check finished
+- The setup now says so when the hardware check fails
+
 ## 1.7.0 (2026-12-22) — 도구 50여 가지 · Fifty more tools
 **합성**
 - 펜 마스크: 점을 찍어 원하는 모양으로 가리고 곡선으로 부드럽게. 마스크가 움직이는 것을 따라가게도 됩니다

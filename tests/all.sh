@@ -7,4 +7,5 @@ case $1 in
  2) g d acts1 acts2 t_acts.py afx fxcheck & g e tools1 tools2 tools3 tools4 tools5 t_tools.py & g f smart1 smart2 smart3 t_smart.py prores & wait; cat tests/out/all_[def].txt;;
  4) sh tests/run.sh more1 & sh tests/run.sh more2 & sh tests/run.sh more3 & wait; sh tests/run.sh more4 & sh tests/run.sh more5 & sh tests/run.sh more6 & wait; sh tests/run.sh more7; sh tests/run.sh more8; python -X utf8 tests/t_more.py | grep -vE " ok ";;
  3) g h t_rec.py t_misc.py "t_lossless.py 1" "t_lossless.py 2" t_export.py & g i ui_now ui_classic & wait; cat tests/out/all_[hi].txt;;
+ 5) python tests/t_first.py "${2:-bin/Release}" | grep -vE "^ok";;
 esac
