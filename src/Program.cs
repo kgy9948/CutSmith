@@ -15,7 +15,7 @@ namespace EditNow
         [STAThread]
         static int Main(string[] args)
         {
-            Kit.Meta = new AppMeta { Name = "EditNow", Repo = "kgy9948/EditNow", Brand = Color.FromArgb(0xEE, 0x5A, 0x6F), DescKo = "지금 선 하나로 자르고 잇는 영상 편집기", DescEn = "Video editor built around the Now line", UpdateKo = "EditNow 가 닫혔다가 다시 열립니다. 먼저 프로젝트를 저장하고, 내보내기나 자막 만들기가 끝난 뒤에 하세요. 프로젝트 · 프록시 · 받아 둔 음성 모델은 그대로입니다.", UpdateEn = "EditNow closes and opens again. Save your project first, and wait for exports or caption jobs to finish. Projects, proxies and downloaded speech models stay as they are.", Cli = true };
+            Kit.Meta = new AppMeta { Name = "CutSmith", OldNames = new[] { "EditNow" }, Repo = "kgy9948/CutSmith", Brand = Color.FromArgb(0xB6, 0x27, 0x79), BrandDark = Color.FromArgb(0xE0, 0x6D, 0xAF), DescKo = "지금 선 하나로 자르고 잇는 영상 편집기", DescEn = "Video editor built around the Now line", UpdateKo = "CutSmith 가 닫혔다가 다시 열립니다. 먼저 프로젝트를 저장하고, 내보내기나 자막 만들기가 끝난 뒤에 하세요. 프로젝트 · 프록시 · 받아 둔 음성 모델은 그대로입니다.", UpdateEn = "CutSmith closes and opens again. Save your project first, and wait for exports or caption jobs to finish. Projects, proxies and downloaded speech models stay as they are.", Cli = true };
             if (Updater.HandleApplyUpdate(args)) return 0; if (args.Length >= 2 && args[0] == "--shot") return Shot.Run(args); if (args.Length >= 2 && args[0] == "--uitest") return UiTest.Run(args); if (args.Length > 0 && (args[0] == "--help" || args[0] == "-h" || args[0] == "/?")) return CliApp.Run(new[] { "help" }); if (args.Length > 0 && CliApp.Is(args[0])) return CliApp.Run(args);
             string file = args.FirstOrDefault(File.Exists); if (file == null && !Kit.SingleInstance()) return 0; if (file != null) { file = Path.GetFullPath(file); Kit.SingleInstance(); } bool first = true;
             Kit.RunGui(() => { var f = new MainForm(); if (first && file != null) f.Shown += (s, e) => f.BeginInvoke(new Action(() => { if (file.EndsWith(".enow", StringComparison.OrdinalIgnoreCase)) f.OpenFile(file); else f.AddOnStart(args.Where(File.Exists).ToArray()); })); first = false; return f; }); return 0;
@@ -68,36 +68,36 @@ namespace EditNow
             if (mode != "encode") { string why = e.WhyNotLossless(); if (why != null) { Cli.Err(I18n.F("원본 그대로 내보낼 수 없는 까닭: {0}", I18n.T(why))); return 1; } } int r = x.Run(e, Prog, out var info); Cli.ProgressEnd(); return Done(r, info, o);
         }
         static string Help => I18n.En ? HelpEn : HelpKo;
-        const string HelpEn = @"EditNow command line
+        const string HelpEn = @"CutSmith command line
 
-  EditNow info <file>…                         file details as JSON
-  EditNow hw                                   hardware acceleration that works on this PC
-  EditNow cut <file> --from 0:10 --to 0:20 -o <output>
-  EditNow join <file> <file>… -o <output>
+  CutSmith info <file>…                         file details as JSON
+  CutSmith hw                                   hardware acceleration that works on this PC
+  CutSmith cut <file> --from 0:10 --to 0:20 -o <output>
+  CutSmith join <file> <file>… -o <output>
         --mode smart | key | encode            keep the original (default smart) or re-encode
-  EditNow export <project.enow> -o <output>
+  CutSmith export <project.enow> -o <output>
         --codec h264 | hevc | av1 | prores     --encoder auto | nvenc | amf | qsv | sw
         --quality 1-100  --kbps N  --speed 0-2  --height N  --10bit  --audio aac | opus | flac | none
         --start time  --end time
-  EditNow captions <file|project.enow> -o <captions.srt|.ass>   speech to captions, on this PC only
+  CutSmith captions <file|project.enow> -o <captions.srt|.ass>   speech to captions, on this PC only
         --model base | small | turbo (downloaded once)  --lang auto | ko | en | ja …  --style normal | short | word | karaoke  --english  --cpu
-  EditNow record -o <output.mp4|.wav> --seconds N
+  CutSmith record -o <output.mp4|.wav> --seconds N
         --screen 1 | --window ""title"" | --cam ""name""   --sound default | ""name""   --mic default | ""name""
         --fps 30 | 60  --no-cursor";
-        const string HelpKo = @"EditNow 명령줄
+        const string HelpKo = @"CutSmith 명령줄
 
-  EditNow info <파일>…                         파일 정보를 JSON 으로
-  EditNow hw                                   이 PC 에서 되는 하드웨어 가속
-  EditNow cut <파일> --from 0:10 --to 0:20 -o <결과>
-  EditNow join <파일> <파일>… -o <결과>
+  CutSmith info <파일>…                         파일 정보를 JSON 으로
+  CutSmith hw                                   이 PC 에서 되는 하드웨어 가속
+  CutSmith cut <파일> --from 0:10 --to 0:20 -o <결과>
+  CutSmith join <파일> <파일>… -o <결과>
         --mode smart | key | encode            원본 그대로(기본 smart) 또는 다시 인코딩
-  EditNow export <프로젝트.enow> -o <결과>
+  CutSmith export <프로젝트.enow> -o <결과>
         --codec h264 | hevc | av1 | prores     --encoder auto | nvenc | amf | qsv | sw
         --quality 1-100  --kbps N  --speed 0-2  --height N  --10bit  --audio aac | opus | flac | none
         --start 시각  --end 시각
-  EditNow captions <파일|프로젝트.enow> -o <자막.srt|.ass>      말소리를 자막으로 (이 PC 안에서만)
+  CutSmith captions <파일|프로젝트.enow> -o <자막.srt|.ass>      말소리를 자막으로 (이 PC 안에서만)
         --model base | small | turbo (처음 한 번 받음)  --lang auto | ko | en | ja …  --style normal | short | word | karaoke  --english  --cpu
-  EditNow record -o <결과.mp4|.wav> --seconds 초
+  CutSmith record -o <결과.mp4|.wav> --seconds 초
         --screen 1 | --window ""제목"" | --cam ""이름""   --sound default | ""이름""   --mic default | ""이름""
         --fps 30 | 60  --no-cursor";
     }

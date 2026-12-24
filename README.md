@@ -1,11 +1,13 @@
-# EditNow
+# CutSmith
+
+(옛 이름: EditNow · Formerly EditNow)
 
 **'지금' 선 하나로 자르고 잇는 영상 편집기 — 원본 화질 그대로, GPU 로 빠르게, 메모리는 적게.**
 **A video editor built around the Now line — original quality, GPU-fast, light on memory.**
 
-**[🌐 웹사이트 · Website](https://kgy9948.github.io/EditNow/)** · [다운로드 · Download](../../releases/latest)
+**[🌐 웹사이트 · Website](https://kgy9948.github.io/CutSmith/)** · [다운로드 · Download](../../releases/latest)
 
-![EditNow](docs/img/main-dark.png)
+![CutSmith](docs/img/main-dark.png)
 
 ## 세 판
 설치는 하나, 프로젝트 파일도 하나입니다. 아래 판에서 만든 프로젝트를 위 판에서 그대로 엽니다.
@@ -89,15 +91,15 @@ NVIDIA · Intel 에서 문제가 있으면 앱의 설정 › 정보 › 버그 �
 
 1.3.0 으로 세 번 잰 값 가운데 큰 쪽입니다. 4K 60fps 세 겹은 이 GPU 의 디코드 한계(초당 약 165장)를 넘어 끊기며, 프록시를 만들면 놓치는 프레임 없이 재생됩니다.
 
-클립이 2,001개일 때 편집 하나를 처리하는 데 약 0.01초가 걸립니다. 같은 파일을 쓰는 클립은 수천 개여도 디코더를 2개만 엽니다. 상한은 설정 › 미리보기 · 메모리에서 바꿉니다. `EditNow.exe --uitest 결과.txt 영상.mp4 --mem` 으로 다시 잴 수 있습니다.
+클립이 2,001개일 때 편집 하나를 처리하는 데 약 0.01초가 걸립니다. 같은 파일을 쓰는 클립은 수천 개여도 디코더를 2개만 엽니다. 상한은 설정 › 미리보기 · 메모리에서 바꿉니다. `CutSmith.exe --uitest 결과.txt 영상.mp4 --mem` 으로 다시 잴 수 있습니다.
 
 ## CLI
 ```
-EditNow info 영상.mp4
-EditNow hw
-EditNow cut 영상.mp4 --from 0:10 --to 0:20 -o 결과.mp4
-EditNow join 1.mp4 2.mp4 -o 결과.mp4
-EditNow export 프로젝트.enow -o 결과.mp4 --codec hevc --quality 70
+CutSmith info 영상.mp4
+CutSmith hw
+CutSmith cut 영상.mp4 --from 0:10 --to 0:20 -o 결과.mp4
+CutSmith join 1.mp4 2.mp4 -o 결과.mp4
+CutSmith export 프로젝트.enow -o 결과.mp4 --codec hevc --quality 70
 ```
 종료 코드: 0 성공 · 1 실패 · 2 잘못된 인자 · 3 엔진 시작 실패
 
@@ -106,29 +108,29 @@ EditNow export 프로젝트.enow -o 결과.mp4 --codec hevc --quality 70
 |---|---|
 | 관리자 권한 | X |
 | 자동 실행 | X |
-| LauncherNow 실행 · 관리 · 업데이트 | O |
+| NowDock 실행 · 관리 · 업데이트 | O |
 | 앱 자체 자동 업데이트 | O |
 | CLI | O |
 | 필요한 것 | Windows 10 · 11 64비트 |
 
 ## 라이선스와 GPL
-EditNow 는 **GPL-3.0-or-later** 입니다. x264 · x265 가 들어간 FFmpeg 을 함께 배포하기 때문에 앱 전체가 GPL 을 따릅니다.
+CutSmith 는 **GPL-3.0-or-later** 입니다. x264 · x265 가 들어간 FFmpeg 을 함께 배포하기 때문에 앱 전체가 GPL 을 따릅니다.
 - 앱을 쓰는 것, 만든 영상을 팔거나 공개하는 것에는 제한이 없습니다. GPL 은 영상에 적용되지 않습니다
-- EditNow 를 고쳐서 나눠 줄 때는 고친 소스도 GPL 로 공개해야 합니다
+- CutSmith 를 고쳐서 나눠 줄 때는 고친 소스도 GPL 로 공개해야 합니다
 - FFmpeg 과 라이브러리의 원본 소스는 릴리스에 첨부합니다. 목록은 [docs/THIRD-PARTY.md](docs/THIRD-PARTY.md)
 
-다른 Now 앱은 대부분 MIT 이지만 EditNow 는 다릅니다.
+다른 Now 앱은 대부분 MIT 이지만 CutSmith 는 다릅니다.
 
 ## 빌드
 1. `.github/workflows/ffmpeg.yml` 로 만든 FFmpeg 을 `ffmpeg\` 에 풉니다 (릴리스의 소스 묶음으로 직접 만들어도 됩니다)
 2. `.github/workflows/whisper.yml` 로 만든 whisper.cpp 를 `whisper\` 에 풉니다 (말소리 자막)
-3. `engine\build.cmd` (Visual Studio 2022 C++ x64) → `engine\build\EditNow.Engine.dll`
+3. `engine\build.cmd` (Visual Studio 2022 C++ x64) → `engine\build\CutSmith.Engine.dll`
 4. `dotnet build -c Release`
 
 시험: `tests\all.sh 1` · `2` · `3` (편집 동작 · 결과 파일 · 화면 조작), `tests\t_speech.py` (말소리 자막). 화면 조작 시험은 보이지 않는 데스크톱에서 돕니다.
 
 ## English
-EditNow keeps the cut point — the **Now line** — fixed in the middle of the screen while the film moves under it. Line it up and press `S` to split, `Q` to trim before, `W` to trim after. **Smart cut** exports at original quality, re-encoding only a few frames at each cut; **keyframe cut** re-encodes nothing. You can also re-encode to H.264, HEVC, AV1 or ProRes.
+CutSmith keeps the cut point — the **Now line** — fixed in the middle of the screen while the film moves under it. Line it up and press `S` to split, `Q` to trim before, `W` to trim after. **Smart cut** exports at original quality, re-encoding only a few frames at each cut; **keyframe cut** re-encodes nothing. You can also re-encode to H.264, HEVC, AV1 or ProRes.
 
 One install and one project format cover three editions: **Cuts**, **Edits** (tracks, smooth zoom and pan, crop, captions, mixer, transitions, speed, colour) and **Acts** (chroma key, effects, masks, keyframes, sound FX, LUTs, extensions). All three are out. **Captions from speech** run on your PC only (whisper.cpp; the model is downloaded once), and there are multicam, nested and multiple timelines, and three-point editing. Acts adds chroma key, 84 video effects, 43 audio effects, 20 blend modes, masks, adjustment layers and keyframes.
 

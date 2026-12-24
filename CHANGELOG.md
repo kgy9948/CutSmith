@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.8.0 (2026-12-25) — 새 이름 CutSmith (옛 이름 EditNow) · New name: CutSmith (formerly EditNow)
+- **이름이 CutSmith 로 바뀌었습니다** (옛 이름 EditNow). 설정과 기록은 그대로 이어집니다. 업데이트하면 바로 가기 이름도 함께 바뀝니다. 명령줄 이름은 `cutsmith` 이고, `editnow` 도 계속 됩니다
+- 새 아이콘과 새 시작 애니메이션, 새 포인트 색
+- **업데이트한 뒤 다시 켜기** (설정 › 업데이트): 끄면 새 버전으로 바꾸기만 하고 편집기를 다시 열지 않습니다
+
+---
+- **The editor is now called CutSmith** (formerly EditNow). Your settings and records carry over, and the shortcuts are renamed when you update. The command is now `cutsmith`; `editnow` keeps working
+- New icon, new startup animation and a new accent colour
+- **Reopen after updating** (Settings › Updates): when off, it only installs the new version and does not open the editor again
+
 ## 1.7.1 (2026-12-24) — 처음 설정이 멈추던 문제 · Setup freeze
 - **고침**: 처음 설정 2단계(속도와 메모리)에서 앱이 멈추던 문제. 가속 확인이 끝나면 화면을 끝없이 다시 그렸습니다
 - 가속을 확인하지 못했을 때 그렇다고 알려 줍니다

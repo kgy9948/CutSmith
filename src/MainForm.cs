@@ -38,7 +38,7 @@ namespace EditNow
         static Rectangle _bounds;
         public MainForm()
         {
-            KeyEdit.Load(); _ed0 = E.Edition; T.DpiScale = T.FormScale(this); var t = T.Cur; Text = "EditNow"; try { Icon = Icon.ExtractAssociatedIcon(Kit.ExePath); } catch { } var wa = Screen.FromPoint(Cursor.Position).WorkingArea; ClientSize = new Size(Math.Min(T.Dpi(1320), wa.Width - 40), Math.Min(T.Dpi(840), wa.Height - 40)); MinimumSize = new Size(Math.Min(T.Dpi(980), wa.Width - 40), Math.Min(T.Dpi(620), wa.Height - 40)); StartPosition = FormStartPosition.CenterScreen; KeyPreview = true; AllowDrop = true;
+            KeyEdit.Load(); _ed0 = E.Edition; T.DpiScale = T.FormScale(this); var t = T.Cur; Text = "CutSmith"; try { Icon = Icon.ExtractAssociatedIcon(Kit.ExePath); } catch { } var wa = Screen.FromPoint(Cursor.Position).WorkingArea; ClientSize = new Size(Math.Min(T.Dpi(1320), wa.Width - 40), Math.Min(T.Dpi(840), wa.Height - 40)); MinimumSize = new Size(Math.Min(T.Dpi(980), wa.Width - 40), Math.Min(T.Dpi(620), wa.Height - 40)); StartPosition = FormStartPosition.CenterScreen; KeyPreview = true; AllowDrop = true;
             if (!_bounds.IsEmpty) { StartPosition = FormStartPosition.Manual; Bounds = _bounds; } SuspendLayout(); E.OpenPlayer();
             _pv = new Preview(E) { Import = ImportDlg, FilesDropped = f => Files(f, -1) }; _tl = new TimelineView(E) { Dock = DockStyle.Bottom, FilesDropped = Files, ClipMenu = ClipMenu, TrackMenu = TrackMenu, SeqMenu = SeqMenu }; _bar = new NowBar(E, () => SilenceDialog.Run(E, this)) { CenterX = () => _tl.CenterX, ZoomBy = f => _tl.Zoom(f), Fit = () => _tl.Fit() }; _ins = new Inspector(E) { Export = ExportDlg, PickPen = PenOf, PickZoom = a => _pv.PickZoom(a), PickColor = (a, c) => _pv.PickColor(a, c) };
             _list = new MediaList(E) { Import = ImportDlg, FilesDropped = f => Files(f, -2) }; _left = new Panel { Dock = DockStyle.Left, Width = T.Dpi(248), BackColor = t.Window }; BuildLeft();
@@ -57,7 +57,7 @@ namespace EditNow
         protected override bool HandlesDpi => true;
         protected override void OnMonitorDpi(int dpi, bool atOpen) { float ms = dpi / (float)T.SystemDpi; if (Math.Abs(ms - T.MonScale) < .01f) return; T.MonScale = ms; Kit.RequestRebuild(); }
         Edition _ed0; void OnEd() { if (E.Edition != _ed0 && IsHandleCreated && !_rebuild) { _ed0 = E.Edition; BeginInvoke(new Action(() => Kit.RequestRebuild())); }   // 더 높은 판의 프로젝트를 열었다 → 화면을 그 판으로
-            string s = (E.FilePath != null ? Path.GetFileNameWithoutExtension(E.FilePath) : I18n.T("새 프로젝트")) + (E.Dirty ? " •" : ""); if (E.FilePath != null) Names.Keep("EditNow  ·  " + s); if (s != Subtitle) { Subtitle = s; Invalidate(new Rectangle(0, 0, ClientSize.Width, TitleH)); } _top?.Invalidate(); LayoutTl(); }
+            string s = (E.FilePath != null ? Path.GetFileNameWithoutExtension(E.FilePath) : I18n.T("새 프로젝트")) + (E.Dirty ? " •" : ""); if (E.FilePath != null) Names.Keep("CutSmith  ·  " + s); if (s != Subtitle) { Subtitle = s; Invalidate(new Rectangle(0, 0, ClientSize.Width, TitleH)); } _top?.Invalidate(); LayoutTl(); }
         void OnSel() { }
         void Note(string s) { if (InvokeRequired) { BeginInvoke(new Action(() => Note(s))); return; } _note.Text = s; _note.Visible = true; _note.Location = new Point((_note.Parent.Width - _note.Width) / 2, _note.Parent.Height - _note.Height - T.Dpi(14)); _noteAt = DateTime.UtcNow.AddSeconds(Math.Max(2, s.Length / 14.0)); }
         // 재생이 계속 끊기면 한 번만 프록시를 권한다
@@ -87,10 +87,10 @@ namespace EditNow
         {
             var m = Menu_(); Add(m, "새 프로젝트", () => { if (Leave()) E.New(); }, "Ctrl+N"); Add(m, "프로젝트 열기…", OpenDlg, "Ctrl+O"); Add(m, "다른 이름으로 저장…", () => Save(true), "Ctrl+Shift+S"); var rs = Ed.Recents.Where(File.Exists).ToList(); if (rs.Count > 0) { m.Items.Add(new ToolStripSeparator()); foreach (var r in rs) { var it = new ToolStripMenuItem(Names.Keep(Path.GetFileNameWithoutExtension(r)).Replace("&", "&&")) { ToolTipText = r }; string p = r; it.Click += (s, e) => OpenFile(p); m.Items.Add(it); } } m.Show(_top, new Point(0, _top.Height));
         }
-        void OpenDlg() { using (var d = new OpenFileDialog { Filter = I18n.T("EditNow 프로젝트") + "|*.enow", InitialDirectory = Kit.Get("proj.dir", "") }) if (d.ShowDialog(this) == DialogResult.OK) { Kit.Set("proj.dir", Path.GetDirectoryName(d.FileName)); OpenFile(d.FileName); } }
+        void OpenDlg() { using (var d = new OpenFileDialog { Filter = I18n.T("CutSmith 프로젝트") + "|*.enow", InitialDirectory = Kit.Get("proj.dir", "") }) if (d.ShowDialog(this) == DialogResult.OK) { Kit.Set("proj.dir", Path.GetDirectoryName(d.FileName)); OpenFile(d.FileName); } }
         bool Save(bool ask)
         {
-            string p = E.FilePath; if (ask || p == null) using (var d = new SaveFileDialog { Filter = I18n.T("EditNow 프로젝트") + "|*.enow", InitialDirectory = Kit.Get("proj.dir", ""), FileName = p != null ? Path.GetFileName(p) : Path.GetFileNameWithoutExtension(E.P.Media.FirstOrDefault()?.Path ?? I18n.T("새 프로젝트")) + ".enow" }) { if (d.ShowDialog(this) != DialogResult.OK) return false; p = d.FileName; Kit.Set("proj.dir", Path.GetDirectoryName(p)); }
+            string p = E.FilePath; if (ask || p == null) using (var d = new SaveFileDialog { Filter = I18n.T("CutSmith 프로젝트") + "|*.enow", InitialDirectory = Kit.Get("proj.dir", ""), FileName = p != null ? Path.GetFileName(p) : Path.GetFileNameWithoutExtension(E.P.Media.FirstOrDefault()?.Path ?? I18n.T("새 프로젝트")) + ".enow" }) { if (d.ShowDialog(this) != DialogResult.OK) return false; p = d.FileName; Kit.Set("proj.dir", Path.GetDirectoryName(p)); }
             try { E.Save(p); AutoSave.Clear(); Note(I18n.T("저장했습니다.")); return true; } catch (Exception ex) { Dialogs.Error(this, ex.Message, "저장하지 못했습니다"); return false; }
         }
         public void ExportDlg() { if (E.P.Dur == 0) return; E.Pause(); using (var d = new ExportDialog(E)) d.ShowDialog(this); }
@@ -114,7 +114,7 @@ namespace EditNow
         partial void MenuExtra(ContextMenuStrip m, Clip c);
         void Snapshot()
         {
-            if (E.P.Dur == 0) return; E.Pause(); using (var d = new SaveFileDialog { Filter = "PNG|*.png|JPEG|*.jpg", FileName = Path.GetFileNameWithoutExtension(E.FilePath ?? "EditNow") + "_" + E.P.Tc(E.Now).Replace(':', '-') + ".png", InitialDirectory = Kit.Get("shot.dir", "") }) if (d.ShowDialog(this) == DialogResult.OK) { Kit.Set("shot.dir", Path.GetDirectoryName(d.FileName)); using (var b = Frame(E, E.Now, E.P.W, E.P.H)) if (b != null) { b.Save(d.FileName, d.FileName.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) ? System.Drawing.Imaging.ImageFormat.Jpeg : System.Drawing.Imaging.ImageFormat.Png); Note(I18n.T("저장했습니다.")); } }
+            if (E.P.Dur == 0) return; E.Pause(); using (var d = new SaveFileDialog { Filter = "PNG|*.png|JPEG|*.jpg", FileName = Path.GetFileNameWithoutExtension(E.FilePath ?? "CutSmith") + "_" + E.P.Tc(E.Now).Replace(':', '-') + ".png", InitialDirectory = Kit.Get("shot.dir", "") }) if (d.ShowDialog(this) == DialogResult.OK) { Kit.Set("shot.dir", Path.GetDirectoryName(d.FileName)); using (var b = Frame(E, E.Now, E.P.W, E.P.H)) if (b != null) { b.Save(d.FileName, d.FileName.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) ? System.Drawing.Imaging.ImageFormat.Jpeg : System.Drawing.Imaging.ImageFormat.Png); Note(I18n.T("저장했습니다.")); } }
         }
         public static Bitmap Frame(Ed e, long t, int w, int h) { var b = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppRgb); var d = b.LockBits(new Rectangle(0, 0, w, h), System.Drawing.Imaging.ImageLockMode.WriteOnly, b.PixelFormat); int r = En.en_frame(e.Player, Math.Min(t, Math.Max(0, e.P.Dur - e.P.Frame)), w, h, d.Scan0); b.UnlockBits(d); if (r == 0) return b; b.Dispose(); return null; }
 
@@ -169,12 +169,12 @@ namespace EditNow
         public static void Now(Ed e) { try { Directory.CreateDirectory(Dir); string t = FileP + ".tmp"; File.WriteAllText(t, e.P.ToJson()); if (File.Exists(FileP)) File.Delete(FileP); File.Move(t, FileP); File.WriteAllText(FileP + ".path", e.FilePath ?? ""); _saved = e.Stamp; _at = DateTime.UtcNow; } catch (Exception ex) { Kit.Log("자동 저장: " + ex.Message); } }
         public static void Clear() { _saved = -1; foreach (var f in new[] { FileP, FileP + ".path" }) try { File.Delete(f); } catch { } }
         /// <summary>주인 프로세스가 사라진 자동 저장들 (최근 것부터)</summary>
-        public static List<string> Orphans() { try { if (!Directory.Exists(Dir)) return new List<string>(); return Directory.GetFiles(Dir, "*.enow").Where(f => { int id; if (!int.TryParse(Path.GetFileNameWithoutExtension(f), out id)) return true; if (id.ToString() == Me) return false; try { using (var p = System.Diagnostics.Process.GetProcessById(id)) return !p.ProcessName.StartsWith("EditNow", StringComparison.OrdinalIgnoreCase); } catch { return true; } }).OrderByDescending(File.GetLastWriteTimeUtc).ToList(); } catch { return new List<string>(); } }
+        public static List<string> Orphans() { try { if (!Directory.Exists(Dir)) return new List<string>(); return Directory.GetFiles(Dir, "*.enow").Where(f => { int id; if (!int.TryParse(Path.GetFileNameWithoutExtension(f), out id)) return true; if (id.ToString() == Me) return false; try { using (var p = System.Diagnostics.Process.GetProcessById(id)) return !p.ProcessName.StartsWith("CutSmith", StringComparison.OrdinalIgnoreCase); } catch { return true; } }).OrderByDescending(File.GetLastWriteTimeUtc).ToList(); } catch { return new List<string>(); } }
         public static string OrigOf(string f) { try { string s = File.ReadAllText(f + ".path").Trim(); return s == "" ? null : s; } catch { return null; } }
         static bool _asked;
         public static void Offer(IWin32Window owner)
         {
-            if (_asked) return; _asked = true; var l = Orphans(); if (l.Count == 0) return; string f = l[0], o = OrigOf(f); int c = Dialogs.Choose(owner, I18n.F("지난번에 EditNow 가 갑자기 꺼져 저장하지 못한 편집이 있습니다.\n\n{0} · {1}", o == null ? I18n.T("새 프로젝트") : Path.GetFileName(o), File.GetLastWriteTime(f).ToString("g")), "되살리기", "버리기"); if (c < 0) return;
+            if (_asked) return; _asked = true; var l = Orphans(); if (l.Count == 0) return; string f = l[0], o = OrigOf(f); int c = Dialogs.Choose(owner, I18n.F("지난번에 CutSmith 가 갑자기 꺼져 저장하지 못한 편집이 있습니다.\n\n{0} · {1}", o == null ? I18n.T("새 프로젝트") : Path.GetFileName(o), File.GetLastWriteTime(f).ToString("g")), "되살리기", "버리기"); if (c < 0) return;
             if (c == 0) try { Ed.I.Recover(f, o); Now(Ed.I); } catch (Exception ex) { Dialogs.Error(owner, ex.Message); return; } foreach (var x in l) foreach (var y in new[] { x, x + ".path" }) try { File.Delete(y); } catch { }
         }
     }

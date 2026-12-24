@@ -1,6 +1,6 @@
 """말소리 자동 자막: 합성 음성으로 글과 시각을 확인. 앞서 tests/out/ko1.wav · en1.wav 와 data/models 의 모델이 있어야 한다"""
 import subprocess, sys, os, re, difflib, time
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); APP = os.environ.get('APP', os.path.join(ROOT, 'bin', 'Release', 'EditNow.exe')); O = lambda n: os.path.join(ROOT, 'tests', 'out', n); FAIL = []; open(os.path.join(os.path.dirname(APP), 'portable.txt'), 'a').close()
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); APP = os.environ.get('APP', os.path.join(ROOT, 'bin', 'Release', 'CutSmith.exe')); O = lambda n: os.path.join(ROOT, 'tests', 'out', n); FAIL = []; open(os.path.join(os.path.dirname(APP), 'portable.txt'), 'a').close()
 def ok(c, m): print(('ok   ' if c else 'FAIL ') + m, flush=True); c or FAIL.append(m)
 def run(src, m, style, *x):
     o = O(f'sp_{os.path.basename(src)}_{m}_{style}.srt'); os.path.exists(o) and os.remove(o); t = time.time(); r = subprocess.run([APP, 'captions', src, '-o', o, '--model', m, '--style', style, *x], capture_output=True, encoding='utf-8', errors='replace'); assert os.path.exists(o), r.stdout + r.stderr; c = []

@@ -37,7 +37,7 @@ namespace EditNow
             var dr = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(Dir))); if (dr.AvailableFreeSpace < m.Size - have + (64 << 20)) throw new IOException(I18n.T("디스크에 빈 자리가 모자랍니다."));
             if (have < m.Size) using (var h = new HttpClient { Timeout = Timeout.InfiniteTimeSpan })
                 {
-                    h.DefaultRequestHeaders.UserAgent.ParseAdd("EditNow/" + Kit.Version); var q = new HttpRequestMessage(HttpMethod.Get, Site + m.File); if (have > 0) q.Headers.Range = new RangeHeaderValue(have, null);
+                    h.DefaultRequestHeaders.UserAgent.ParseAdd("CutSmith/" + Kit.Version); var q = new HttpRequestMessage(HttpMethod.Get, Site + m.File); if (have > 0) q.Headers.Range = new RangeHeaderValue(have, null);
                     using (var r = await h.SendAsync(q, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false)) { r.EnsureSuccessStatusCode(); if ((int)r.StatusCode != 206) have = 0; using (var s = await r.Content.ReadAsStreamAsync().ConfigureAwait(false)) using (var f = new FileStream(part, have > 0 ? FileMode.Append : FileMode.Create, FileAccess.Write, FileShare.Read, 1 << 20)) { var b = new byte[1 << 18]; int n; while ((n = await Read(s, b, ct).ConfigureAwait(false)) > 0) { f.Write(b, 0, n); have += n; p(have / (double)m.Size * .97); if (have > m.Size) break; } } }
                 }
             ct.ThrowIfCancellationRequested(); string sha; using (var a = SHA256.Create()) using (var f = File.OpenRead(part)) sha = string.Concat(a.ComputeHash(f).Select(x => x.ToString("x2"))); if (sha != m.Sha) { File.Delete(part); throw new IOException(I18n.T("받은 모델이 원본과 다릅니다. 다시 받아 주세요.")); } if (File.Exists(to)) File.Delete(to); File.Move(part, to); p(1);
@@ -51,7 +51,7 @@ namespace EditNow
         /// <summary>타임라인의 말소리를 글로. 시각은 타임라인 시각. p 가 false 를 돌려주면 멈춘다(결과 null)</summary>
         public static List<Word> Listen(Ed e, Opt o, Func<double, string, bool> p)
         {
-            if (!Ready) throw new FileNotFoundException(I18n.T("음성 인식 부품이 없습니다. EditNow 를 다시 설치해 주세요.")); long a = 0, b = e.P.Dur; if (o.Scope == 2 && !e.Range(out a, out b)) { a = 0; b = e.P.Dur; } Directory.CreateDirectory(Dir); string id = "job-" + Guid.NewGuid().ToString("N").Substring(0, 8), snd = id + ".flac", dir = Dir;
+            if (!Ready) throw new FileNotFoundException(I18n.T("음성 인식 부품이 없습니다. CutSmith 를 다시 설치해 주세요.")); long a = 0, b = e.P.Dur; if (o.Scope == 2 && !e.Range(out a, out b)) { a = 0; b = e.P.Dur; } Directory.CreateDirectory(Dir); string id = "job-" + Guid.NewGuid().ToString("N").Substring(0, 8), snd = id + ".flac", dir = Dir;
             try
             {
                 var q = Project.FromJson(e.P.ToJson()); q.Folder = e.P.Folder; if (o.Scope == 1) foreach (var t in q.Tracks) if (t != q.Main) t.Mute = true; string job = "{\"timeline\":" + q.ToJson(true) + "," + MiniJson.Write(MiniJson.O("out", Path.Combine(dir, snd), "container", "flac", "vcodec", "none", "acodec", "flac", "start", (double)a, "end", (double)b)).Substring(1); int r = En.Job("export", job, (x, i) => p(x * .15, "소리 모으는 중"), out var info); if (r == 1) return null; if (r != 0) throw new Exception(ExportOpt.Fail(info));
@@ -128,7 +128,7 @@ namespace EditNow
         public void SpeechDlgX() => SpeechDlg();
         void SpeechDlg()
         {
-            E.Pause(); if (E.P.Dur == 0) { Note(I18n.T("먼저 영상이나 소리를 타임라인에 넣어 주세요.")); return; } if (!Speech.Ready) { Dialogs.Error(this, "음성 인식 부품이 없습니다. EditNow 를 다시 설치해 주세요."); return; } int mi = Math.Max(0, Array.FindIndex(Speech.Models, m => m.Id == Kit.Get("sp.model", "turbo"))), li = Math.Max(0, Array.IndexOf(Speech.Langs, Kit.Get("sp.lang", "auto"))), sc = E.Range(out long a, out long b) ? 2 : 0, st = 0, dl = 0; int.TryParse(Kit.Get("sp.style", "0"), out st); bool eng = false, clear = true, has = Subs.Of(E.P).Count > 0, range = sc == 2;
+            E.Pause(); if (E.P.Dur == 0) { Note(I18n.T("먼저 영상이나 소리를 타임라인에 넣어 주세요.")); return; } if (!Speech.Ready) { Dialogs.Error(this, "음성 인식 부품이 없습니다. CutSmith 를 다시 설치해 주세요."); return; } int mi = Math.Max(0, Array.FindIndex(Speech.Models, m => m.Id == Kit.Get("sp.model", "turbo"))), li = Math.Max(0, Array.IndexOf(Speech.Langs, Kit.Get("sp.lang", "auto"))), sc = E.Range(out long a, out long b) ? 2 : 0, st = 0, dl = 0; int.TryParse(Kit.Get("sp.style", "0"), out st); bool eng = false, clear = true, has = Subs.Of(E.P).Count > 0, range = sc == 2;
             int r = Dialogs.Custom(this, "말소리로 자막 만들기", "이 PC 안에서만 알아듣습니다. 영상이나 소리를 인터넷으로 보내지 않습니다.", new[] { "만들기", "취소" }, box =>
             {
                 int w = T.Dpi(420); void H(string s) => box.Body.Controls.Add(new Label { Text = I18n.T(s), AutoSize = true, ForeColor = T.Cur.SubText, BackColor = Color.Transparent, Margin = new Padding(0, T.Dpi(8), 0, T.Dpi(3)) }); TCombo C(string h, string[] it, int v, Action<int> set) { H(h); var c = new TCombo(100, it.Cast<object>().ToArray()) { Width = w }; c.SelectedIndex = Math.Min(v, it.Length - 1); c.SelectedIndexChanged += (s, e) => { if (c.SelectedIndex >= 0) set(c.SelectedIndex); }; box.Body.Controls.Add(c); return c; }
@@ -144,7 +144,7 @@ namespace EditNow
         /// <summary>군말 지우기: 받아 적은 낱말에서 찾아 확인한 뒤 잘라 낸다</summary>
         void FillerDlg()
         {
-            E.Pause(); if (!Speech.Ready) { Dialogs.Error(this, "음성 인식 부품이 없습니다. EditNow 를 다시 설치해 주세요."); return; } var md = Speech.Models.FirstOrDefault(m => m.Id == Kit.Get("sp.model", "turbo")) ?? Speech.Models[2]; if (!Dialogs.Confirm(this, I18n.T("말소리를 받아 적은 뒤 '음…', '어…' 와 바로 되풀이한 낱말을 찾아 영상에서 잘라 냅니다. 받아 적기가 군말을 빼고 적으면 찾지 못할 수 있습니다."), "찾기", "취소", false, "군말 지우기") || !GetModel(md)) return; List<Speech.Word> w = null; if (!Busy("말소리 알아듣는 중", p => (w = Speech.Listen(E, new Speech.Opt { M = md, Lang = Kit.Get("sp.lang", "auto") }, p)) != null, out string err)) { if (err != null) Dialogs.Error(this, err); return; }
+            E.Pause(); if (!Speech.Ready) { Dialogs.Error(this, "음성 인식 부품이 없습니다. CutSmith 를 다시 설치해 주세요."); return; } var md = Speech.Models.FirstOrDefault(m => m.Id == Kit.Get("sp.model", "turbo")) ?? Speech.Models[2]; if (!Dialogs.Confirm(this, I18n.T("말소리를 받아 적은 뒤 '음…', '어…' 와 바로 되풀이한 낱말을 찾아 영상에서 잘라 냅니다. 받아 적기가 군말을 빼고 적으면 찾지 못할 수 있습니다."), "찾기", "취소", false, "군말 지우기") || !GetModel(md)) return; List<Speech.Word> w = null; if (!Busy("말소리 알아듣는 중", p => (w = Speech.Listen(E, new Speech.Opt { M = md, Lang = Kit.Get("sp.lang", "auto") }, p)) != null, out string err)) { if (err != null) Dialogs.Error(this, err); return; }
             var r = Ed.Fillers(w, out var what); if (r.Count == 0) { Note(I18n.T("지울 군말을 찾지 못했습니다.")); return; } int k = Dialogs.Choose(this, I18n.F("군말 {0}곳을 찾았습니다: {1}", r.Count, string.Join(", ", what.Take(14)) + (what.Count > 14 ? " …" : "")), "잘라 내기", "표시만 하기", "취소"); if (k == 0) Note(I18n.F("{0}곳을 잘라 냈습니다.", E.CutRanges(r, "군말 지우기"))); else if (k == 1) { E.MarkRanges(r, "군말"); Note(I18n.F("{0}곳에 표시했습니다.", r.Count)); }
         }
         void CutSubs() { int n = E.CutBySubs(); Note(n == 0 ? I18n.T("잘라 낼 자막을 먼저 고르세요.") : I18n.F("자막 {0}개만큼 영상을 잘라 냈습니다.", n)); }

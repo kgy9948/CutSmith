@@ -1,4 +1,4 @@
-# EditNow 가 함께 배포하는 경량 FFmpeg (GPLv3, x264 · x265 포함) 를 소스에서 빌드한다.
+# CutSmith 가 함께 배포하는 경량 FFmpeg (GPLv3, x264 · x265 포함) 를 소스에서 빌드한다.
 # 결과물: 실행 DLL + 개발 파일 + 쓰인 모든 소스 묶음 (GPL 소스 제공 의무)
 name: ffmpeg
 on:

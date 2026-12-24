@@ -213,7 +213,7 @@ namespace EditNow
         public string ToJson(bool eng = false)
         {
             var s = new StringBuilder(4096); s.Append('{'); if (!eng) { J.Int(s, "enow", Seqs.Any(q => q.Clips.Any(c => c.Matte > 0 || c.Baked != null || c.Mask?.Type == 4 || c.Text?.Timed == true || c.Fx.Any(f => f.Id == "shape" || f.Id == "gradient" || f.Id == "grid-bg"))) ? 3 : Seqs.Count > 1 || Seqs.Any(q => q.A >= 0 || q.B >= 0) ? 2 : 1);   // 3: 매트 · 펜 마스크 · 도형 · 낱말 노래방 · 미리 렌더링
-            J.Str(s, "app", "EditNow " + Kit.Version); J.Int(s, "next", NextId); J.Bool(s, "auto", Auto, true); }
+            J.Str(s, "app", "CutSmith " + Kit.Version); J.Int(s, "next", NextId); J.Bool(s, "auto", Auto, true); }
             J.Int(s, "w", W); J.Int(s, "h", H); J.Int(s, "fn", Fn); J.Int(s, "fd", Fd); J.Int(s, "bg", Bg, -1); if (Master != 1) J.Num(s, "master", Master); J.Bool(s, "limiter", Limiter, true);
             if (!eng) { J.Key(s, "media"); s.Append('['); foreach (var m in Media) { J.Next(s); m.Write(s); } s.Append(']'); }
             if (eng) { Cur.Write(s, this, true); var need = new List<Seq>(); void Dig(Seq q) { foreach (var c in q.Clips) { var x = SeqOf(c); if (x != null && !need.Contains(x)) { need.Add(x); Dig(x); } } } Dig(Cur); if (need.Count > 0) { J.Key(s, "seqs"); s.Append('['); foreach (var q in need) { J.Next(s); s.Append('{'); J.Int(s, "id", q.Id, -1); q.Write(s, this, true); s.Append('}'); } s.Append(']'); } }
@@ -222,7 +222,7 @@ namespace EditNow
         }
         public static Project FromJson(string json)
         {
-            var o = MiniJson.Parse(json); if (o == null || MiniJson.Num(o, 0, "enow") < 1) throw new InvalidDataException(I18n.T("EditNow 프로젝트 파일이 아닙니다.")); if (MiniJson.Num(o, 0, "enow") > FileVersion) throw new InvalidDataException(I18n.T("더 새로운 EditNow 에서 만든 프로젝트입니다. 앱을 업데이트해 주세요."));
+            var o = MiniJson.Parse(json); if (o == null || MiniJson.Num(o, 0, "enow") < 1) throw new InvalidDataException(I18n.T("CutSmith 프로젝트 파일이 아닙니다.")); if (MiniJson.Num(o, 0, "enow") > FileVersion) throw new InvalidDataException(I18n.T("더 새로운 CutSmith 에서 만든 프로젝트입니다. 앱을 업데이트해 주세요."));
             var p = new Project { W = (int)MiniJson.Num(o, 1920, "w"), H = (int)MiniJson.Num(o, 1080, "h"), Fn = (int)MiniJson.Num(o, 30, "fn"), Fd = (int)MiniJson.Num(o, 1, "fd"), Bg = (uint)MiniJson.Num(o, 0xFF000000, "bg"), Master = MiniJson.Num(o, 1, "master"), Limiter = MiniJson.Bool(o, true, "limiter"), Auto = MiniJson.Bool(o, true, "auto") };
             foreach (var m in MiniJson.Arr(MiniJson.Get(o, "media")) ?? new List<object>()) p.Media.Add(EditNow.Media.Read(m));
             p.Seqs.Clear(); p.Seqs.Add(Seq.Read(o, (int)MiniJson.Num(o, 1, "sid"))); foreach (var q in MiniJson.Arr(MiniJson.Get(o, "seqs")) ?? new List<object>()) p.Seqs.Add(Seq.Read(q, (int)MiniJson.Num(q, 0, "id"))); p.CurIx = Math.Max(0, Math.Min(p.Seqs.Count - 1, (int)MiniJson.Num(o, 0, "cur")));

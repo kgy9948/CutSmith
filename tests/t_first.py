@@ -28,7 +28,7 @@ def until(f, s):
         if r: return r
         time.sleep(.1)
 def main(src):
-    d = os.path.join(ROOT, 'tests', 'out', 'first'); shutil.rmtree(d, True); shutil.copytree(src, d, ignore=lambda p, n: [x for x in n if x == 'data' and os.path.samefile(p, src)]); open(os.path.join(d, 'portable.txt'), 'a').close(); os.makedirs(os.path.join(d, 'data')); open(os.path.join(d, 'data', 'settings.json'), 'w').write('{"update.auto":false,"lang":"ko"}'); exe = os.path.join(d, 'EditNow.exe'); cmd = lambda: C.create_unicode_buffer('"%s" "%s"' % (exe, os.path.join(ROOT, 'tests', 'media', 'a_h264.mp4')))   # 파일을 넘기면 사용자가 켜 둔 EditNow 와 따로 켜진다
+    d = os.path.join(ROOT, 'tests', 'out', 'first'); shutil.rmtree(d, True); shutil.copytree(src, d, ignore=lambda p, n: [x for x in n if x == 'data' and os.path.samefile(p, src)]); open(os.path.join(d, 'portable.txt'), 'a').close(); os.makedirs(os.path.join(d, 'data')); open(os.path.join(d, 'data', 'settings.json'), 'w').write('{"update.auto":false,"lang":"ko"}'); exe = os.path.join(d, 'CutSmith.exe'); cmd = lambda: C.create_unicode_buffer('"%s" "%s"' % (exe, os.path.join(ROOT, 'tests', 'media', 'a_h264.mp4')))   # 파일을 넘기면 사용자가 켜 둔 EditNow 와 따로 켜진다
     si = SI(); si.cb = C.sizeof(SI); si.desk = NAME; pi = PI(); assert k.CreateProcessW(exe, cmd(), None, None, False, 0, None, d, C.byref(si), C.byref(pi)); pid = pi.pid
     try:
         find = lambda t: next((h for h in tops(pid) if t in text(h)), None); w = until(lambda: find('처음 설정'), 20); ok(w, '처음 설정 창이 열림')
@@ -40,7 +40,7 @@ def main(src):
         if w:
             steady(w, '1단계', 1.5); b = btn('다음', w); ok(b, "'다음' 단추"); click(b); ok(until(lambda: step().startswith('2'), 5), '2단계로'); steady(w, '2단계 (가속 확인 중과 끝난 뒤)', 12); js = os.path.join(d, 'data', 'hw.json'); ok(os.path.exists(js), '가속 확인이 끝남'); steady(w, '확인이 끝난 뒤에도', 2)
             back = btn('이전', w); back and click(back); ok(until(lambda: step().startswith('1'), 5), '이전으로'); b = btn('다음', w); b and click(b); ok(until(lambda: step().startswith('2'), 5), '다시 2단계 (결과를 아는 채로)'); steady(w, '다시 2단계', 3); b = btn('다음', w); b and click(b); ok(until(lambda: step().startswith('3'), 5), '3단계로'); b = btn('시작하기', w); b and click(b); ok(until(lambda: not find('처음 설정'), 5), '처음 설정 끝')
-        m = until(lambda: next((h for h in tops(pid) if text(h).startswith('EditNow') or u.GetWindow(h, 4) == 0), None), 10); ok(m, '메인 창'); m and steady(m, '메인 창', 3)
+        m = until(lambda: next((h for h in tops(pid) if text(h).startswith('CutSmith') or u.GetWindow(h, 4) == 0), None), 10); ok(m, '메인 창'); m and steady(m, '메인 창', 3)
     finally:
         c = W.DWORD(); k.GetExitCodeProcess(pi.hp, C.byref(c)); ok(c.value == 259, '끝까지 꺼지지 않음'); k.TerminateProcess(pi.hp, 0); k.WaitForSingleObject(pi.hp, 5000)
     # 두 번째 실행: 처음 설정이 다시 나오지 않고, 저장된 확인 결과를 읽는다

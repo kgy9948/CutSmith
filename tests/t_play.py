@@ -4,7 +4,7 @@ import ctypes.wintypes as w
 class PMC(C.Structure): _fields_ = [('cb', w.DWORD), ('pf', w.DWORD)] + [(n, C.c_size_t) for n in 'pwss wss qpp qp qnp qn pfu ppfu priv'.split()]
 gp = C.windll.kernel32.GetCurrentProcess; gp.restype = C.c_void_p; gm = C.windll.psapi.GetProcessMemoryInfo; gm.argtypes = [C.c_void_p, C.c_void_p, w.DWORD]
 def mem(): m = PMC(); m.cb = C.sizeof(m); gm(gp(), C.byref(m), m.cb); return round(m.priv / 1048576)
-root = tkinter.Tk(); root.geometry('960x540+40+40'); root.title('EditNow 엔진 시험'); root.update(); hw = C.c_void_p(int(root.winfo_id()))
+root = tkinter.Tk(); root.geometry('960x540+40+40'); root.title('CutSmith 엔진 시험'); root.update(); hw = C.c_void_p(int(root.winfo_id()))
 init(); p = Player(); D.en_attach(p.h, hw, 960, 540, 0xFF101014); D.en_set(p.h, C.c_double(1), 0, C.c_float(0), 0, 0)
 def run(name, T, secs=4, rate=1.0, at=0, tol=.08):
     p.set(T); D.en_seek(p.h, C.c_int64(at)); time.sleep(.6); d0 = p.state().dropped; D.en_play(p.h, C.c_double(rate)); a = time.time(); 

@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    EditNow : '지금' 선으로 자르고 잇는 영상 편집기. 화면은 .NET Framework 4.8 (Windows 10/11 기본 내장), 엔진은 engine\ 의 C++ DLL + FFmpeg.
+    CutSmith : '지금' 선으로 자르고 잇는 영상 편집기. 화면은 .NET Framework 4.8 (Windows 10/11 기본 내장), 엔진은 engine\ 의 C++ DLL + FFmpeg.
     빌드 순서: ffmpeg\ 에 FFmpeg 풀기(.github/workflows/ffmpeg.yml 결과물) → engine\build.cmd → dotnet build -c Release
   -->
   <PropertyGroup>
@@ -9,15 +9,15 @@
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <AssemblyName>EditNow</AssemblyName>
+    <AssemblyName>CutSmith</AssemblyName>
     <RootNamespace>EditNow</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon Condition="Exists('app.ico')">app.ico</ApplicationIcon>
     <PlatformTarget>x64</PlatformTarget>
-    <Version>1.7.1</Version>
-    <Product>EditNow</Product>
+    <Version>1.8.0</Version>
+    <Product>CutSmith</Product>
     <Company>NAMU.LABS</Company>
-    <AssemblyTitle>EditNow</AssemblyTitle>
+    <AssemblyTitle>CutSmith</AssemblyTitle>
     <Description>Video editor built around the Now line</Description>
     <DebugType>none</DebugType>
     <SatelliteResourceLanguages>ko</SatelliteResourceLanguages>
@@ -40,7 +40,7 @@
     <Compile Remove="docs\**;bin\**;obj\**;engine\**;ffmpeg\**;whisper\**;tests\**" />
     <EmbeddedResource Include="src\i18n_en.tsv" LogicalName="i18n_en.tsv" />
     <EmbeddedResource Include="src\Kit\kit.i18n_en.tsv" LogicalName="kit.i18n_en.tsv" />
-    <None Include="engine\build\EditNow.Engine.dll" CopyToOutputDirectory="PreserveNewest" Link="engine\EditNow.Engine.dll" />
+    <None Include="engine\build\CutSmith.Engine.dll" CopyToOutputDirectory="PreserveNewest" Link="engine\CutSmith.Engine.dll" />
     <None Include="ffmpeg\bin\*.dll" CopyToOutputDirectory="PreserveNewest" Link="engine\%(Filename)%(Extension)" />
     <None Include="whisper\**\*" CopyToOutputDirectory="PreserveNewest" />
     <None Include="docs\licenses\LICENSE-silero-vad.txt" CopyToOutputDirectory="PreserveNewest" Link="whisper\LICENSE-silero-vad.txt" />

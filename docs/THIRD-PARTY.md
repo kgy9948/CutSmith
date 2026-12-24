@@ -1,7 +1,7 @@
 # 함께 쓰는 오픈 소스 · Third-party software
 
-EditNow 는 GPL-3.0-or-later 입니다. 아래 라이브러리를 `engine\` 폴더의 FFmpeg DLL 안에 담아 배포합니다(whisper.cpp 와 Silero VAD 는 `whisper\` 폴더). 고치지 않은 원본 소스와 빌드 방법은 릴리스의 `EditNow-ffmpeg-8.1.4-sources.tar.xz` 와 `.github/workflows/ffmpeg.yml` 에 있습니다.
-EditNow is GPL-3.0-or-later. The libraries below ship inside the FFmpeg DLLs in `engine\` (whisper.cpp and Silero VAD are in `whisper\`). Unmodified sources are attached to the release as `EditNow-ffmpeg-8.1.4-sources.tar.xz`; the build recipe is `.github/workflows/ffmpeg.yml`.
+CutSmith 는 GPL-3.0-or-later 입니다. 아래 라이브러리를 `engine\` 폴더의 FFmpeg DLL 안에 담아 배포합니다(whisper.cpp 와 Silero VAD 는 `whisper\` 폴더). 고치지 않은 원본 소스와 빌드 방법은 릴리스의 `CutSmith-ffmpeg-8.1.4-sources.tar.xz` 와 `.github/workflows/ffmpeg.yml` 에 있습니다.
+CutSmith is GPL-3.0-or-later. The libraries below ship inside the FFmpeg DLLs in `engine\` (whisper.cpp and Silero VAD are in `whisper\`). Unmodified sources are attached to the release as `CutSmith-ffmpeg-8.1.4-sources.tar.xz`; the build recipe is `.github/workflows/ffmpeg.yml`.
 
 | 이름 | 라이선스 | 쓰임 |
 |---|---|---|

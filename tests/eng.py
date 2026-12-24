@@ -1,11 +1,11 @@
-"""EditNow 엔진(DLL)을 파이썬에서 직접 부르는 시험 도구"""
+"""CutSmith 엔진(DLL)을 파이썬에서 직접 부르는 시험 도구"""
 import ctypes as C, json, os, subprocess, sys, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FF = os.environ.get('EN_FF', os.path.join(ROOT, 'ffmpeg', 'bin'))
 if not os.path.exists(FF): FF = os.path.dirname(os.path.realpath(__import__('shutil').which('ffmpeg')))
 FFM, FFP = 'ffmpeg', 'ffprobe'
 os.add_dll_directory(FF)
-D = C.CDLL(os.environ.get('EN_DLL', os.path.join(ROOT, 'engine', 'build', 'EditNow.Engine.dll')))
+D = C.CDLL(os.environ.get('EN_DLL', os.path.join(ROOT, 'engine', 'build', 'CutSmith.Engine.dll')))
 TPS = 705600000
 M = lambda n: os.path.join(ROOT, 'tests', 'media', n)
 O = lambda n: os.path.join(ROOT, 'tests', 'out', n)

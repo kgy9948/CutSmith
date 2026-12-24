@@ -136,7 +136,7 @@ ProRes 422 HQ — 편집용 원본	ProRes 422 HQ — editing master
 열 수 없음	Can't open
 프로젝트 열기…	Open project…
 다른 이름으로 저장…	Save as…
-EditNow 프로젝트	EditNow project
+CutSmith 프로젝트	CutSmith project
 저장했습니다.	Saved.
 저장하지 못했습니다	Could not save
 이 프로젝트에는 {0} 판의 편집이 들어 있어 더 낮은 판으로 바꾸면 화면에 보이지 않습니다. 편집은 그대로 남습니다.	This project contains {0} edits. A lower edition won't show their controls, but the edits are kept.
@@ -177,7 +177,7 @@ EditNow 프로젝트	EditNow project
 크게 보기	Zoom in
 작게 보기	Zoom out
 전체 보기	Fit all
-지난번에 EditNow 가 갑자기 꺼져 저장하지 못한 편집이 있습니다.\n\n{0} · {1}	EditNow closed unexpectedly last time and left unsaved edits.\n\n{0} · {1}
+지난번에 CutSmith 가 갑자기 꺼져 저장하지 못한 편집이 있습니다.\n\n{0} · {1}	CutSmith closed unexpectedly last time and left unsaved edits.\n\n{0} · {1}
 되살리기	Recover
 버리기	Discard
 재생 · 멈춤 (Space)	Play / pause (Space)
@@ -246,7 +246,7 @@ AMD AMF (전용 디코더)	AMD AMF (dedicated decoder)
 풀어 둔 프레임	Decoded frames
 동시에 여는 영상	Videos open at once
 타임라인 썸네일	Timeline thumbnails
-지금 EditNow 가 쓰는 메모리 {0}	EditNow is using {0} of memory now
+지금 CutSmith 가 쓰는 메모리 {0}	CutSmith is using {0} of memory now
 디스크 캐시	Disk cache
 썸네일 · 파형 · 프록시	Thumbnails · waveforms · proxies
 상한	Limit
@@ -258,10 +258,10 @@ NAMU.LABS · Now 시리즈 · GPL-3.0-or-later\nFFmpeg · x264 · x265 · SVT-AV
 처음 설정 다시	Run first setup again
 속도와 메모리	Speed and memory
 준비 완료	Ready
-EditNow 에 오신 것을 환영합니다. 그대로 넘어가도 괜찮습니다.	Welcome to EditNow. You can keep everything as it is.
+CutSmith 에 오신 것을 환영합니다. 그대로 넘어가도 괜찮습니다.	Welcome to CutSmith. You can keep everything as it is.
 이 PC 에서 되는 가속을 확인해 알맞게 맞춰 둡니다.	Checks which acceleration works on this PC and sets it up.
 다 됐습니다. 고른 것은 설정에서 언제든 바꿀 수 있습니다.	All set. You can change your choices in Settings at any time.
-EditNow 처음 설정	EditNow first setup
+CutSmith 처음 설정	CutSmith first setup
 이전	Back
 다음	Next
 {0} / {1} 단계	Step {0} of {1}
@@ -722,7 +722,7 @@ I 와 O 로 구간을 먼저 표시하세요.	Mark a range with I and O first.
 디스크에 빈 자리가 모자랍니다.	Not enough free disk space.
 받은 모델이 원본과 다릅니다. 다시 받아 주세요.	The downloaded model doesn't match the original. Please download it again.
 인터넷 연결이 끊겼습니다. 다시 누르면 이어서 받습니다.	The connection dropped. Try again to resume.
-음성 인식 부품이 없습니다. EditNow 를 다시 설치해 주세요.	The speech component is missing. Please reinstall EditNow.
+음성 인식 부품이 없습니다. CutSmith 를 다시 설치해 주세요.	The speech component is missing. Please reinstall CutSmith.
 소리 모으는 중	Collecting audio
 말소리를 알아듣는 중에 멈췄습니다.	Speech recognition stopped.
 말소리 알아듣는 중	Listening to speech
@@ -802,7 +802,7 @@ Windows 가 막고 있습니다. Windows 설정 › 개인 정보 및 보안에�
 작게	Small
 좋게	High
 마우스 포인터도 담기	Include mouse pointer
-녹화하는 동안 EditNow 숨기기	Hide EditNow while recording
+녹화하는 동안 CutSmith 숨기기	Hide CutSmith while recording
 녹화 시작	Start recording
 녹화 끝내기	Stop recording
 저장 폴더	Save folder

@@ -48,7 +48,7 @@ namespace EditNow
         string Cont() => _mode == 2 ? O.Container : ExportOpt.LosslessExt(E);
         string DefaultPath()
         {
-            string dir = Kit.Get("ex.dir", ""), name = E.FilePath != null ? Path.GetFileNameWithoutExtension(E.FilePath) : Path.GetFileNameWithoutExtension(E.P.MediaOf(E.P.Main.Clips.FirstOrDefault() ?? E.P.Tracks.SelectMany(t => t.Clips).First())?.Path ?? "EditNow"); if (dir == "" || !Directory.Exists(dir)) dir = Environment.GetFolderPath(Environment.SpecialFolder.MyVideos); return Free(Path.Combine(dir, name + I18n.T("_편집") + "." + Cont()));
+            string dir = Kit.Get("ex.dir", ""), name = E.FilePath != null ? Path.GetFileNameWithoutExtension(E.FilePath) : Path.GetFileNameWithoutExtension(E.P.MediaOf(E.P.Main.Clips.FirstOrDefault() ?? E.P.Tracks.SelectMany(t => t.Clips).First())?.Path ?? "CutSmith"); if (dir == "" || !Directory.Exists(dir)) dir = Environment.GetFolderPath(Environment.SpecialFolder.MyVideos); return Free(Path.Combine(dir, name + I18n.T("_편집") + "." + Cont()));
         }
         static string Free(string p) { string b = Path.Combine(Path.GetDirectoryName(p), Path.GetFileNameWithoutExtension(p)), x = Path.GetExtension(p); for (int i = 2; File.Exists(p); i++) p = b + " (" + i + ")" + x; return p; }
         void FixExt() { try { _path.Text = Path.ChangeExtension(_path.Text, Cont()); } catch { } }

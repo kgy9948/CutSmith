@@ -11,7 +11,7 @@ namespace EditNow
     public static class En
     {
         public const long TPS = 705600000;
-        const string D = "EditNow.Engine.dll";
+        const string D = "CutSmith.Engine.dll";
         const UnmanagedType U8 = (UnmanagedType)48;   // LPUTF8Str
         [UnmanagedFunctionPointer(CallingConvention.StdCall)] public delegate int Progress(double frac, IntPtr info, IntPtr user);
         [StructLayout(LayoutKind.Sequential)] public struct State { public int Playing, Hw, Warp, RenderW, RenderH, Dropped; public long Pos; public float Fps, L, R; public long Vram; public int Readers; }
