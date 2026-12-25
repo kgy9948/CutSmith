@@ -187,7 +187,7 @@ struct ReaderPool
     void clear(); void drop(const std::string& path);
 };
 bool isImagePath(const std::string& p);
-int seekKey(AVFormatContext* f, int si, int64_t ts);   // ts 를 풀 수 있는 키프레임 앞으로. 2 = 키프레임을 확인함, 1 = 옮기기만 함, 0 = 실패
+int seekKey(AVFormatContext* f, int si, int64_t ts, bool sure = true);   // ts 를 풀 수 있는 키프레임 앞으로. 2 = 키프레임을 확인함, 1 = 옮기기만 함, 0 = 실패
 bool seekGuess(const AVFormatContext* f);
 
 // ── 소리 읽기 ──

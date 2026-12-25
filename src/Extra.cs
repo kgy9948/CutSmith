@@ -95,7 +95,7 @@ public void ReframeFollow(Clip c, List<TrackPt> p, int w, int h) { int W0 = P.W,
         // ── 저장 기록 ──
         static string VerDir(string path) { string h; using (var a = System.Security.Cryptography.SHA1.Create()) h = string.Concat(a.ComputeHash(Encoding.UTF8.GetBytes(path.ToLowerInvariant())).Take(8).Select(x => x.ToString("x2"))); return Path.Combine(Kit.DataDir, "versions", h); }
         void KeepVersion(string path) { try { if (!File.Exists(path)) return; string d = VerDir(path); Directory.CreateDirectory(d); string to = Path.Combine(d, File.GetLastWriteTime(path).ToString("yyyyMMdd-HHmmss") + ".enow"); if (!File.Exists(to)) File.Copy(path, to); foreach (var f in Directory.GetFiles(d, "*.enow").OrderByDescending(x => x).Skip(30)) File.Delete(f); } catch (Exception e) { Kit.Log("저장 기록: " + e.Message); } }
-        public List<string> Versions() { string d = FilePath == null ? null : VerDir(FilePath); return d == null || !Directory.Exists(d) ? new List<string>() : Directory.GetFiles(d, "*.enow").OrderByDescending(x => x).ToList(); }
+        public List<string> Versions() => VersionsOf(FilePath); public static List<string> VersionsOf(string path) { string d = path == null ? null : VerDir(path); return d == null || !Directory.Exists(d) ? new List<string>() : Directory.GetFiles(d, "*.enow").OrderByDescending(x => x).ToList(); }
         public void BackTo(string ver) { var q = Project.Load(ver); q.Folder = P.Folder; Do("예전 저장으로", () => P = q); Sel.Clear(); SelChanged?.Invoke(); Seek(Math.Min(_now, P.Dur)); SeqChanged?.Invoke(); }
         // ── 미리 렌더링 (굳히기) ──
         /// <summary>묶음(중첩)을 미리 만들어 둔 영상으로 바꾼다. 원래 타임라인은 그대로 남아 언제든 풀 수 있다</summary>

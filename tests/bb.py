@@ -11,7 +11,7 @@ NAME='cshunt%d'%os.getpid(); D=u.CreateDesktopW(NAME,None,None,0,0x10000000,None
 HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.path.dirname(HERE)
 def copy(name):
     """시험마다 자기 설정 · 자동 저장을 갖는 사본"""
-    a=os.path.join(HERE,'out',name); s=os.path.join(ROOT,'bin','Release'); shutil.rmtree(a,ignore_errors=True); os.makedirs(a)
+    a=os.path.join(HERE,'out',name); s=os.path.dirname(os.path.abspath(os.environ['APP'])) if 'APP' in os.environ else os.path.join(ROOT,'bin','Release'); shutil.rmtree(a,ignore_errors=True); os.makedirs(a)
     for f in ('CutSmith.exe','CutSmith.exe.config'): shutil.copy(os.path.join(s,f),a)
     for d in ('engine','effects'): shutil.copytree(os.path.join(s,d),os.path.join(a,d))
     open(os.path.join(a,'portable.txt'),'w').close(); return a

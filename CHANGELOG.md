@@ -1,9 +1,34 @@
 # Changelog
 
+## 1.13.3 (2026-12-25) — HEVC 빠르게 자르기, 깨진 프로젝트, 큰 배율 · HEVC fast cut, damaged projects, large scaling
+- **휴대폰이나 그래픽 카드로 찍은 HEVC 영상을 '빠르게 자르기' 로 자르면 앞뒤 화면이 깨지던 것**. 키프레임이 아닌 곳에서 잘랐을 때였습니다. 전에 그렇게 만든 파일이 있으면 다시 내보내 주세요. 이렇게 자른 파일은 아이폰 · QuickTime 에서는 열리지 않을 수 있으니, 거기서 볼 것은 다른 프리셋으로 내보내세요
+- HEVC 영상을 '빠르게 자르기' 로 자를 때 **끝의 몇 프레임이 빠질 수 있던 것**
+- 프로젝트 파일이 깨져 열리지 않으면, CutSmith 가 남겨 둔 **앞의 저장으로 열지** 묻습니다
+- 내보내기 대기열에 줄이 많으면 **아래쪽 줄을 볼 수 없던 것**. 이제 굴려 보고, 실패한 줄을 누르면 까닭 전체가 나옵니다
+- 소프트웨어(CPU)로 압축해 녹화한 파일에서 **그림이 소리보다 두 프레임쯤 늦던 것**
+- 키프레임을 읽지 못하는 파일이 있으면 내보내기 창이 끝없이 다시 그려지며 **멎던 것**
+- 다른 규격의 영상에 대해 고른 답이 다음 프로젝트의 다른 영상에까지 쓰이던 것
+- 배율 200% 에서 '열기' 단추가 Cuts · Edits · Acts 스위치에 가려지던 것, 오른쪽 판의 긴 제목이 잘리던 것
+- 영어 화면에서 프로젝트를 열지 못했다는 말이 반쯤만 번역되던 것
+- 명령줄에서 `--max-mb` 를 `--preset` 없이 쓰면 말없이 넘기던 것. 이제 알려 줍니다
+
+---
+- **Fast cut of HEVC video from phones and graphics cards broke the picture at the start and end** when a cut was not on a keyframe. If you made such files, please export them again. Files cut this way may not open on an iPhone or in QuickTime; use another preset for those
+- Fast cut of HEVC video **could lose the last few frames**
+- When a project file is damaged, CutSmith offers to **open the earlier save** it kept
+- With many files in the export queue **the lower rows could not be reached**. It now scrolls, and clicking a failed row shows the whole reason
+- Recordings compressed in software (CPU) had **the picture about two frames behind the sound**
+- The export window **froze**, redrawing for ever, when the keyframes of a file could not be read
+- Your answer for a video of another size was also used for a different video in the next project
+- At 200 % scaling the Open button was hidden behind the Cuts, Edits and Acts switch, and long titles in the right panel were cut
+- In English, the message about a project that cannot be opened was only half translated
+- On the command line, `--max-mb` without `--preset` was ignored without a word. It now says so
+
 ## 1.13.2 (2026-12-25) — 창이 그대로인 판 바꾸기, 그리고 찾아낸 잘못들 · Mode changes in the same window, and more fixes
 **창**
 - Cuts · Edits · Acts 를 바꿀 때 **창이 닫혔다 다시 뜨던 것**. 이제 같은 창 안에서 바로 바뀌고, 재생도 이어집니다. 테마 · 언어 · 화면 배율을 바꿀 때와 다른 판의 프로젝트를 열 때도 같습니다
 - 최대화하거나 최소화했다가 돌아올 때마다 창이 조금씩 길어져 **아래쪽이 화면 밖으로 나가던 것**
+- 폴더를 직접 골라 모든 사용자용으로 설치했을 때, 앱 안에서 업데이트하면 **다른 곳에 하나 더 설치되고 쓰던 것은 옛 버전으로 남던 것**
 
 **편집**
 - 다른 프로젝트에 붙여넣으면 **엉뚱한 영상**이 들어가던 것
@@ -28,6 +53,7 @@
 **Window**
 - Switching Cuts, Edits and Acts **closed the window and opened a new one**. It now changes in place and playback goes on. The same goes for theme, language, display scaling and opening a project of another mode
 - The window grew a little each time it came back from maximised or minimised, until **its lower part left the screen**
+- For an installation for all users in a folder you chose, updating inside the app **installed a second copy elsewhere and left yours on the old version**
 
 **Editing**
 - Pasting into another project inserted **the wrong video**

@@ -33,7 +33,7 @@ namespace EditNow
         /// <summary>창은 두고 안에 든 것만 새 테마 · 언어 · 배율로 다시 만든다</summary>
         public bool RebuildHere()
         {
-            if (IsDisposed || !IsHandleCreated) return false; if (OwnedForms.Any(f => f.Modal)) { _late = true; return true; }   // 내보내기 · 진행 창이 떠 있으면 끝난 뒤에
+            if (IsDisposed || !IsHandleCreated) return false; if (OwnedForms.Any(f => f.Modal || f is RecForm r && r.Recording || f is NarrForm n && n.Recording)) { _late = true; return true; }   // 내보내기 · 진행 창이 떠 있거나 녹화 중이면 끝난 뒤에
             _late = false; bool pop = _popF != null; if (pop) PopOut(false); foreach (var f in OwnedForms) if (!f.IsDisposed) f.Close(); var look = _tl.Look; var zoom = _pv.Look; bool said = _note.Visible; string say = _note.Text; CloseTools(); T.DpiScale = T.FormScale(this);
             NoFlicker.Freeze(this, () =>
             {

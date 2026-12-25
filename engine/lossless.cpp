@@ -60,6 +60,19 @@ static int reencode(const std::string& path, const Src& s, tick a, tick b, tick 
     }
     if (e && !bad) rx(nullptr); av_packet_free(&p); av_packet_free(&ep); av_frame_free(&fr); avcodec_free_context(&d); avcodec_free_context(&e); avformat_close_input(&f); return bad ? -1 : cnt;
 }
+/// mp4 의 영상 꼬리표 hev1 → hvc1 (moov 상자 안의 stsd 첫 항목만)
+static void retag(const std::string& path)
+{
+    HANDLE h = CreateFileW(wide(path).c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, 0, nullptr); if (h == INVALID_HANDLE_VALUE) return; uint64_t at = 0; uint8_t b[16]; DWORD n = 0; auto go = [&](uint64_t p) { LARGE_INTEGER l; l.QuadPart = (LONGLONG)p; return SetFilePointerEx(h, l, nullptr, FILE_BEGIN) != 0; };
+    auto be = [](const uint8_t* p) { return (uint32_t)p[0] << 24 | p[1] << 16 | p[2] << 8 | p[3]; };
+    while (go(at) && ReadFile(h, b, 16, &n, nullptr) && n == 16)
+    {
+        uint64_t z = be(b); if (z == 1) z = (uint64_t)be(b + 8) << 32 | be(b + 12); if (z < 8) break; if (memcmp(b + 4, "moov", 4)) { at += z; continue; }
+        if (z > (1u << 30)) break; std::vector<uint8_t> m((size_t)z); if (!go(at) || !ReadFile(h, m.data(), (DWORD)z, &n, nullptr) || n != z) break;
+        for (size_t i = 0; i + 20 <= m.size(); i++) if (!memcmp(&m[i], "stsd", 4) && !memcmp(&m[i + 16], "hev1", 4)) { if (go(at + i + 16)) WriteFile(h, "hvc1", 4, &n, nullptr); break; } break;
+    }
+    CloseHandle(h);
+}
 int losslessCut(const J& job, ProgressFn cb, void* user)
 {
     auto& segs = job["segs"].a; if (segs.empty()) { setErr("구간이 없음"); return -1; } bool smart = job.str("mode", "key") == "smart"; std::string out = job.str("out"), part = outPart(out), cont = job.str("container", "mp4"); std::map<std::string, std::unique_ptr<Src>> S; const tick eps = TPS / 1000;
@@ -75,6 +88,8 @@ int losslessCut(const J& job, ProgressFn cb, void* user)
     const char* fm = cont == "mkv" ? "matroska" : cont == "mov" ? "mov" : cont == "ts" ? "mpegts" : cont == "webm" ? "webm" : cont == "m4a" ? "ipod" : cont == "mp3" ? "mp3" : cont == "wav" ? "wav" : cont == "flac" ? "flac" : cont == "ogg" || cont == "opus" ? "ogg" : cont == "avi" ? "avi" : "mp4"; if (avformat_alloc_output_context2(&o.o, nullptr, fm, part.c_str()) < 0) { setErr("형식"); return -1; }
     auto add = [&](AVStream* in, const AVCodecParameters* par) { AVStream* st = avformat_new_stream(o.o, nullptr); avcodec_parameters_copy(st->codecpar, par); unsigned tag = st->codecpar->codec_tag; if (av_codec_get_id(o.o->oformat->codec_tag, tag) != par->codec_id) { st->codecpar->codec_tag = 0; if (par->codec_id == AV_CODEC_ID_HEVC && (cont == "mp4" || cont == "mov")) st->codecpar->codec_tag = MKTAG('h', 'v', 'c', '1'); } st->time_base = in->time_base; st->avg_frame_rate = in->avg_frame_rate; st->sample_aspect_ratio = in->sample_aspect_ratio; av_dict_copy(&st->metadata, in->metadata, 0); st->disposition = in->disposition; return st; };
     if (s0.v >= 0) { auto* st = s0.f->streams[s0.v]; o.v = add(st, annexb ? s0.bsf->par_out : st->codecpar); if (st->time_base.den < 1000 || cont == "mp4" || cont == "mov") o.v->time_base = {1, std::max(st->time_base.den, 90000)}; } for (size_t i = 0; i < na; i++) { auto* st = s0.f->streams[s0.a[i]]; o.a.push_back(add(st, st->codecpar)); o.aEnd.push_back(INT64_MIN); }
+    // hvc1 은 매개변수 집합을 머리말에만 두는 꼴이라, 안에 넣은 것(다시 인코딩한 앞뒤)을 먹서가 지워 버려 그 부분이 깨진다. hev1 로 쓰고, 다시 인코딩한 곳이 없었으면 끝난 뒤 hvc1 로 되돌린다
+    bool wasHvc1 = o.v && hevc && annexb && o.v->codecpar->codec_tag == MKTAG('h', 'v', 'c', '1'); if (wasHvc1) o.v->codecpar->codec_tag = MKTAG('h', 'e', 'v', '1');
     av_dict_copy(&o.o->metadata, s0.f->metadata, 0); av_dict_set(&o.o->metadata, "encoder", nullptr, 0); o.delay = vd * s0.fdur; int r = avio_open(&o.o->pb, part.c_str(), AVIO_FLAG_WRITE); if (r < 0) { setErr("파일을 만들 수 없음: %s", averr(r).c_str()); return -1; } AVDictionary* mo = nullptr; if (!strcmp(fm, "mp4") || !strcmp(fm, "mov")) av_dict_set(&mo, "movflags", "+faststart", 0); r = avformat_write_header(o.o, &mo); av_dict_free(&mo); if (r < 0) { setErr("INCOMPAT:%s", averr(r).c_str()); avio_closep(&o.o->pb); DeleteFileW(wide(part).c_str()); return -2; }
     AVPacket* p = av_packet_alloc(); bool fail = false; std::string err;
     for (size_t gi = 0; gi < segs.size() && !fail && !cancel; gi++)
@@ -110,7 +125,7 @@ int losslessCut(const J& job, ProgressFn cb, void* user)
         if (s.v >= 0 && !smart) segOut = closed; if (smart && !allEnc && closed < end - eps && !fail && !cancel) { int n = reencode(path, s, closed, end, base + (closed - segIn), o, err); if (n < 0) fail = true; else encoded += n; }
         if (!fail) audioOut(segOut); for (auto& q : aq) for (auto* k : q) av_packet_free(&k); outT = base + (segOut - segIn); real.push_back({segIn, segOut}); doneT += end - in; if (cb && cb(sec(doneT) / std::max(0.001, sec(total)), "copy", user)) cancel = true;
     }
-    av_packet_free(&p); if (!fail && !cancel && !o.flush()) { fail = true; err = o.err; } if (!fail && !cancel && (r = av_write_trailer(o.o)) < 0) { fail = true; err = averr(r); } avio_closep(&o.o->pb);
+    av_packet_free(&p); if (!fail && !cancel && !o.flush()) { fail = true; err = o.err; } if (!fail && !cancel && (r = av_write_trailer(o.o)) < 0) { fail = true; err = averr(r); } avio_closep(&o.o->pb); if (wasHvc1 && !diff && !encoded && !fail && !cancel) retag(part);
     if (!fail && !cancel && s0.v >= 0 && copied + encoded == 0) { fail = true; err = "영상 프레임을 하나도 읽지 못함"; }
     if (fail || cancel) { DeleteFileW(wide(part).c_str()); if (fail) setErr("무손실 내보내기: %s", err.c_str()); return cancel ? 1 : -1; }
     gInfo = "{\"mode\":\"" + std::string(smart ? "smart" : "key") + "\",\"copied\":" + std::to_string(copied) + ",\"encoded\":" + std::to_string(encoded) + ",\"dur\":" + std::to_string(outT) + ",\"segs\":["; for (size_t i = 0; i < real.size(); i++) gInfo += (i ? ",[" : "[") + std::to_string(real[i].first) + "," + std::to_string(real[i].second) + "]"; gInfo += "]}"; return outDone(part, out) ? 0 : -1;

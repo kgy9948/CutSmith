@@ -129,9 +129,9 @@ struct Rec
         const char* cf = ext == "wav" ? "wav" : ext == "mkv" ? "matroska" : ext == "flac" ? "flac" : "mp4"; if ((r = avformat_alloc_output_context2(&fo, nullptr, cf, part.c_str())) < 0) { setErr("형식 %s", averr(r).c_str()); return -1; } bool gh = fo->oformat->flags & AVFMT_GLOBALHEADER; pk = av_packet_alloc();
         if (video)
         {
-            bool okv = false; std::string vc = o.str("vcodec", "h264"); for (auto& n : encoderOrder(vc, o.str("encoder", "auto"), gpu->vendor))
+            J lo = o; { J y; y.t = J::BOOL; y.d = 1; lo.o.push_back({"live", y}); } bool okv = false; std::string vc = o.str("vcodec", "h264"); for (auto& n : encoderOrder(vc, o.str("encoder", "auto"), gpu->vendor))
             {
-                bool sw = n.compare(0, 3, "lib") == 0; UINT need = n.find("nvenc") != std::string::npos ? 0x10DE : n.find("amf") != std::string::npos ? 0x1002 : 0; for (int z = !sw && gpu->avdev && need && gpu->vendor == need ? 1 : 0; z >= 0 && !okv; z--) { ve = openVideoEnc(n, W, H, {fn, fd}, {fd, fn}, o, false, gh, gpu, z == 1); if (!ve) continue; fm = FrameMaker{}; fm.gpu = gpu; fm.comp = &comp; fm.w = W; fm.h = H; fm.ten = false; fm.d3d = z == 1; fm.enc = ve; if (!fm.init()) { avcodec_free_context(&ve); continue; } okv = true; encName = n; } if (okv) break;
+                bool sw = n.compare(0, 3, "lib") == 0; UINT need = n.find("nvenc") != std::string::npos ? 0x10DE : n.find("amf") != std::string::npos ? 0x1002 : 0; for (int z = !sw && gpu->avdev && need && gpu->vendor == need ? 1 : 0; z >= 0 && !okv; z--) { ve = openVideoEnc(n, W, H, {fn, fd}, {fd, fn}, lo, false, gh, gpu, z == 1); if (!ve) continue; fm = FrameMaker{}; fm.gpu = gpu; fm.comp = &comp; fm.w = W; fm.h = H; fm.ten = false; fm.d3d = z == 1; fm.enc = ve; if (!fm.init()) { avcodec_free_context(&ve); continue; } okv = true; encName = n; } if (okv) break;
             }
             if (!okv) { closeFile(); return -1; } vs = avformat_new_stream(fo, nullptr); vs->time_base = ve->time_base; vs->avg_frame_rate = {fn, fd}; avcodec_parameters_from_context(vs->codecpar, ve);
         }

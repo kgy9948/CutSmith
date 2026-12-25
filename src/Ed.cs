@@ -60,7 +60,8 @@ namespace EditNow
         public void New() { P = new Project(); FilePath = null; AfterLoad(); }
         public void Open(string path) { P = Project.Load(path); FilePath = path; AfterLoad(); Recent(path); HealStills(); }
         public void Recover(string auto, string orig) { P = Project.Load(auto); FilePath = orig; P.Folder = orig == null ? null : Path.GetDirectoryName(orig); AfterLoad(); Dirty = true; }
-        void AfterLoad() { _doc++; Guest = 0; Follow.Clear(); _wId = -1; _les = null; Pause(); H.Reset(P); Sel.Clear(); Dirty = false; Stamp++; _now = 0; var need = P.Needs(); if (need > Edition && need <= EditionInfo.Max) { Edition = need; Prefs.Edition = need; } Seek(0); Fire(); SelChanged?.Invoke(); NowChanged?.Invoke(); MediaSig.Warm(P.Media.Where(m => m.Still == null)); }
+        public int Doc => _doc;
+        void AfterLoad() { _doc++; Fresh.Clear(); First = null; Guest = 0; Follow.Clear(); _wId = -1; _les = null; Pause(); H.Reset(P); Sel.Clear(); Dirty = false; Stamp++; _now = 0; var need = P.Needs(); if (need > Edition && need <= EditionInfo.Max) { Edition = need; Prefs.Edition = need; } Seek(0); Fire(); SelChanged?.Invoke(); NowChanged?.Invoke(); MediaSig.Warm(P.Media.Where(m => m.Still == null)); }
         public void Save(string path) { KeepVersion(path); KeepStills(path); P.Save(path); FilePath = path; Dirty = false; Recent(path); Changed?.Invoke(); }
         public static List<string> Recents => Kit.Get("recent", "").Split('|').Where(x => x != "").ToList();
         static void Recent(string p) { p = Path.GetFullPath(p); Kit.Set("recent", string.Join("|", new[] { p }.Concat(Recents.Where(x => !x.Equals(p, StringComparison.OrdinalIgnoreCase))).Take(10))); }

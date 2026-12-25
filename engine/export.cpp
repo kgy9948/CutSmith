@@ -28,6 +28,7 @@ AVCodecContext* openVideoEnc(const std::string& name, int w, int h, AVRational f
     if (name == "hevc_amf" || name == "libx265" || name == "hevc_nvenc" || name == "hevc_qsv") e->codec_tag = MKTAG('h', 'v', 'c', '1');
     if (ten && c->id == AV_CODEC_ID_HEVC) { e->profile = AV_PROFILE_HEVC_MAIN_10; if (name == "hevc_amf") S("profile", "main10"); }
     if (global) e->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
+    if (o.b("live")) { e->max_b_frames = 0; e->flags |= AV_CODEC_FLAG_CLOSED_GOP; if (name == "libx265") S("x265-params", "log-level=none:bframes=0"); }   // 조각으로 쓰는 녹화 파일에는 편집 목록이 없어, B 프레임이 있으면 그림이 소리보다 그만큼 늦다
     if (d3d && !sw)
     {
         AVBufferRef* fr = av_hwframe_ctx_alloc(gpu->avdev); auto* fc = (AVHWFramesContext*)fr->data; fc->format = AV_PIX_FMT_D3D11; fc->sw_format = e->pix_fmt; fc->width = w; fc->height = h; ((AVD3D11VAFramesContext*)fc->hwctx)->BindFlags = D3D11_BIND_RENDER_TARGET; int r = av_hwframe_ctx_init(fr);

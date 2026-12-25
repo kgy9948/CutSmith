@@ -23,7 +23,7 @@ namespace EditNow
         static void Hunt(string[] f)
         {
             var dir = Path.GetDirectoryName(Path.GetFullPath(Log.Path)); int D(int v) => NowKit.UI.T.Dpi(v);
-            void Part(string n, Action a) { if (!Hunt_(n)) return; Log.AppendLine("— " + n); try { a(); } catch (Exception x) { Ok(false, n + " 예외 " + x.Message + "\r\n" + x.StackTrace); } Hold(); }
+            void Part(string n, Action a) { if (!Hunt_(n)) return; Log.AppendLine("— " + n); Dog(); try { a(); } catch (Exception x) { Ok(false, n + " 예외 " + x.Message + "\r\n" + x.StackTrace); } Hold(); }
             F.ResetLay();
             Part("paste", () =>
             {
@@ -73,6 +73,54 @@ namespace EditNow
                 }
                 finally { MainForm.Ran = null; Keymap.Use(set0); fb.Text = ""; }
             });
+            Part("scale", () =>
+            {
+                foreach (var en in new[] { false, true }) { I18n.Init(en ? "en" : "ko"); foreach (float k in new[] { 1.5f, 2f }) { RenewAt(Edition.Acts, new[] { f[0] }, new Size(1920, 1032), k); E.Seek(T0(2)); E.Split(); E.Select(E.P.Main.Clips[1].Id); Shot.Pump(300); string n = (en ? "en" : "ko") + (int)(k * 100); Ok(Check(n) == "", "1920×1032 배율 " + k + Check(n)); Seen(n); var d = new ExportDialog(E) { StartPosition = FormStartPosition.Manual, Location = new Point(10, 10) }; d.Show(F); Shot.Pump(500); Shot.Take(d, Log.Path + "." + n + "-export.png"); d.Close(); var s = new SettingsForm { StartPosition = FormStartPosition.Manual, Location = new Point(10, 10) }; s.Show(F); s.ShowPage("keys"); Shot.Pump(400); Shot.Take(s, Log.Path + "." + n + "-keys.png"); s.MarkRebuilding(); s.Close(); s.Dispose(); } } I18n.Init("ko"); NowKit.UI.T.UiScale = 1; Kit.ApplyTheme(); Renew(Edition.Edits, new[] { f[0] });
+            });
+            Part("nokey", () =>
+            {
+                string v = Path.Combine(dir, "hunt_nokey.mp4"); File.Copy(f[0], v, true); Renew(Edition.Cuts, new[] { v }); E.Seek(T0(3)); E.CutTail(); E.Pause(); for (int i = 0; i < 20; i++) try { File.WriteAllBytes(v, new byte[50000]); break; } catch (IOException) { Shot.Pump(200); if (i == 19) { Ok(false, "시험 파일을 바꾸지 못함"); return; } }
+                Cache.Forget(v); Kit.Set("ex.last", null); var d = new ExportDialog(E) { StartPosition = FormStartPosition.Manual, Location = new Point(40, 20) }; d.Show(F); Shot.Pump(500); var r = d.List.RowOf("cut"); Click(d.List, r.X + r.Width / 2, r.Y + r.Height / 2); Shot.Pump(600); int n0 = ExportDialog.Rebuilds; Ok(d.Now.Kind == "cut", "빠르게 자르기 고름"); Shot.Pump(3000); Ok(ExportDialog.Rebuilds - n0 < 6, "키프레임을 못 읽는 파일이어도 내보내기 창이 되풀이해 그려지지 않음 " + (ExportDialog.Rebuilds - n0)); d.Close(); Shot.Pump(200);
+            });
+            Part("caption", () =>
+            {
+                Renew(Edition.Edits, new[] { f[0] }); var tl = Find<TimelineView>(F); E.Seek(T0(2)); F.Run("title"); Shot.Pump(300); var c = E.One; var tb = Find<Inspector>(F).TextBox_; Ok(c?.Type == "title" && tb != null, "자막 넣기"); void Press(TextBox b, string s) { foreach (char ch in s) { var k = ch == ' ' ? Keys.Space : ch >= 'a' && ch <= 'z' ? (Keys)char.ToUpperInvariant(ch) : ch == '\r' ? Keys.Enter : Keys.None; if (k != Keys.None) Real(b, k); else SendW(b.Handle, 0x102, (IntPtr)ch, (IntPtr)1); } Shot.Pump(80); } tb.Focus(); SendMessage(tb.Handle, 0xB1, IntPtr.Zero, (IntPtr)(-1)); int n0 = E.P.Main.Clips.Count; bool pl = E.Playing; Press(tb, "s q w 안녕, x\rj"); c = E.P.Find(c.Id, out _); Ok(c.Text.Text == "s q w 안녕, x\nj" && E.P.Main.Clips.Count == n0 && E.Playing == pl, "글자가 단축키로 먹히지 않음 [" + c.Text.Text.Replace("\n", "/") + "]"); Ok(E.H.UndoName == "자막 고치기", "되돌리기 이름 " + E.H.UndoName); tl.Focus(); Real(tl, Keys.Control | Keys.Z); c = E.P.Find(c.Id, out _); Ok(c != null && c.Text.Text != "s q w 안녕, x\nj", "되돌리기 [" + c?.Text.Text + "]"); Real(tl, Keys.Control | Keys.Y); Ok(E.P.Find(c.Id, out _).Text.Text == "s q w 안녕, x\nj", "다시 하기");
+                var pv = Find<Preview>(F); E.Select(c.Id); E.Seek(c.Start + E.P.Frame * 5); Shot.Pump(200); pv.Edit(); Shot.Pump(150); var eb = pv.EditBox; Ok(eb != null, "미리보기에서 고치기"); if (eb != null) { SendMessage(eb.Handle, 0xB1, IntPtr.Zero, (IntPtr)(-1)); Press(eb, "z s"); Real(eb, Keys.Delete); Ok(E.P.Find(c.Id, out _)?.Text.Text == "z s" && E.P.Main.Clips.Count == n0, "미리보기 안에서도 [" + E.P.Find(c.Id, out _)?.Text.Text + "]"); Real(eb, Keys.Escape); Shot.Pump(100); Ok(pv.EditBox == null && E.P.Find(c.Id, out _).Text.Text == "s q w 안녕, x\nj", "Esc 는 고치기 전으로 [" + E.P.Find(c.Id, out _).Text.Text.Replace("\n", "/") + "]"); }
+            });
+            Part("queue", () =>
+            {
+                lock (Queue.Items) { Queue.Items.Clear(); for (int i = 0; i < 14; i++) Queue.Items.Add(new Queue.Item { Out = "C:\\영상\\" + (i + 1) + ".mp4", State = i == 13 ? 3 : i % 2 == 0 ? 2 : 4, P = i == 13 ? .4 : 1, Err = i == 13 ? "저장할 곳에 남은 공간이 없습니다" : null }); } QueueForm.Show_(F); Shot.Pump(300); var q = Application.OpenForms.OfType<QueueForm>().First(); var v = q.Rows; int rh = NowKit.UI.T.Fh(58); Ok(v.Height < 14 * rh, "창보다 줄이 많음"); for (int i = 0; i < 20; i++) SendMessage(v.Handle, 0x20A, (IntPtr)unchecked((int)0xFF880000), L(q.Left + 60, q.Top + 90)); Shot.Pump(100); Ok(q.Top_ + v.Height >= 14 * rh, "맨 아래까지 굴려짐 " + q.Top_); Shot.Take(q, Log.Path + ".queue.png"); int seen = 0; using (var tm = new Timer { Interval = 250 }) { tm.Tick += (s, e) => { var d = Application.OpenForms.Cast<Form>().LastOrDefault(z => z.Modal); if (d != null) { seen++; d.Close(); } }; tm.Start(); Click(v, 80, 13 * rh + rh / 2 - q.Top_); Shot.Pump(200); } Ok(seen == 1, "실패한 줄을 누르면 까닭 전체"); q.Close(); lock (Queue.Items) Queue.Items.Clear();
+            });
+            Part("fuzz", () =>
+            {
+                // 아무 순서로나 눌러도: 본편에 틈이 없고, 겹치지 않고, 번호가 겹치지 않고, 원본 밖을 읽지 않고, 끝까지 되돌리면 처음 · 다시 하면 끝과 같은지
+                string[] ops = "split splitall head tail headgap tailgap del lift join dup copy paste mvl mvr in out rangedel rangelift marks0 nudgel nudger nudgel10 nudger10 rolll rollr rolltonow slipl slipr slidel slider trans title group ungroup nest unnest mark gaps selnow selnext selprev all selnone markclip volup detach look prev next home end fwd1 back1 cut".Split(' '); foreach (int seed in (Environment.GetEnvironmentVariable("SEEDS") ?? "1,2,3,4").Split(',').Select(int.Parse))
+                {
+                    Renew(Edition.Edits, new[] { f[0], f[1] }); var r = new Random(seed); string first = null; { E.H.Reset(E.P); first = E.P.ToJson(); } var log = new List<string>(); string bad = null; for (int i = 0; i < 260 && bad == null; i++)
+                    {
+                        string op; double u = r.NextDouble(); try
+                        {
+                            if (u < .22) { double at = r.NextDouble() * E.P.Dur / En.TPS; op = "seek " + at.ToString("0.00"); E.Seek((long)(at * En.TPS)); }
+                            else if (u < .30) { var l = E.P.Tracks.SelectMany(t => t.Clips).ToList(); if (l.Count == 0) continue; var c = l[r.Next(l.Count)]; bool hd = r.Next(2) == 0; double d = r.NextDouble() * 4 - 2; op = "trim " + c.Id + (hd ? " head " : " tail ") + d.ToString("0.00"); E.Trim(c, hd, (long)(d * En.TPS)); }
+                            else if (u < .36) { var l = E.P.Tracks.SelectMany(t => t.Clips).Where(c => c.Timed).ToList(); if (l.Count == 0) continue; var c = l[r.Next(l.Count)]; double v = new[] { .5, 1, 2, 1.37, 4 }[r.Next(5)]; bool rev = r.Next(4) == 0; op = "speed " + c.Id + " " + v + (rev ? " rev" : ""); E.Do("t", () => { E.SetSpeed(c, v); if (rev) c.Rev = !c.Rev; }); }
+                            else if (u < .42) { var l = E.P.Tracks.SelectMany(t => t.Clips).ToList(); if (l.Count == 0) continue; var c = l[r.Next(l.Count)]; op = "sel+ " + c.Id; E.SelToggle(c.Id); }
+                            else if (u < .47) { op = r.Next(3) == 0 ? "redo" : "undo"; F.Run(op); }
+                            else if (u < .51) { var l = E.P.Tracks.SelectMany(t => t.Clips).Where(c => !E.P.Main.Clips.Contains(c) || E.P.Main.Clips.Count > 1).ToList(); if (l.Count == 0) continue; var c = l[r.Next(l.Count)]; long to = (long)(r.NextDouble() * E.P.Dur); op = "free " + c.Id + " " + (to / (double)En.TPS).ToString("0.00"); E.MoveFree(c, to, null); }
+                            else { op = ops[r.Next(ops.Length)]; F.Run(op); }
+                            if (i % 20 == 0) Application.DoEvents();
+                        }
+                        catch (Exception x) { op = "?"; bad = "예외 " + x.Message + " " + x.StackTrace.Split('\n').Skip(0).Take(3).Aggregate("", (a, b) => a + b.Trim() + " "); }
+                        log.Add(op); if (bad == null) bad = Sane();
+                    }
+                    Ok(bad == null, "마구 누르기 " + seed + ": " + log.Count + "번 " + bad + (bad == null ? "" : "\r\n     " + string.Join(" · ", log.Skip(Math.Max(0, log.Count - 14))))); if (bad != null) continue; string last = E.P.ToJson(); int n = 0; while (E.H.CanUndo && n++ < 900) E.Undo(); string b0 = E.P.ToJson(); Ok(b0 == first, "모두 되돌리면 처음과 같음 " + n + (b0 == first ? "" : " " + Differ(first, b0))); while (E.H.CanRedo) E.Redo(); string z = E.P.ToJson(); while (z != last && E.H.CanUndo && n-- > 0) { E.Undo(); z = E.P.ToJson(); } Ok(z == last, "모두 다시 하면 끝과 같음" + (z == last ? "" : " " + Differ(last, z)));
+                }
+            });
+            Part("broken", () =>
+            {
+                Renew(Edition.Edits, new[] { f[0] }); var tl = Find<TimelineView>(F); string p = Path.Combine(dir, "hunt_broken.enow"); if (File.Exists(p)) File.Delete(p); E.Seek(T0(4)); Real(tl, Keys.S); E.Save(p); System.Threading.Thread.Sleep(1100); E.Seek(T0(6)); Real(tl, Keys.S); E.Save(p); string t = File.ReadAllText(p); File.WriteAllText(p, t.Substring(0, t.Length / 2)); Renew(Edition.Edits, new string[0]); Modal(() => F.OpenFile(p), "broken", "그것으로 열기"); Ok(E.P.Main.Clips.Count == 2 && E.FilePath == p && E.Dirty, "깨진 프로젝트 대신 앞의 저장으로 " + E.P.Main.Clips.Count); File.WriteAllText(p + "x.enow", "{\"enow\":1,"); string was = Seq(); Modal(() => F.OpenFile(p + "x.enow"), "broken2", null); Ok(Seq() == was || E.P.Main.Clips.Count == 2, "앞의 저장이 없으면 알리고 열려 있던 것 그대로");
+                // 다른 프로젝트에서 고른 맞추기 답이 따라오지 않음
+                int asked = 0; MainForm.MatchTest = (e, m) => { asked++; return 2; }; E.New(); F.AddOnStart(new[] { f[0] }); Shot.Pump(300); F.AddOnStart(new[] { f.First(x => x.Contains("s24")) }); Shot.Pump(300); E.New(); F.AddOnStart(new[] { f[0] }); Shot.Pump(300); F.AddOnStart(new[] { f.First(x => x.Contains("s60")) }); Shot.Pump(300); MainForm.MatchTest = null; Ok(asked == 2, "새 프로젝트에서는 다시 물음 " + asked);
+            });
             Part("media", () =>
             {
                 F.Tab(0); Renew(Edition.Edits, new[] { f[0], f[1] }); var m2 = E.P.Media[1]; E.Select(E.P.Main.Clips[1].Id); E.Nest(); int asked = 0; var ml = Find<MediaList>(F); var cr = ml.CellOf(1); using (var tm = new Timer { Interval = 300 }) { int step = 0; tm.Tick += (s, e) => { if (step == 0) { step = 1; foreach (var w in Drops()) foreach (ToolStripItem it in w.Items) if (it.Text == I18n.T("프로젝트에서 빼기")) { var z = it; F.BeginInvoke(new Action(() => z.PerformClick())); return; } } else { var dg = Application.OpenForms.Cast<Form>().LastOrDefault(q => q.Modal); if (dg != null) { asked++; Shot.Take(dg, Log.Path + ".remove.png"); dg.Close(); } } }; tm.Start(); SendMessage(ml.Handle, 0x204, (IntPtr)2, L(cr.X + 20, cr.Y + 40)); Shot.Pump(1600); } Ok(asked > 0 && E.P.Media.Contains(m2), "다른 타임라인에서 쓰는 파일은 묻고 뺌 (물음 " + asked + ")");
@@ -80,6 +128,29 @@ namespace EditNow
                 string ph = Path.Combine(dir, "hunt_exif.jpg"); using (var b = new Bitmap(400, 300)) { using (var g = Graphics.FromImage(b)) g.Clear(Color.Magenta); var pi = (System.Drawing.Imaging.PropertyItem)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(System.Drawing.Imaging.PropertyItem)); pi.Id = 0x112; pi.Type = 3; pi.Len = 2; pi.Value = new byte[] { 6, 0 }; b.SetPropertyItem(pi); b.Save(ph, System.Drawing.Imaging.ImageFormat.Jpeg); }
                 Renew(Edition.Acts, new[] { f[0] }); E.AddFiles(new[] { ph }, -2); var pm = E.P.Media.Last(); Ok(pm.W == 300 && pm.H == 400, "돌려 찍은 사진의 크기 " + pm.W + "×" + pm.H); var pc = E.NewClip(pm); pc.Scale.V = .5; E.Do("넣기", () => E.PutFree(pc, 0)); E.Select(pc.Id); E.Seek(T0(1)); Shot.Pump(300); Fits("돌려 찍은 사진의 손잡이", pc);
             });
+        }
+        static string Differ(string a, string b) { int i = 0; while (i < a.Length && i < b.Length && a[i] == b[i]) i++; int s = Math.Max(0, i - 60); return "[" + a.Substring(s, Math.Min(140, a.Length - s)) + "] ≠ [" + b.Substring(s, Math.Min(140, b.Length - s)) + "]"; }
+        static System.Threading.Thread _watch;
+        /// <summary>45초 동안 아무것도 적히지 않으면 화면 스레드가 어디 있는지 적어 둔다</summary>
+        static void Dog()
+        {
+            if (_watch != null) return; var ui = System.Threading.Thread.CurrentThread; _watch = new System.Threading.Thread(() =>
+            {
+                long was = -1; int still = 0; while (true)
+                {
+                    System.Threading.Thread.Sleep(3000); long n = 0; try { n = new FileInfo(Log.Path).Length; } catch { } if (n != was) { was = n; still = 0; continue; } if (++still < 15 || still > 20) continue; string s; try {
+#pragma warning disable 618
+                        ui.Suspend(); try { s = new System.Diagnostics.StackTrace(ui, false).ToString(); } finally { ui.Resume(); }
+#pragma warning restore 618
+                    } catch (Exception x) { s = x.Message; } try { File.AppendAllText(Log.Path + ".hang.txt", DateTime.Now.ToString("HH:mm:ss.fff") + " Busy=" + Cache.Busy + " Hold=" + Cache.Hold + " 다시 만듦 " + ExportDialog.Rebuilds + "\r\n" + s + "\r\n"); } catch { }
+                }
+            }) { IsBackground = true }; _watch.Start();
+        }
+        /// <summary>프로젝트가 말이 되는지. 이상하면 무엇이</summary>
+        static string Sane()
+        {
+            var ids = new HashSet<long>(); foreach (var q in E.P.Seqs) { long z = 0; foreach (var c in q.Main.Clips) { if (c.Start != z) return "본편에 틈: 클립 " + c.Id + " " + c.Start + "≠" + z; z = c.End; } foreach (var t in q.Tracks) { long e = 0; foreach (var c in t.Clips) { if (!ids.Add(c.Id)) return "번호 겹침 " + c.Id; if (c.Dur < E.P.Frame) return "너무 짧음 " + c.Id + " " + c.Dur; if (c.Start < e) return "겹침 " + c.Id + " (" + t.Id + ")"; e = c.End; if (E.P.Snap(c.Start) != c.Start || E.P.Snap(c.Dur) != c.Dur) return "프레임 사이 " + c.Id + " " + c.Start + "+" + c.Dur; long sd = E.P.SrcDur(c); if (c.Timed && sd > 0 && (c.In < 0 || c.In + c.SrcLen > sd + (long)(E.P.Frame * Math.Max(1, c.Speed)) + 2)) return "원본 밖 " + c.Type + " " + c.Id + " in " + c.In / (double)En.TPS + " len " + c.SrcLen / (double)En.TPS + " / " + sd / (double)En.TPS; if (c.Timed && c.Type != "seq" && E.P.MediaOf(c) == null) return "미디어 없음 " + c.Id; if (c.Type == "seq" && E.P.Contains(E.P.SeqOf(c), q.Id)) return "자기를 품음 " + c.Id; } } }
+            return null;
         }
         /// <summary>열려 있는 메뉴들</summary>
         static IEnumerable<ToolStripDropDown> Drops() { var c = (System.Collections.IEnumerable)typeof(ToolStripManager).GetProperty("ToolStrips", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).GetValue(null); return c.Cast<object>().Select(o => o is ToolStrip ? o : o?.GetType().GetProperty("Target", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public)?.GetValue(o)).OfType<ToolStripDropDown>().Where(m => !m.IsDisposed && m.Visible).ToList(); }

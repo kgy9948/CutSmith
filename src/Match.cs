@@ -62,11 +62,11 @@ namespace EditNow
     public sealed partial class MainForm
     {
         bool _asking; public static Func<Ed, Media, int> MatchTest;   // 시험: 묻는 대신 고를 것 (0 프로젝트를 · 1 영상을 · 2 그대로)
-        readonly Dictionary<int, int[]> _matchMem = new Dictionary<int, int[]>();
+        int _matchDoc; readonly Dictionary<int, int[]> _matchMem = new Dictionary<int, int[]>();
         /// <summary>새로 들어온 클립을 살핀다. 첫 영상이면 프로젝트가 따라가고, 그 뒤로는 정해 둔 대로 하거나 묻는다</summary>
         void MatchFresh()
         {
-            if (_asking || IsDisposed || E.Fresh.Count == 0 && E.First == null) return; var ids = E.Fresh.ToList(); E.Fresh.Clear(); var first = E.First; E.First = null; if (first != null) { var o = Ed.OddOf(E.P, first); if ((o & (Ed.Odd.Size | Ed.Odd.Rate)) != 0) { E.ProjectTo(first, ids); _tl.Fit(); Note(I18n.F("프로젝트를 첫 영상에 맞췄습니다: {0}. 되돌리기로 취소할 수 있습니다.", E.Spec) + ((o & Ed.Odd.Hdr) != 0 ? " " + I18n.T("HDR 영상은 일반 색(SDR)으로 보여 줍니다.") : "")); } }
+            if (_asking || IsDisposed || E.Fresh.Count == 0 && E.First == null) return; if (_matchDoc != E.Doc) { _matchDoc = E.Doc; _matchMem.Clear(); } var ids = E.Fresh.ToList(); E.Fresh.Clear(); var first = E.First; E.First = null; if (first != null) { var o = Ed.OddOf(E.P, first); if ((o & (Ed.Odd.Size | Ed.Odd.Rate)) != 0) { E.ProjectTo(first, ids); _tl.Fit(); Note(I18n.F("프로젝트를 첫 영상에 맞췄습니다: {0}. 되돌리기로 취소할 수 있습니다.", E.Spec) + ((o & Ed.Odd.Hdr) != 0 ? " " + I18n.T("HDR 영상은 일반 색(SDR)으로 보여 줍니다.") : "")); } }
             var cs = ids.Select(i => E.P.Find(i, out _)).Where(c => c != null && c.Fm == 0 && E.OddOf(c) != 0 && E.P.MediaOf(c) != null).ToList(); foreach (var c in cs.Where(c => _matchMem.ContainsKey(c.Media)).ToList()) { var r = _matchMem[c.Media]; if (r[0] == 2) E.KeepAsIs(new[] { c }); else E.ClipTo(new[] { c }, r[1], r[2] == 4 ? 4 : 1); cs.Remove(c); } if (first != null) cs.RemoveAll(c => c.Media == first.Id && (E.OddOf(c) & ~Ed.Odd.Hdr) == 0); if (cs.Count == 0 || Prefs.Match == 3) return;
             if (Prefs.Match == 1) { E.ProjectTo(E.P.MediaOf(cs[0]), ids); Note(I18n.F("프로젝트를 영상에 맞췄습니다: {0}.", E.Spec)); return; } if (Prefs.Match == 2) { MatchApply(cs, 1, Prefs.MatchFit, Prefs.MatchHow); return; } if (DevShot.On && MatchTest == null) return; _asking = true; try { MatchAsk(cs, ids); } finally { _asking = false; }
         }

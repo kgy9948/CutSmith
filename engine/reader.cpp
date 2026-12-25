@@ -35,9 +35,19 @@ bool isImagePath(const std::string& p)
 /// MPEG-TS · PS 는 색인이 없어 시각으로 어림해 찾는다: 키프레임이 아닌 자리에 떨어진다
 bool seekGuess(const AVFormatContext* f) { return f->iformat && strstr(f->iformat->name, "mpeg"); }
 /// 어림해 찾는 형식에서는 ts 이하의 키프레임이 실제로 나올 때까지 앞으로 물러난다. 없으면 파일의 맨 앞
-int seekKey(AVFormatContext* f, int si, int64_t ts)
+int seekKey(AVFormatContext* f, int si, int64_t ts, bool sure)
 {
-    auto* st = f->streams[si]; if (!seekGuess(f)) { int r = av_seek_frame(f, si, ts, AVSEEK_FLAG_BACKWARD); if (r < 0) r = avformat_seek_file(f, si, INT64_MIN, ts, INT64_MAX, 0); if (r < 0) r = av_seek_frame(f, -1, 0, AVSEEK_FLAG_BYTE); return r >= 0; }
+    auto* st = f->streams[si]; if (!seekGuess(f) && sure)
+    {
+        // 색인은 푸는 때(dts)로 찾는다. 열린 묶음(HEVC)에서는 ts 보다 뒤에 보일 키프레임을 주기도 해, 그 앞의 프레임을 못 푼다 → 하나 더 앞 키프레임으로
+        int64_t at = ts; AVPacket* p = av_packet_alloc(); int r = 0; for (int n = 0; n < 8; n++)
+        {
+            r = av_seek_frame(f, si, at, AVSEEK_FLAG_BACKWARD); if (r < 0) break; bool late = false; int64_t low = at; for (int i = 0; i < 2000 && av_read_frame(f, p) >= 0; i++) { bool mine = p->stream_index == si; if (mine) { late = p->pts != AV_NOPTS_VALUE && p->pts > ts && p->flags & AV_PKT_FLAG_KEY; low = std::min(at, p->dts != AV_NOPTS_VALUE ? p->dts : p->pts) - 1; } av_packet_unref(p); if (mine) break; }
+            r = av_seek_frame(f, si, at, AVSEEK_FLAG_BACKWARD); if (!late) break; int i0 = av_index_search_timestamp(st, low, AVSEEK_FLAG_BACKWARD); if (i0 < 0 && avformat_index_get_entries_count(st) > 0) break; at = low;
+        }
+        av_packet_free(&p); if (r >= 0) return 1;
+    }
+    if (!seekGuess(f)) { int r = av_seek_frame(f, si, ts, AVSEEK_FLAG_BACKWARD); if (r < 0) r = avformat_seek_file(f, si, INT64_MIN, ts, INT64_MAX, 0); if (r < 0) r = av_seek_frame(f, -1, 0, AVSEEK_FLAG_BYTE); return r >= 0; }
     int64_t one = std::max<int64_t>(1, av_rescale_q(1, {1, 1}, st->time_base)), s0 = f->start_time == AV_NOPTS_VALUE ? 0 : av_rescale_q(f->start_time, {1, AV_TIME_BASE}, st->time_base); AVPacket* p = av_packet_alloc(); int ok = 0;
     for (int back : {0, 1, 3, 10, 30, 120, -1})
     {
@@ -157,7 +167,7 @@ int64_t VideoReader::framesTo(tick t)
 bool VideoReader::seek(tick t)
 {
     gCnt.seeks++; int64_t ts = av_rescale_q(std::max<tick>(0, t) + startT, TB_TICK, st->time_base);
-    int k = seekKey(fmt, si, ts); needKey = k == 2 && seekGuess(fmt) ? 3000 : 0;
+    int k = seekKey(fmt, si, ts, false); needKey = k == 2 && seekGuess(fmt) ? 3000 : 0;
     avcodec_flush_buffers(dec); draining = eof = false; cur = next = nullptr; hist.clear(); histBytes = 0; if (skipped) av_frame_unref(skipped); genPts = 0; return k > 0;
 }
 void VideoReader::keep(FrameP f, bool back)

@@ -38,6 +38,7 @@ namespace EditNow
         static Rectangle _bounds;
         public MainForm()
         {
+            Cache.Again();
             Keymap.Load(); _ed0 = E.Edition; T.DpiScale = T.FormScale(this); var t = T.Cur; Text = "CutSmith"; try { Icon = Icon.ExtractAssociatedIcon(Kit.ExePath); } catch { } var wa = Screen.FromPoint(Cursor.Position).WorkingArea; ClientSize = new Size(Math.Min(T.Dpi(1320), wa.Width - 40), Math.Min(T.Dpi(840), wa.Height - 40)); MinimumSize = new Size(Math.Min(T.Dpi(980), wa.Width - 40), Math.Min(T.Dpi(620), wa.Height - 40)); StartPosition = FormStartPosition.CenterScreen; KeyPreview = true; AllowDrop = true;
             Padding = new Padding(0, TitleH, 0, 0); LoadLay(); if (!_bounds.IsEmpty) { StartPosition = FormStartPosition.Manual; Bounds = _bounds; } SuspendLayout(); E.OpenPlayer();
             Parts(); ResumeLayout(false); PlaceTop(); _ins.RailLeft(Lay.Swap); PlaceLeft(); _tl.RowScale = Lay.RowV / 100.0; _tl.RowChanged = v => { Lay.RowV = (int)Math.Round(v * 100); SaveLay(); }; Place();
@@ -59,7 +60,7 @@ namespace EditNow
         /// <summary>1.10 까지 쓰던 사람에게 한 번만: 무엇이 어디로 갔는지</summary>
         void Moved_() { if (Kit.GetBool("lay.told", false)) return; Kit.Set("lay.told", true); if (!DevShot.On && Kit.GetBool("setup.done", false)) Note(I18n.T("양옆 판이 탭으로 바뀌었습니다. 크기 · 위치는 오른쪽 '화면' 탭과 미리보기에, 담은 장면은 왼쪽 '장면' 탭에 있습니다. 경계를 끌면 크기가 바뀝니다.")); }
         void SideRun(string id) { if (id == "quiet") SilenceDialog.Run(E, this); else if (id == "speech") SpeechDlg(); else if (id == "ken") _pv.Ken(); else if (id == "match") { if (E.One != null) MatchClip(E.One); } else if (id == "oddlist") OddList(); else Run(id); }
-        void PlaceTop() { if (_top == null) return; _top.Fit(TitleH); _top.Location = new Point(ClientSize.Width - T.Dpi(46) * 3 - _top.Width - T.Dpi(8), 0); _sw.Location = new Point((ClientSize.Width - _sw.Width) / 2, (TitleH - _sw.Height) / 2); }
+        void PlaceTop() { if (_top == null) return; _top.Fit(TitleH); _top.Location = new Point(ClientSize.Width - T.Dpi(46) * 3 - _top.Width - T.Dpi(8), 0); _sw.Location = new Point(Math.Max(T.Dpi(8), Math.Min((ClientSize.Width - _sw.Width) / 2, _top.Left - _sw.Width - T.Dpi(8))), (TitleH - _sw.Height) / 2); }
         protected override void OnResize(EventArgs e) { base.OnResize(e); PlaceTop(); Place(); }
         protected override bool HandlesDpi => true;
         protected override void OnMonitorDpi(int dpi, bool atOpen) { float ms = dpi / (float)T.SystemDpi; if (Math.Abs(ms - T.MonScale) < .01f) return; T.MonScale = ms; Kit.RequestRebuild(); }
@@ -72,7 +73,7 @@ namespace EditNow
         void HeavyHint() { if (_hvSaid || !E.Playing || E.Rate != 1) { _hvAt = DateTime.MinValue; return; } if (_hvAt == DateTime.MinValue) { _hvAt = DateTime.UtcNow; En.en_state(E.Player, out var a); _hv0 = a.Dropped; return; } double s = (DateTime.UtcNow - _hvAt).TotalSeconds; if (s < 3) return; En.en_state(E.Player, out var b); E.PeakL = Math.Max(E.PeakL, b.L); E.PeakR = Math.Max(E.PeakR, b.R); int d = b.Dropped - _hv0; _hv0 = b.Dropped; _hvAt = DateTime.UtcNow; if (d > s * E.P.Fn / E.P.Fd * .3 && E.P.Media.Any(m => m.Kind == "video" && m.H > Prefs.ProxyH && Cache.ProxyOf(m) == null)) { _hvSaid = true; Note(I18n.T("이 PC 에는 무거운 화면이라 끊깁니다. 미디어 목록에서 오른쪽 클릭 › 프록시 만들기를 하면 부드러워집니다. 결과물은 원본으로 만듭니다.")); } }
         void Tick()
         {
-            if (_late) RebuildHere(); E.Poll(); HeavyHint(); Cache.Hold = E.Playing; Levels.Poll(E); _tl.Tick(); if (_note.Visible && DateTime.UtcNow > _noteAt) _note.Visible = false; if (E.Playing || !ContainsFocus) { if (E.Playing) _idle = 0; } if (++_idle == 60 * 45 && E.Player != IntPtr.Zero && !E.Playing) En.en_trim(E.Player);   // 45초 쉬면 디코더와 텍스처를 놓아 준다
+            if (_late && _idle % 20 == 0) RebuildHere(); E.Poll(); HeavyHint(); Cache.Hold = E.Playing; Levels.Poll(E); _tl.Tick(); if (_note.Visible && DateTime.UtcNow > _noteAt) _note.Visible = false; if (E.Playing || !ContainsFocus) { if (E.Playing) _idle = 0; } if (++_idle == 60 * 45 && E.Player != IntPtr.Zero && !E.Playing) En.en_trim(E.Player);   // 45초 쉬면 디코더와 텍스처를 놓아 준다
             if (_idle % 60 == 0) AutoSave.Tick(E);
         }
         void OnUpd() { if (InvokeRequired) { try { BeginInvoke(new Action(OnUpd)); } catch { } return; } if (IsDisposed || Updater.Pending == null) return; Note(I18n.F(Updater.AutoInstall ? "새 버전 v{0} 를 받아 두었습니다. 창을 닫으면 설치됩니다." : "새 버전 v{0} 를 받아 두었습니다. 도구 › 업데이트에서 설치할 수 있습니다.", Updater.Pending.VerText)); }
@@ -91,7 +92,7 @@ namespace EditNow
         /// <summary>닫으면 사라질 편집이 있는지 (따라 하기는 빼고)</summary>
         bool Unsaved => E.Guest != 2 && E.Dirty && (E.P.Media.Count > 0 || E.P.Dur > 0);
         new bool Leave() { if (E.Guest == 2 || E.Guest == 1 && !E.Dirty) return true; if (E.Guest == 1) { int k = Dialogs.Choose(this, "샘플을 고쳤습니다. 내 프로젝트로 남길까요?", "남기기", "버리기", "취소"); return k == 0 ? KeepGuest() : k == 1; } if (!E.Dirty || (E.P.Media.Count == 0 && E.P.Dur == 0)) return true; int c = Dialogs.Choose(this, "저장하지 않은 편집이 있습니다. 저장할까요?", "저장", "저장 안 함", "취소"); return c == 0 ? Save(false) : c == 1; }
-        public void OpenFile(string p) { if (!Leave()) return; try { E.Open(p); _tl.Fit(); int n = E.P.Media.Count(m => m.Missing); if (n > 0) { Note(I18n.F("찾을 수 없는 파일이 {0}개 있습니다. 미디어 선반에서 다시 연결하세요.", n)); if (!DevShot.On) BeginInvoke(new Action(RelinkAll)); } } catch (Exception ex) { Dialogs.Error(this, ex.Message, "열 수 없음"); } }
+        public void OpenFile(string p) { if (!Leave()) return; try { E.Open(p); _tl.Fit(); int n = E.P.Media.Count(m => m.Missing); if (n > 0) { Note(I18n.F("찾을 수 없는 파일이 {0}개 있습니다. 미디어 선반에서 다시 연결하세요.", n)); if (!DevShot.On) BeginInvoke(new Action(RelinkAll)); } } catch (Exception ex) { var old = Ed.VersionsOf(p); if (old.Count == 0) { Dialogs.Error(this, ex.Message, "열 수 없음"); return; } if (Dialogs.Choose(this, ex.Message + "\n\n" + I18n.F("CutSmith 가 남겨 둔 앞의 저장({0})으로 열까요?", File.GetLastWriteTime(old[0]).ToString("g")), "그것으로 열기", "취소") != 0) return; try { E.Recover(old[0], p); _tl.Fit(); } catch (Exception x) { Dialogs.Error(this, x.Message, "열 수 없음"); } } }
         void OpenMenu()
         {
             var m = Menu_(); Add(m, "새 프로젝트", () => { if (Leave()) E.New(); }, "Ctrl+N"); Add(m, "프로젝트 열기…", OpenDlg, "Ctrl+O"); Add(m, "다른 이름으로 저장…", () => Save(true), "Ctrl+Shift+S"); var rs = Ed.Recents.Where(File.Exists).ToList(); if (rs.Count > 0) { m.Items.Add(new ToolStripSeparator()); foreach (var r in rs) { var it = new ToolStripMenuItem(Names.Keep(Path.GetFileNameWithoutExtension(r)).Replace("&", "&&")) { ToolTipText = r }; string p = r; it.Click += (s, e) => OpenFile(p); m.Items.Add(it); } } m.Items.Add(new ToolStripSeparator()); Add(m, "샘플 타임라인 열기", () => OpenGuest(1)); Add(m, "따라 하기 (2~3분)", () => OpenGuest(2, Math.Max(0, Guide.Saved))); m.Show(_top, new Point(0, _top.Height));

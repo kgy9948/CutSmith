@@ -148,11 +148,13 @@ namespace EditNow
         }
         static readonly Dictionary<string, long[]> _kf = new Dictionary<string, long[]>();
         public static long[] Keyframes(Media m) { string k = Key(m.Path); if (k == null || m.Kind != "video") return null; lock (_kf) if (_kf.TryGetValue(k, out var v)) return v; var md = m; Enqueue(k + "k", () => KeyframesNow(md)); return null; }
+        /// <summary>이미 살펴봤나 (새로 부탁하지 않음)</summary>
+        public static bool KnowsKeyframes(Media m) { string k = Key(m.Path); if (k == null || m.Kind != "video") return false; lock (_kf) return _kf.ContainsKey(k); }
         public static long[] KeyframesNow(Media m)
         {
             string k = Key(m.Path); if (k == null) return new long[0]; lock (_kf) if (_kf.TryGetValue(k, out var v)) return v; string f = Path.Combine(Dir, k + ".kf"); long[] a;
             if (File.Exists(f)) { var b = File.ReadAllBytes(f); a = new long[b.Length / 8]; Buffer.BlockCopy(b, 0, a, 0, a.Length * 8); try { File.SetLastWriteTimeUtc(f, DateTime.UtcNow); } catch { } }
-            else { a = new long[200000]; var cb = Prog(m.Path); int n = En.en_keyframes(m.Path, a, a.Length, cb, IntPtr.Zero); GC.KeepAlive(cb); if (n < 0) return new long[0]; Array.Resize(ref a, Math.Min(n, a.Length)); var b = new byte[a.Length * 8]; Buffer.BlockCopy(a, 0, b, 0, b.Length); File.WriteAllBytes(f, b); }
+            else { a = new long[200000]; var cb = Prog(m.Path); int n = En.en_keyframes(m.Path, a, a.Length, cb, IntPtr.Zero); GC.KeepAlive(cb); if (n < 0) { if (!_quit) lock (_kf) _kf[k] = new long[0]; return new long[0]; } Array.Resize(ref a, Math.Min(n, a.Length)); var b = new byte[a.Length * 8]; Buffer.BlockCopy(a, 0, b, 0, b.Length); File.WriteAllBytes(f, b); }
             lock (_kf) _kf[k] = a; return a;
         }
 
@@ -195,6 +197,8 @@ namespace EditNow
             }
             catch (Exception ex) { Kit.Log("캐시 정리: " + ex.Message); }
         }
+        /// <summary>같은 프로세스에서 창을 다시 만들 때 (시험)</summary>
+        public static void Again() { _quit = false; }
         public static void Quit() { _quit = true; lock (_pq) foreach (var j in _pq) j.Cancel = true; for (int i = 0; i < 40 && (Busy != "" || ProxyBusy); i++) Thread.Sleep(50); }
     }
 }
