@@ -128,7 +128,7 @@ namespace EditNow
                 case Hit.Blade: if (!_moved) E.Split(); break;
                 case Hit.Ruler: case Hit.Empty: if (!_moved) { if (d == Hit.Empty) E.Select(); if (e.X >= HeadW && (d == Hit.Ruler || Prefs.FixedNow)) E.Seek(At(e.X)); } break;
                 case Hit.Head: case Hit.Tail:
-                    if (_trimD != 0) { var after = E.P; var before = Project.FromJson(_undo); E.P = after; E.Do("길이 바꾸기", () => { }); }
+                    if (_trimD != 0) { var after = E.P; var before = Project.FromJson(_undo); E.P = after; E.Do("길이 바꾸기", () => { }); E.KeepLen(E.P.Find(_dClip.Id, out _)); }
                     break;
                 case Hit.Clip:
                     if (!_moved) { if (!_multi) { E.Select(_dClip.Id); if ((ModifierKeys & Keys.Alt) == 0) E.Mates(); } }

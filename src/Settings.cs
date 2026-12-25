@@ -17,7 +17,7 @@ namespace EditNow
         static System.Collections.Generic.IEnumerable<KeyEdit.Box> AllKeys(Control c) { foreach (Control x in c.Controls) { if (x is KeyEdit.Box b) yield return b; foreach (var y in AllKeys(x)) yield return y; } }
         public SettingsForm() : base(860, 660)
         {
-            Text = I18n.T("설정"); ShowMinMax = false; MaximizeBox = MinimizeBox = false; ShowInTaskbar = false; Content.ControlAdded += (s, e) => { var c = e.Control; c.HandleCreated += (a, b) => Native.DarkScroll(c); if (c.IsHandleCreated) Native.DarkScroll(c); }; AddPage("look", "화면", "\uE790", Look); AddPage("hw", "하드웨어 가속", "\uE950", Hard); AddPage("mem", "미리보기 · 메모리", "\uE9D9", Mem); AddPage("keys", "단축키", "\uE765", Keys_); AddPage("about", "정보", "\uE946", About);
+            Text = I18n.T("설정"); ShowMinMax = false; MaximizeBox = MinimizeBox = false; ShowInTaskbar = false; Content.ControlAdded += (s, e) => { var c = e.Control; c.HandleCreated += (a, b) => Native.DarkScroll(c); if (c.IsHandleCreated) Native.DarkScroll(c); }; AddPage("look", "화면", "\uE790", Look); AddPage("hw", "하드웨어 가속", "\uE950", Hard); AddPage("mem", "미리보기 · 메모리", "\uE9D9", Mem); AddPage("keys", "단축키", "\uE765", Keys_); AddPage("labs", "LABS", "\uE945", Labs_); AddPage("about", "정보", "\uE946", About);
             FormClosed += (s, e) => { Hw.Ready -= OnHw; if (_reopen) Ed.I.Reopen(); }; Hw.Ready += OnHw; KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) Close(); };
         }
         void OnHw() { if (IsHandleCreated && !IsDisposed) try { BeginInvoke(new Action(() => { if (Page == "hw") RefreshPage(); })); } catch { } }
@@ -51,6 +51,12 @@ namespace EditNow
         void Keys_(FlowLayoutPanel f)
         {
             Header(f, "단축키", "키를 누르고 새 키를 누르면 바뀝니다. Backspace 는 비우기, Esc 는 그만두기입니다."); var rk = new TButton("처음 상태로") { Margin = new Padding(T.Dpi(3), 0, 0, T.Dpi(10)) }; rk.Click += (s, e) => { KeyEdit.Reset(); foreach (var o in AllKeys(f)) o.Invalidate(); }; f.Controls.Add(rk); foreach (var g in Keymap.All.Where(k => k.Min <= EditionInfo.Max).GroupBy(k => k.Group)) { var c = new TCard(g.Key); var tb = new TableLayoutPanel { AutoSize = true, ColumnCount = 2, BackColor = Color.Transparent }; foreach (var k in g) { var kb = new KeyEdit.Box(k) { Margin = new Padding(0, 0, T.Dpi(10), 0) }; kb.Done = () => { foreach (var o in AllKeys(f)) o.Invalidate(); }; tb.Controls.Add(kb); tb.Controls.Add(new Label { Text = I18n.T(k.Name), AutoSize = true, ForeColor = T.Cur.Text, BackColor = Color.Transparent, Margin = new Padding(0, T.Dpi(2), 0, T.Dpi(2)) }); } Full(c, tb); f.Controls.Add(c); }
+        }
+        void Labs_(FlowLayoutPanel f)
+        {
+            Header(f, "LABS", "아직 다듬는 중인 기능입니다. 언제든 끌 수 있고, 꺼 두면 메모리도 쓰지 않습니다."); void One(string name, string what, bool on, Action<bool> set) { var c = new TCard(name); var k = new TCheck("사용하기") { Checked = on }; k.CheckedChanged += (s, e) => set(k.Checked); Full(c, k); Full(c, Sub(what)); f.Controls.Add(c); }
+            One("방금 한 것 따라 하기", I18n.F("클립 하나를 고친 뒤 다른 클립들을 고르고 {0} 를 누르면 효과 · 색 · 빠르기 · 자르기 같은 것을 똑같이 합니다. 나누기와 자리 옮기기는 따라 하지 않습니다.", Keymap.Text(Keymap.All.First(k => k.Id == "likewise").K)), Labs.Follow, v => Labs.Follow = v);
+            One("비슷한 장면 찾기", "클립을 오른쪽 클릭하면 나오는 메뉴에서, 지금 화면과 색과 구도가 닮은 장면을 넣어 둔 파일들에서 찾습니다. 무엇이 찍혔는지는 알지 못하고, 원본을 듬성듬성 살펴보므로 짧은 장면은 놓칠 수 있습니다.", Labs.Alike, v => Labs.Alike = v);
         }
         void About(FlowLayoutPanel f)
         {

@@ -1,0 +1,59 @@
+"""장면 캡처 시험: 맞는 프레임인지 · 화면이 한 점도 다르지 않은지 · 소리 · 되돌리기 · 옮기기 · 다시 찍기.  python tests/t_still.py [묶음…]"""
+from eng import *
+import numpy as np, shutil
+APP = os.environ.get('APP', os.path.join(ROOT, 'bin', 'Release', 'CutSmith.exe')); open(os.path.join(os.path.dirname(APP), 'portable.txt'), 'a').close(); T = O('still'); os.makedirs(T, exist_ok=True)
+which = sys.argv[1:] or ['frame', 'same', 'pure', 'sound', 'life', 'again', 'place', 'gpu']
+F = lambda n: os.path.join(T, n).replace('\\', '/'); A, B, K4, TA, TB, HE, RO = (M(x).replace('\\', '/') for x in ('a_h264.mp4', 'b_h264.mp4', 'h_4k60.mp4', 'talkA.mp4', 'talkB.mp4', 'c_hevc.mp4', 'rot90.mp4'))
+def run(name, *lines):
+    p = F(name + '.txt'); open(p, 'w', encoding='utf-8').write('\n'.join(('edition Acts',) + lines)); r = subprocess.run([APP, 'run', p], capture_output=True); s = r.stdout.decode('utf-8', 'replace'); bad = [l for l in s.splitlines() if re.search('FAIL|ADD|\\?\\?', l)]; ok(r.returncode == 0 and not bad, f'{name} 실행 {bad[:3] if bad else ""}'); return s
+import re
+def png(p):
+    q = probe(p)['streams'][0]; w, h = q['width'], q['height']; return np.frombuffer(subprocess.run([FFM, '-v', 'error', '-i', p, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True).stdout, np.uint8).reshape(h, w, 3).astype(int)
+def same(a, b, what, tol=0): x, y = png(F(a)), png(F(b)); d = abs(x - y).max() if x.shape == y.shape else 999; ok(d <= tol, f'{what}: 가장 큰 차이 {d}')
+EX = 'encode --encoder sw --quality 95'
+if 'frame' in which:   # 프레임 번호가 찍힌 영상으로: 지금 선의 프레임이 정확히 멈추고, 그 뒤가 같은 프레임부터 이어지는가
+    for name, prep, at, look, src in [('1배', [], 97, 'look', A), ('1배 원본', [], 97, 'src', A), ('2배', ['speed 0 2'], 41, 'look', A), ('2.35배 원본', ['speed 0 2.35'], 33, 'src', A), ('반 속도', ['speed 0 0.5'], 71, 'look', A), ('거꾸로', ['rev 0'], 50, 'look', A), ('거꾸로 원본', ['rev 0'], 50, 'src', A), ('거꾸로 1.5배', ['speed 0 1.5', 'rev 0'], 37, 'src', A), ('29.97 HEVC', [], 101, 'look', HE), ('29.97 HEVC 원본', [], 101, 'src', HE), ('첫 프레임', [], 0, 'look', A), ('마지막 자리', [], 150, 'look', A), ('60 → 30fps 원본', ['rate 30 1'], 45, 'src', K4)]:
+        n = 'f' + str(abs(hash(name)) % 10 ** 6); run(n, 'add ' + src, 'now 5', 'tail', *prep, f'export {F(n + "0.mp4")} {EX} --height 360', f'seek {at}', f'still 0 {look} 1', f'export {F(n + "1.mp4")} {EX} --height 360'); a, _ = file_bits(F(n + '0.mp4')); b, _ = file_bits(F(n + '1.mp4')); k = min(at, len(a) - 1); s = len(b) - len(a); want = a[:at] + [a[k]] * s + a[at:]
+        if name.startswith('60'): want = want  # 번호는 60fps 원본의 것
+        ok(s in (30, 60) and b == want, f'{name}: {at}번째에서 {a[k]}번 프레임이 {s}장, 앞뒤 그대로')
+TOL = dict(look=1, text=1)   # GPU 드라이버가 셰이더를 다듬는 동안 같은 화면도 1 단계 다를 수 있다
+STATES = {
+    'plain': (['add ' + A], 90), 'look': (['add ' + A, 'pos 0 1.6 0.12 -0.08', 'color 0 exposure 20 saturation 30', 'crop 0 0.05 0.1 0 0.02', 'fx 0 blur'], 77),
+    'text': (['add ' + A, 'now 0', 'title 장면_글자 4', 'opacity 0:0 0.6', 'solid 1 6 #3366cc', 'opacity 0:0 0.4', 'adjust 0 8', 'fx 1:0 sepia'], 66), 'anim': (['add ' + A, 'zoom 0 1 2 0.2 0.2 0.5', 'vfade 0 3 3', 'now 0', 'title 타자기_글자가_나타남 4', 'anim 0:0 1'], 75),
+    'nest': (['add ' + A + ' ' + B, 'now 5', 'tail', 'selx 0 1', 'nest', 'pos 0 1.3 0 0'], 100), 'multi': ([f'add {TA}', f'put {TB} 0', 'selx 0 0:0', 'multicam', 'angle 2 1'], 95), 'trans': (['add ' + A + ' ' + B, 'now 5', 'tail', 'trans 1 t-dissolve 1'], 145), 'four': (['add ' + K4], 71),
+}
+if 'same' in which:   # 담기 전 화면 = 담은 화면 = 그 뒤 첫 화면 (한 점도 다르지 않게), 결과물도 같은 그림
+    for n, (prep, at) in STATES.items():
+        run('s_' + n, *prep, f'seek {at}', f'png {F(n + "_a.png")}', f'png {F(n + "_a.png")}', f'export {F(n + "0.mkv")} encode --encoder sw --quality 100 --audio none --start {at / (60 if n == "four" else 30)} --end {at / (60 if n == "four" else 30) + .1}', f'seek {max(0, at - 1)}', f'png {F(n + "_p.png")}', f'seek {at}', 'still 0 look 1', f'png {F(n + "_b.png")}', f'seek {at + 17}', f'png {F(n + "_c.png")}', f'seek {max(0, at - 1)}', f'png {F(n + "_q.png")}', f'seek {at + (60 if n == "four" else 30)}', f'png {F(n + "_d.png")}', f'export {F(n + ".mkv")} encode --encoder sw --quality 100 --audio none --start {at / (60 if n == "four" else 30) + .4} --end {at / (60 if n == "four" else 30) + .5}')
+        same(n + '_a.png', n + '_b.png', f'{n}: 담은 화면', TOL.get(n, 0)); same(n + '_b.png', n + '_c.png', f'{n}: 멈춘 동안', TOL.get(n, 0))
+        if n != 'trans': same(n + '_a.png', n + '_d.png', f'{n}: 다시 이어지는 화면', TOL.get(n, 0)); same(n + '_p.png', n + '_q.png', f'{n}: 바로 앞 화면', TOL.get(n, 0))
+        for q in ('0', ''): subprocess.run([FFM, '-v', 'error', '-y', '-i', F(n + q + '.mkv'), '-frames:v', '1', '-vf', 'scale=in_color_matrix=bt709', F(n + q + '_x.png')])
+        x, y = png(F(n + '0_x.png')), png(F(n + '_x.png')); e = ((x - y) ** 2).mean(); ok(e < 2, f'{n}: 결과물의 멈춘 화면 = 담기 전 결과물의 그 화면 (PSNR {10 * np.log10(65025 / max(e, 1e-9)):.1f} dB)')
+if 'pure' in which:   # 원본 장면: 효과 · 자막 없이 원본 크기, 그 프레임
+    run('p', 'add ' + K4, 'size 1280 720', 'pos 0 1.5 0.1 0', 'fx 0 blur', 'title 글자 9', 'seek 71', f'shotpng {F("p.png")} src', f'shotpng {F("pl.png")} look', 'still 3 src', 'stills 1'); subprocess.run([FFM, '-v', 'error', '-y', '-i', K4, '-vf', r'select=eq(n\,71),scale=in_color_matrix=bt709:flags=bilinear+accurate_rnd+full_chroma_int', '-frames:v', '1', F('p_ff.png')]); a, b = png(F('p.png')), png(F('p_ff.png')); ok(a.shape == (2160, 3840, 3) and png(F('pl.png')).shape == (720, 1280, 3), f'크기 {a.shape}'); e = ((a - b) ** 2).mean(); ok(e < 6, f'원본 71번 프레임 = FFmpeg 이 푼 것 (PSNR {10 * np.log10(65025 / max(e, 1e-9)):.1f} dB)')
+    run('pr', 'add ' + RO, 'seek 40', f'shotpng {F("r.png")} src', f'shotpng {F("rl.png")} look'); q = png(F('r.png')); ok(q.shape[:2] == (1280, 720), f'세워 찍은 영상 {q.shape}'); same('r.png', 'rl.png', '세워 찍은 영상: 원본 = 보이는 그대로', 0)
+    s = run('pm', f'add {TA}', f'put {TB} 0', 'selx 0 0:0', 'multicam', 'angle 0 1', 'pos 0 0.7 0 0', 'seek 95', f'shotpng {F("m.png")} src', 'pos 0 1 0 0', f'png {F("m2.png")}'); same('m.png', 'm2.png', '멀티캠: 보이는 카메라의 원본')
+    run('px', 'add ' + K4, 'seek 100', f'png {F("x0.png")}', 'proxyuse 0', f'shotpng {F("x1.png")} look', 'view 2', f'shotpng {F("x2.png")} look', 'still 0 look 1', 'view 0', f'png {F("x3.png")}'); [same('x0.png', f'x{i}.png', w) for i, w in ((1, '프록시로 보는 중에도 원본으로'), (2, '화면 보조는 담기지 않음'), (3, '넣은 뒤'))]
+if 'sound' in which:   # 끼우기: 소리도 멈추고 음악은 이어짐 / 겹치기: 소리는 그대로
+    MU = F('music.wav'); subprocess.run([FFM, '-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=f=300:d=20', '-af', 'volume=0.3', MU])
+    run('so', 'add ' + A, 'now 10', 'tail', f'export {F("so0.wav")} encode' if 0 else 'needs Cuts', f'audio {F("so0.wav")}', 'seek 135', 'still 0 look 2', f'audio {F("so1.wav")}', 'undo', 'still 1 look 2', f'audio {F("so2.wav")}', 'undo', 'detach 0', 'seek 135', 'still 0 look 2', f'audio {F("so4.wav")}'); b0, d0 = beeps(F('so0.wav')); b1, d1 = beeps(F('so1.wav')); b2, d2 = beeps(F('so2.wav')); b4, d4 = beeps(F('so4.wav')); w = [x if x < 4.5 else round(x + 2, 3) for x in b0]
+    ok(len(b0) > 4 and len(b1) == len(b0) and max(abs(x - y) for x, y in zip(b1, w)) < .004 and abs(d1 - d0 - 2) < .02, f'끼우기: 소리도 2초 밀림 {b1}'); ok(b2 == b0 and d2 == d0, '겹치기: 소리 그대로'); ok(len(b4) == len(b0) and max(abs(x - y) for x, y in zip(b4, w)) < .004, f'떼어 낸 소리도 화면과 함께 밀림 {b4}')
+    run('mu', 'add ' + A, 'now 10', 'tail', 'mute 0', f'put {MU} 0', 'len 0:0 10', 'seek 135', 'still 0 look 2', 'tracks M[0+135,135+60,195+165] A[0+300]')
+if 'life' in which:   # 되돌리기 한 번 · 저장하면 프로젝트 옆으로 · 폴더째 옮기기 · 사라진 파일 · 모으기
+    for d in ('pj', 'pj2', 'col'): shutil.rmtree(F(d), ignore_errors=True)
+    os.makedirs(F('pj')); shutil.copy(A, F('pj/원본.mp4'))
+    run('l1', 'add ' + F('pj/원본.mp4'), 'now 5', 'tail', 'now 0', 'title 글자', 'len 0:0 4', 'undos 4', 'seek 60', 'still 0 look 1', 'undos 5', 'stills 1', 'tracks M[0+60,60+30,90+90] S[0+60,90+60]', 'undo', 'stills 0', 'tracks M[0+150] S[0+120]', 'redo', 'stills 1', 'still 3 src', 'stills 2', 'undos 6', f'png {F("l0.png")}', f'save {F("pj/여행.enow")}', f'stillsin {F("pj/여행.stills")}', 'stills 2', 'undo', 'undo', 'redo', 'redo', 'stills 2', f'save {F("pj/여행.enow")}')
+    j = open(F('pj/여행.enow'), encoding='utf-8').read(); ok(json.loads(j)['enow'] == 1 and len(j) < 9000, f'옛 판에서도 열리는 형식 · {len(j)}바이트'); shutil.move(F('pj'), F('pj2')); ok(len(os.listdir(F('pj2/여행.stills'))) == 2, '장면 두 장이 프로젝트 옆에')
+    run('l2', f'open {F("pj2/여행.enow")}', 'stills 2', f'stillsin {F("pj2")}', 'seek 60', f'png {F("l1.png")}'); same('l0.png', 'l1.png', '폴더를 옮긴 뒤')
+    for f in os.listdir(F('pj2/여행.stills')): os.remove(F('pj2/여행.stills/' + f))
+    run('l3', f'open {F("pj2/여행.enow")}', 'stills 2', 'seek 60', f'png {F("l2.png")}', f'collect {F("col")}'); same('l0.png', 'l2.png', '파일이 사라져도 원본에서 다시 찍음')
+    ok(sorted(x.split('-')[0] for x in os.listdir(F('col'))) == ['still', 'still', '모음.enow', '원본.mp4'], f'한 폴더로 모으기 {os.listdir(F("col"))}'); shutil.move(F('col'), F('col2')) if not os.path.exists(F('col2')) else (shutil.rmtree(F('col2')), shutil.move(F('col'), F('col2'))); run('l4', f'open {F("col2/모음.enow")}', 'stills 2', f'stillsin {F("col2")}')
+if 'again' in which:   # 앞뒤 프레임으로 다시 찍기 · 찍은 자리로
+    run('g', 'add ' + A, 'now 10', 'tail', 'seek 100', 'still 0 look 1', 'retake 1 -1', 'retake 1 -1', 'retake 1 5', 'stills 1', f'export {F("g1.mp4")} {EX}', 'undo', 'undo', 'still 2 src 1', 'retake 1 -3', f'export {F("g2.mp4")} {EX}'); b, _ = file_bits(F('g1.mp4')); ok(b == list(range(100)) + [103] * 30 + list(range(100, 300)), f'다시 찍기 −1 −1 +5 → {b[110]}'); b, _ = file_bits(F('g2.mp4')); ok(b.count(97) == 31, f'원본 장면 −3 → 97 이 {b.count(97)}장')
+    run('g3', 'add ' + A + ' ' + B, 'now 10', 'tail', 'seek 100', 'still 3 look', 'seek 30', 'head', 'goshot 0 70', 'speed 0 2', 'goshot 0 35', 'speed 0 1', 'move 0 2', 'goshot 0 430', 'rev 1', 'goshot 0 559', 'sel 1', 'del', 'goshot 0 100 no', 'retake 0 1 no'); run('g4', 'add ' + A, 'seek 100', 'still 0 look 1', 'retake 1 74', 'retake 1 1', 'retake 1 1 no')
+if 'place' in which:   # 놓는 자리: 잠근 트랙, 겹친 화면, 끝에 잇기, 빈 곳, 모음에서 꺼내기
+    run('w', 'add ' + A, 'now 5', 'tail', f'put {B} 1', 'len 0:0 3', 'now 0', 'title 글자', 'len 1:0 5', 'seek 60', 'still 1 look 1', 'tracks M[0+150] V[30+90] S[0+150] V[60+30]', 'undo', 'still 2 look 1', 'tracks M[0+150,150+30] V[30+90] S[0+150]', 'undo', 'still 0 look 1', 'tracks M[0+60,60+30,90+90] V[30+30,90+60] S[0+60,90+90]', 'undo', 'lock 1', 'still 0 look 1', 'tracks M[0+60,60+30,90+90] V[30+30,90+60] S[0+150]', f'png {F("w1.png")}', 'undo', 'lock 1', 'seek 60', f'png {F("w0.png")}', 'still 3 look 1', 'usestill 0 1', 'tracks M[0+150] V[30+90] S[0+150] V[60+30]', 'undo', 'seek 150', 'still 0 look 1', 'tracks M[0+150,150+30] V[30+90] S[0+150]', 'undo', 'undo', 'mark 3', 'seek 60', 'still 0 look 1'); same('w0.png', 'w1.png', '잠근 자막이 있어도 같은 화면', 1)
+    run('w2', 'add ' + A, 'now 5', 'tail', f'put {B} 1', 'len 0:0 9', 'seek 200', 'still 0 look 1', 'tracks M[0+150,150+50,200+30] V[30+170,230+100]'); run('fz', 'add ' + A, 'now 5', 'tail', 'pos 0 1.5 0 0', f'put {B} 1', 'len 0:0 2', 'selx 0:0', 'seek 45', f'png {F("z0.png")}', 'freeze 1', 'tracks M[0+150] V[30+15,45+30,75+45]', f'png {F("z1.png")}'); same('z0.png', 'z1.png', '이 클립만 멈추기', 2)
+if 'gpu' in which:
+    run('u', 'add ' + A, 'now 5', 'tail', 'pos 0 1.2 0 0', f'export {F("u0.mp4")} encode --encoder amf --quality 90', 'seek 60', 'still 0 look 1', f'export {F("u.mp4")} encode --encoder amf --quality 90'); q = probe(F('u.mp4')); [subprocess.run([FFM, '-v', 'error', '-y', '-i', F(f), '-vf', f'select=eq(n\\,{k}),scale=in_color_matrix=bt709', '-frames:v', '1', F(g)]) for f, k, g in (('u.mp4', 72, 'ux.png'), ('u0.mp4', 60, 'uy.png'))]; x, y = png(F('ux.png')), png(F('uy.png')); e = ((x - y) ** 2).mean(); ok(int(q['streams'][0]['nb_frames']) == 180 and e < 8, f'AMD GPU 로 내보내기 PSNR {10 * np.log10(65025 / max(e, 1e-9)):.1f} dB')
+done()

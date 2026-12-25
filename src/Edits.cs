@@ -40,7 +40,7 @@ namespace EditNow
 
     public sealed partial class Inspector
     {
-        string ExtraKey(Clip c) => E.Edition == Edition.Cuts ? "" : "|" + (E.TrackOf(c)?.Role) + (E.TrackOf(c)?.Prev(c) != null) + (c.TIn != "") + E.Edition + (c.Text?.Anim ?? 0) + (c.Mask?.Type ?? 0) + "|" + string.Join(",", c.Fx.Where(x => x.Id != "color").Select(x => x.Id + x.On)) + "|" + string.Join(",", c.AFx.Select(x => x.Id + x.On)); public static readonly HashSet<string> Folded = new HashSet<string>((Kit.Get("ins.fold", "crop") ?? "").Split(','));
+        string ExtraKey(Clip c) => E.Edition == Edition.Cuts ? "" : "|" + (E.TrackOf(c)?.Role) + (E.ShotOf(c) != null) + (E.TrackOf(c)?.Prev(c) != null) + (c.TIn != "") + E.Edition + (c.Text?.Anim ?? 0) + (c.Mask?.Type ?? 0) + "|" + string.Join(",", c.Fx.Where(x => x.Id != "color").Select(x => x.Id + x.On)) + "|" + string.Join(",", c.AFx.Select(x => x.Id + x.On)); public static readonly HashSet<string> Folded = new HashSet<string>((Kit.Get("ins.fold", "crop") ?? "").Split(','));
         int InW => Width - T.Dpi(62);
         /// <summary>클립 값 하나를 다루는 막대. 끄는 동안의 변경은 되돌리기 한 번으로 묶인다</summary>
         Dial D(TCard c, long id, string name, double a, double b, double def, Func<double, string> f, Func<Clip, double> get, Action<Clip, double> set, double step = 1, double pow = 1)
@@ -58,7 +58,7 @@ namespace EditNow
         partial void FillClip(FlowLayoutPanel f, Clip c)
         {
             if (E.Edition == Edition.Cuts) return; long id = c.Id; var tr = E.TrackOf(c); bool sub = c.Type == "title";
-            if (sub) TextCard(f, id); ActsCards(f, c);
+            if (sub) TextCard(f, id); StillCard(f, id); ActsCards(f, c);
             if (c.Visual && c.Type != "adjust") Card(f, "trans", "전환", k =>
             {
                 var ts = FxCat.Transitions; var ids = new[] { "" }.Concat(ts.Select(t => t.Id)).ToList(); bool seam = tr.Prev(c) != null; KitForm.Full(k, KitForm.Sub(seam ? "앞 클립과의 이음매" : "나타날 때")); Cmb(k, id, "전환", new[] { "없음" }.Concat(ts.Select(t => t.Name)).ToArray(), x => Math.Max(0, ids.IndexOf(x.TIn)), (x, i) => { x.TIn = ids[i]; x.TInDur = i == 0 ? 0 : Math.Min(x.TInDur > 0 ? x.TInDur : E.P.Snap(En.TPS * 3 / 4), E.MaxTrans(x)); });

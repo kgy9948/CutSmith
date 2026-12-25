@@ -32,6 +32,7 @@ namespace EditNow
         [DllImport(D)] public static extern int en_levels(IntPtr h, [Out] long[] ids, [Out] float[] lr, int cap);
         [DllImport(D)] public static extern void en_trim(IntPtr h); [DllImport(D)] public static extern void en_device(IntPtr h, [MarshalAs(U8)] string id);
         [DllImport(D)] public static extern int en_frame(IntPtr h, long t, int w, int hh, IntPtr bgra);
+        [DllImport(D)] public static extern int en_shot(IntPtr h, [MarshalAs(U8)] string json, long t, int w, int hh, IntPtr bgra);
         [DllImport(D)] static extern IntPtr en_fxerror(IntPtr h, [MarshalAs(U8)] string id);
         [DllImport(D)] public static extern void en_fxreload(IntPtr h);
         [DllImport(D)] public static extern void en_forget(IntPtr h, [MarshalAs(U8)] string path);
@@ -104,6 +105,8 @@ namespace EditNow
         public static int ProxyAuto { get => (int)Kit.GetNum("proxy.auto", 0); set => Kit.Set("proxy.auto", value); }   // 0 안 함 · N = 세로 N 넘으면
         public static int ProxyH { get => (int)Kit.GetNum("proxy.h", 540); set => Kit.Set("proxy.h", value); }
         public static double Volume { get => Kit.GetNum("volume", 1); set => Kit.Set("volume", value); }
+        /// <summary>담은 장면을 놓는 길이(초) · 놓는 자리 · 보이는 그대로인지. 마지막에 쓴 대로</summary>
+        public static double StillSec { get => Math.Max(.04, Math.Min(600, Kit.GetNum("still.sec", 2))); set => Kit.Set("still.sec", Math.Round(value, 3)); } public static int StillAt { get => Math.Max(0, Math.Min(3, (int)Kit.GetNum("still.at", 0))); set => Kit.Set("still.at", value); } public static bool StillLook { get => Kit.GetBool("still.look", true); set => Kit.Set("still.look", value); }
         public static bool FixedNow { get => Kit.GetBool("now.fixed", true); set => Kit.Set("now.fixed", value); }
         public static bool Snap { get => Kit.GetBool("snap", true); set => Kit.Set("snap", value); }
         public static int AutoSaveSec { get => (int)Kit.GetNum("autosave", 20); set => Kit.Set("autosave", value); }

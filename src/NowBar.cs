@@ -39,7 +39,7 @@ namespace EditNow
         }
     }
 
-    public sealed class NowBar : GlyphBar
+    public sealed partial class NowBar : GlyphBar
     {
         readonly Ed E; public Func<int> CenterX; public Action<double> ZoomBy; public Action Fit; readonly List<Btn> _left = new List<Btn>(), _right = new List<Btn>(), _tools = new List<Btn>(), _end = new List<Btn>(); Rectangle _vol; bool _volDrag; Btn _play;
         public NowBar(Ed e, Action silence)
@@ -52,7 +52,7 @@ namespace EditNow
             A(_right, "cuttail", null, "지금 선 뒤쪽을 지우기 (W)", () => E.CutTail(), any).Draw = (g, r, c) => DrawTrim(g, r, c, false); A(_right, "fwd", "\uE76C", "다음 프레임 (→)", () => E.Step(1), any); A(_right, "next", "\uE893", "다음 이음매 (↓)", E.NextCut, any);
             A(_tools, "undo", "\uE7A7", "되돌리기 (Ctrl+Z)", E.Undo, () => E.H.CanUndo); A(_tools, "redo", "\uE7A6", "다시 하기 (Ctrl+Y)", E.Redo, () => E.H.CanRedo); A(_tools, "del", "\uE74D", "고른 클립 지우기 (Delete)", () => E.Delete(), () => E.Sel.Count > 0); A(_tools, "quiet", "\uE74F", "조용한 구간 찾아 지우기", silence, any);
             A(_end, "fit", "\uE9A6", "전체 보기 (Shift+Z)", () => Fit?.Invoke(), any); A(_end, "in", "\uE8A3", "크게 보기 (Ctrl+휠)", () => ZoomBy?.Invoke(1.5)); A(_end, "out", "\uE71F", "작게 보기 (Ctrl+휠)", () => ZoomBy?.Invoke(1 / 1.5)); A(_end, "mute", "\uE767", "미리 듣기 소리 켜기 · 끄기", () => { if (Prefs.Volume > 0) { Kit.Set("volume.last", Prefs.Volume); Prefs.Volume = 0; } else Prefs.Volume = Math.Max(.1, Kit.GetNum("volume.last", 1)); E.ApplyPlayer(); Invalidate(); });
-            E.NowChanged += Redo; E.Changed += Redo; E.SelChanged += Redo;
+            MakeShot(any); E.NowChanged += Redo; E.Changed += Redo; E.SelChanged += Redo;
         }
         void Redo() { if (!IsDisposed) Invalidate(); }
         protected override void Dispose(bool d) { E.NowChanged -= Redo; E.Changed -= Redo; E.SelChanged -= Redo; base.Dispose(d); }
@@ -61,11 +61,11 @@ namespace EditNow
             int cx = CenterX?.Invoke() ?? Width / 2, h = Height, big = T.Dpi(42), w = T.Dpi(34), gap = T.Dpi(2); _play.R = new Rectangle(cx - big / 2, (h - big) / 2, big, big); int x = _play.R.Left - T.Dpi(10); foreach (var b in _left) { x -= w; b.R = new Rectangle(x, (h - w) / 2, w, w); x -= gap; } x = _play.R.Right + T.Dpi(10); foreach (var b in _right) { b.R = new Rectangle(x, (h - w) / 2, w, w); x += w + gap; }
             int lim = _left.Last().R.Left - T.Dpi(8), tw = _tools.Count * (w + gap); x = lim - tw - T.Dpi(14); foreach (var b in _tools) { b.R = new Rectangle(x, (h - w) / 2, w, w); x += w + gap; }
             int vw = T.Dpi(76); _vol = new Rectangle(Width - T.Dpi(14) - vw, h / 2 - T.Dpi(9), vw, T.Dpi(18)); x = _vol.Left - T.Dpi(4); foreach (var b in Enumerable.Reverse(_end)) { x -= w; b.R = new Rectangle(x, (h - w) / 2, w, w); x -= gap; }
-            if (x < _right.Last().R.Right) { foreach (var b in _end.Take(3)) b.R = Rectangle.Empty; }
+            int lt = _right.Last().R.Right; if (x < lt + T.Dpi(12) + w) { foreach (var b in _end.Take(3)) b.R = Rectangle.Empty; x = _end.Last().R.Left; } PlaceShot(lt, x, h);
         }
         protected override void OnMouseDown(MouseEventArgs e) { if (_vol.Contains(e.Location)) { _volDrag = true; SetVol(e.X); } base.OnMouseDown(e); }
         protected override void OnMouseMove(MouseEventArgs e) { if (_volDrag) SetVol(e.X); base.OnMouseMove(e); }
-        protected override void OnMouseUp(MouseEventArgs e) { _volDrag = false; base.OnMouseUp(e); }
+        protected override void OnMouseUp(MouseEventArgs e) { _volDrag = false; if (e.Button == MouseButtons.Right && _shot.R.Contains(e.Location) && E.P.Dur > 0) CaptureMenu?.Invoke(this, new Point(_shot.R.Left, _shot.R.Bottom)); base.OnMouseUp(e); }
         void SetVol(int x) { Prefs.Volume = Math.Round(Math.Max(0, Math.Min(1, (x - _vol.X) / (double)_vol.Width)), 2); E.ApplyPlayer(); Invalidate(); }
         protected override void OnPaint(PaintEventArgs e)
         {

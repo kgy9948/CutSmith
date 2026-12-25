@@ -7,5 +7,6 @@ case $1 in
  2) g d acts1 acts2 t_acts.py afx fxcheck & g e tools1 tools2 tools3 tools4 tools5 t_tools.py & g f smart1 smart2 smart3 t_smart.py prores & wait; cat tests/out/all_[def].txt;;
  4) sh tests/run.sh more1 & sh tests/run.sh more2 & sh tests/run.sh more3 & wait; sh tests/run.sh more4 & sh tests/run.sh more5 & sh tests/run.sh more6 & wait; sh tests/run.sh more7; sh tests/run.sh more8; python -X utf8 tests/t_more.py | grep -vE " ok ";;
  3) g h t_rec.py t_misc.py "t_lossless.py 1" "t_lossless.py 2" t_export.py & g i ui_now ui_classic & wait; cat tests/out/all_[hi].txt;;
+ 6) export PYTHONUTF8=1; python tests/t_still.py frame > tests/out/all_j.txt 2>&1 & python tests/t_still.py same > tests/out/all_k.txt 2>&1 & python tests/t_still.py pure life again place gpu > tests/out/all_l.txt 2>&1 & wait; python tests/t_still.py sound >> tests/out/all_l.txt 2>&1; cat tests/out/all_[jkl].txt | grep -vE " ok "; for x in scenes words branch labs; do python tests/t_$x.py | grep -vE " ok "; done; for x in still words branch labs; do python tests/hidden.py --exe="$(cygpath -wa "$APP")" --uitest tests/out/ui_$x.txt tests/media/a_h264.mp4 tests/out/still/mix.mp4 --$x; grep -aE "FAIL|실패" tests/out/ui_$x.txt; done;;
  5) python tests/t_first.py "${2:-bin/Release}" | grep -vE "^ok";;
 esac

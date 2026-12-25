@@ -119,13 +119,16 @@ API int __stdcall en_clock(void* h, double* q, int64_t* t) { if (!h) return 0; a
 API int __stdcall en_levels(void* h, int64_t* ids, float* lr, int cap) { auto& p = *(Player*)h; std::lock_guard<std::mutex> l(p.mix.lvMu); int n = 0; for (auto& k : p.mix.levels) { if (n >= cap) break; ids[n] = k.first; lr[n * 2] = k.second.first; lr[n * 2 + 1] = k.second.second; n++; k.second = {0, 0}; } return n; }
 /// 쉬는 동안 디코더와 텍스처를 놓아 준다
 API void __stdcall en_trim(void* h) { if (!h) return; auto& p = *(Player*)h; if (p.playing) return; std::lock_guard<std::mutex> l(p.muComp); p.comp.pool->clear(); p.comp.stills.clear(); p.comp.stillBytes = 0; p.gpu->trim(); }
-/// 한 장을 BGRA 로 (스냅샷 · 포스터)
-API int __stdcall en_frame(void* h, int64_t t, int w, int hh, uint8_t* out)
+/// 한 장을 BGRA 로. 프록시가 아니라 원본으로 그린다
+static int grab(Player& p, const Timeline& tl, int64_t t, int w, int hh, uint8_t* out)
 {
-    if (!h) return -1;
-    auto& p = *(Player*)h; TLP tl; { std::lock_guard<std::mutex> l(p.mu); tl = p.tl; } std::lock_guard<std::mutex> lc(p.muComp); int d0 = p.comp.depth; bool hq = p.comp.hq, px = p.comp.useProxy; p.comp.depth = 8; p.comp.hq = false; p.comp.useProxy = false; auto g = p.comp.render(*tl, t, w, hh); p.comp.depth = d0; p.comp.hq = hq; p.comp.useProxy = px; if (!g) return -1;
+    std::lock_guard<std::mutex> lc(p.muComp); int d0 = p.comp.depth; bool hq = p.comp.hq, px = p.comp.useProxy, bk = p.comp.backHint; p.comp.depth = 8; p.comp.hq = false; p.comp.useProxy = false; p.comp.backHint = false; auto g = p.comp.render(tl, t, w, hh); p.comp.depth = d0; p.comp.hq = hq; p.comp.useProxy = px; p.comp.backHint = bk; if (!g) return -1;
     D3D11_TEXTURE2D_DESC d; g->tex[0]->GetDesc(&d); d.Usage = D3D11_USAGE_STAGING; d.BindFlags = 0; d.CPUAccessFlags = D3D11_CPU_ACCESS_READ; ComPtr<ID3D11Texture2D> s; if (FAILED(p.gpu->dev->CreateTexture2D(&d, nullptr, &s))) return -1; std::lock_guard<std::recursive_mutex> l(p.gpu->mu); p.gpu->ctx->CopyResource(s.Get(), g->tex[0].Get()); D3D11_MAPPED_SUBRESOURCE m; if (FAILED(p.gpu->ctx->Map(s.Get(), 0, D3D11_MAP_READ, 0, &m))) return -1; for (int y = 0; y < hh; y++) memcpy(out + (size_t)y * w * 4, (uint8_t*)m.pData + (size_t)y * m.RowPitch, (size_t)w * 4); p.gpu->ctx->Unmap(s.Get(), 0); return 0;
 }
+/// 재생기에 있는 타임라인의 한 장
+API int __stdcall en_frame(void* h, int64_t t, int w, int hh, uint8_t* out) { if (!h) return -1; auto& p = *(Player*)h; TLP tl; { std::lock_guard<std::mutex> l(p.mu); tl = p.tl; } return grab(p, *tl, t, w, hh, out); }
+/// 따로 준 타임라인의 한 장 (장면 캡처). 재생기의 화면은 건드리지 않고, 열려 있는 디코더와 셰이더를 그대로 써서 바로 나온다
+API int __stdcall en_shot(void* h, const char* json, int64_t t, int w, int hh, uint8_t* out) { if (!h || w < 1 || hh < 1 || w > 16384 || hh > 16384) return -1; auto tl = Timeline::parse(json); if (!tl) return -1; return grab(*(Player*)h, *tl, t, w, hh, out); }
 API const char* __stdcall en_fxerror(void* h, const char* id) { static thread_local std::string r; auto& p = *(Player*)h; std::lock_guard<std::mutex> l(p.muComp); auto it = p.comp.fxs.find(id); r = it == p.comp.fxs.end() ? "" : it->second->err; return r.c_str(); }
 API void __stdcall en_fxreload(void* h) { auto& p = *(Player*)h; { std::lock_guard<std::mutex> l(p.muComp); p.comp.fxs.clear(); p.comp.luts.clear(); } { std::lock_guard<std::mutex> l(p.mu); p.dirty = true; } p.cv.notify_all(); }
 API void __stdcall en_forget(void* h, const char* path) { auto& p = *(Player*)h; p.comp.pool->drop(path); }

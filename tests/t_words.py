@@ -1,0 +1,21 @@
+"""글로 자르기 시험: 낱말마다 시각을 아는 합성 음성으로, 지운 낱말만 정확히 잘리고 되살리면 원래대로인지"""
+import sys, os; _w = sys.argv[1:]; sys.argv = ['x', 'none']
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 't_still.py'), encoding='utf-8').read().rsplit('done()', 1)[0])
+import wave
+W = '안녕하세요. 오늘은 음 새로 산 카메라로 바다를 찍어 보겠습니다. 날씨가 아주 맑아서 어 파도 소리도 잘 들립니다.'.split(); V = F('talk.mp4'); TW = F('talk.json')
+def make():
+    d = F('tts'); os.makedirs(d, exist_ok=True); open(F('say.txt'), 'w', encoding='utf-8-sig').write('\n'.join(W)); subprocess.run(['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', os.path.join(ROOT, 'tests', 'tts.ps1'), F('say.txt'), d], check=True); out = [np.zeros(48000 // 2)]; t = []; n = 24000
+    for i, w in enumerate(W):
+        a = np.frombuffer(wave.open(d + f'/w{i:02}.wav').readframes(10 ** 8), np.int16).astype(float); e = np.where(abs(a) > 400)[0]; a = a[max(0, e[0] - 480):e[-1] + 480]; t.append((n / 48000, (n + len(a)) / 48000)); gap = np.zeros(int(48000 * (1.3 if w.endswith('.') else .09))); out += [a, gap]; n += len(a) + len(gap)
+    x = np.concatenate(out).astype(np.int16); f = wave.open(F('talk.wav'), 'wb'); f.setnchannels(1); f.setsampwidth(2); f.setframerate(48000); f.writeframes(x.tobytes()); f.close(); subprocess.run([FFM, '-v', 'error', '-y', '-i', A, '-i', F('talk.wav'), '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'flac', '-strict', '-2', '-shortest', V], check=True); json.dump(t, open(TW, 'w'))
+if not os.path.exists(V): make()
+TM = json.load(open(TW)); SET = 'wordset ' + ' '.join(f'{w}@{a:.3f}-{b:.3f}' for w, (a, b) in zip(W, TM)); END = int(round(float(probe(V)['format']['duration']) * 30))
+def pcm(p): return np.frombuffer(subprocess.run([FFM, '-v', 'error', '-i', p, '-vn', '-ac', '1', '-ar', '48000', '-f', 'f32le', '-'], capture_output=True).stdout, np.float32)
+gap = lambda i: f'({TM[i + 1][0] - TM[i][1]:.1f})'; ALL = [W[0], gap(0)] + W[1:9] + [gap(8)] + W[9:]
+s = run('w1', 'add ' + V, SET, 'words ' + ' '.join(ALL), f'audio {F("w0.wav")}', 'wordcut 3', 'words ' + ' '.join(ALL[:3] + ['-음'] + ALL[4:]), f'audio {F("w1.wav")}', f'export {F("w1.mp4")} {EX}', 'wordback 3', 'words ' + ' '.join(ALL), 'undos 3', f'audio {F("w2.wav")}', 'undo', 'wordcut 5 6 7', 'words ' + ' '.join(ALL[:3] + ['-음', ALL[4]] + ['-' + x for x in ALL[5:8]] + ALL[8:]), 'wordback 6', 'words ' + ' '.join(ALL[:3] + ['-음', ALL[4], '-' + ALL[5], ALL[6], '-' + ALL[7]] + ALL[8:]), 'wordback 3 5 7', 'words ' + ' '.join(ALL))
+b, _ = file_bits(F('w1.mp4')); j = [i for i in range(1, len(b)) if b[i] > b[i - 1] + 1]; ok(len(j) == 1, f'잘린 곳 하나 {len(j)}'); x, y = b[j[0] - 1] + 1, b[j[0]]; a0, b0, b1 = TM[2][0] * 30, TM[2][1] * 30, TM[3][0] * 30; ok(abs(x - a0) <= 2 and b0 - 1 <= y <= b1 + 2, f"'음' 은 {a0:.1f}~{b0:.1f}번 프레임, 다음 말은 {b1:.1f} → 잘린 곳 {x}~{y}")
+p0, p1, p2 = pcm(F('w0.wav')), pcm(F('w1.wav')), pcm(F('w2.wav')); cut = (y - x) * 1600; ok(abs(len(p0) - len(p1) - cut) <= 1700 and abs(p1[:x * 1600 - 4800] - p0[:x * 1600 - 4800]).max() < .01 and abs(p1[x * 1600 + 4800:x * 1600 + 96000] - p0[y * 1600 + 4800:y * 1600 + 96000]).max() < .01, '나머지 소리는 그대로'); ok(max(abs(p0[x * 1600]), abs(p0[y * 1600])) < .06, f'조용한 자리에서 자름 {abs(p0[x * 1600]):.3f} {abs(p0[y * 1600]):.3f}'); n = min(len(p0), len(p2)); ok(abs(len(p0) - len(p2)) < 100 and abs(p0[:n] - p2[:n]).max() < .01, '되살리면 소리가 원래와 같음')
+run('w3', 'add ' + V, 'words ' + ' '.join(ALL), 'now 0', 'title 자막', 'len 0:0 12', 'wordcut 1', 'wordcut 9', 'speed 0 1.5', 'move 1 0', 'save ' + F('w3.enow'), 'open ' + F('w3.enow'), 'undos 0')   # 긴 침묵 지우기, 순서 바꾸기, 다시 열어도 받아 적은 글이 남음
+run('w4', 'add ' + V, 'sel 0', 'nest', 'words ' + ' '.join(ALL), 'wordcut 3', 'words ' + ' '.join(ALL[:3] + ALL[4:]), 'undo', 'unnest 0', 'detach 0', 'words ' + ' '.join(ALL), 'wordcut 0', 'undo', 'rev 0', 'speed 0 2')
+q = run('w5', 'add ' + V, 'speed 0 2', 'words ' + ' '.join(ALL[:1] + ALL[2:10] + ALL[11:]) if TM[1][0] - TM[0][1] < 1.4 else 'words', 'wordcut 2', f'export {F("w5.mp4")} {EX}'); b, _ = file_bits(F('w5.mp4')); j = [i for i in range(1, len(b)) if b[i] - b[i - 1] > 4]; ok(len(j) == 1 and abs(b[j[0]] - b1) <= 5 and abs(b[j[0] - 1] - a0) <= 5, f"2배 빠르기에서 '음' {b[j[0] - 1] if j else None}→{b[j[0]] if j else None}")
+done()

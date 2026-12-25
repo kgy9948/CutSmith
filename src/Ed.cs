@@ -14,7 +14,7 @@ namespace EditNow
         long _now; public bool Playing; public double Rate = 1;
         /// <summary>프로젝트가 바뀜 · 고른 것이 바뀜 · 지금 위치가 바뀜 · 알림 글</summary>
         public event Action Changed, SelChanged, NowChanged; public event Action<string> Notice;
-        public Ed() { H.Reset(P); }
+        public Ed() { H.Reset(P); SelChanged += Watch; }
         public long Now { get => _now; set { long v = Math.Max(0, Math.Min(value, P.Dur)); if (v == _now) return; _now = v; NowChanged?.Invoke(); } }
         public void Say(string s) => Notice?.Invoke(s);
 
@@ -58,10 +58,10 @@ namespace EditNow
 
         // ── 파일 ──
         public void New() { P = new Project(); FilePath = null; AfterLoad(); }
-        public void Open(string path) { P = Project.Load(path); FilePath = path; AfterLoad(); Recent(path); }
+        public void Open(string path) { P = Project.Load(path); FilePath = path; AfterLoad(); Recent(path); HealStills(); }
         public void Recover(string auto, string orig) { P = Project.Load(auto); FilePath = orig; P.Folder = orig == null ? null : Path.GetDirectoryName(orig); AfterLoad(); Dirty = true; }
-        void AfterLoad() { Pause(); H.Reset(P); Sel.Clear(); Dirty = false; Stamp++; _now = 0; var need = P.Needs(); if (need > Edition && need <= EditionInfo.Max) { Edition = need; Prefs.Edition = need; } Seek(0); Fire(); SelChanged?.Invoke(); NowChanged?.Invoke(); }
-        public void Save(string path) { KeepVersion(path); P.Save(path); FilePath = path; Dirty = false; Recent(path); Changed?.Invoke(); }
+        void AfterLoad() { _wId = -1; _les = null; Pause(); H.Reset(P); Sel.Clear(); Dirty = false; Stamp++; _now = 0; var need = P.Needs(); if (need > Edition && need <= EditionInfo.Max) { Edition = need; Prefs.Edition = need; } Seek(0); Fire(); SelChanged?.Invoke(); NowChanged?.Invoke(); }
+        public void Save(string path) { KeepVersion(path); KeepStills(path); P.Save(path); FilePath = path; Dirty = false; Recent(path); Changed?.Invoke(); }
         public static List<string> Recents => Kit.Get("recent", "").Split('|').Where(x => x != "").ToList();
         static void Recent(string p) { p = Path.GetFullPath(p); Kit.Set("recent", string.Join("|", new[] { p }.Concat(Recents.Where(x => !x.Equals(p, StringComparison.OrdinalIgnoreCase))).Take(10))); }
 
@@ -78,7 +78,7 @@ namespace EditNow
         public void UseFormat(Media m) { P.W = Math.Max(16, m.W & ~1); P.H = Math.Max(16, m.H & ~1); double f = m.Fn / (double)m.Fd; if (f >= 1 && f <= 240) { if (m.Vfr) { P.Fn = f > 40 ? 60 : 30; P.Fd = 1; } else { P.Fn = m.Fn; P.Fd = m.Fd; } } }
         public Clip NewClip(Media m)
         {
-            long d = m.Kind == "image" ? En.TPS * 5 : m.Dur; d = P.FrameT(Math.Max(1, P.FrameAt(d + P.Frame / 50))); return new Clip { Id = P.NextId++, Type = m.Kind, Media = m.Id, Name = m.Name, Dur = d };
+            long d = m.Still != null ? StillLen : m.Kind == "image" ? En.TPS * 5 : m.Dur; d = P.FrameT(Math.Max(1, P.FrameAt(d + P.Frame / 50))); return new Clip { Id = P.NextId++, Type = m.Kind, Media = m.Id, Name = StillName(m), Dur = d };
         }
         /// <summary>여러 파일을 한 번에. at = 본편의 몇 번째 자리에 넣을지 (-1 = 끝, -2 = 미디어에만)</summary>
         public List<string> AddFiles(IEnumerable<string> files, int at = -1)
@@ -91,7 +91,7 @@ namespace EditNow
             var vis = ms.Where(m => m.Video).Select(NewClip).ToList(); if (vis.Count > 0) InsertMain(vis, at < 0 ? P.Main.Clips.Count : at); var au = ms.Where(m => !m.Video).ToList(); foreach (var m in au) PutFree(NewClip(m), _now);
             Sel.Clear(); foreach (var c in vis) Sel.Add(c.Id); SelChanged?.Invoke();
         }
-        public void RemoveMedia(IEnumerable<Media> ms) { var ids = new HashSet<int>(ms.Select(m => m.Id)); Do("미디어 제거", () => { foreach (var t in P.Tracks) { bool main = t == P.Main; foreach (var c in t.Clips.Where(c => ids.Contains(c.Media)).ToList()) if (main) RemoveMain(c); else t.Clips.Remove(c); } foreach (var q in P.Seqs.Where(q => q != P.Cur)) foreach (var t in q.Tracks) if (t.Clips.RemoveAll(c => ids.Contains(c.Media)) > 0 && t == q.Main) { long z = 0; foreach (var c in t.Clips) { c.Start = z; z += c.Dur; } } foreach (var c in P.Seqs.SelectMany(q => q.Clips)) c.Takes?.RemoveAll(k => ids.Contains(k.Media)); P.Media.RemoveAll(m => ids.Contains(m.Id)); }); foreach (var m in ms) if (Player != IntPtr.Zero) En.en_forget(Player, m.Path); }
+        public void RemoveMedia(IEnumerable<Media> ms) { var ids = new HashSet<int>(ms.Select(m => m.Id)); Do("미디어 제거", () => { foreach (var t in P.Tracks) { bool main = t == P.Main; foreach (var c in t.Clips.Where(c => ids.Contains(c.Media)).ToList()) if (main) RemoveMain(c); else t.Clips.Remove(c); } foreach (var q in P.Seqs.Where(q => q != P.Cur)) foreach (var t in q.Tracks) if (t.Clips.RemoveAll(c => ids.Contains(c.Media)) > 0 && t == q.Main) { long z = 0; foreach (var c in t.Clips) { c.Start = z; z += c.Dur; } } foreach (var c in P.Seqs.SelectMany(q => q.Clips)) c.Takes?.RemoveAll(k => ids.Contains(k.Media)); P.Media.RemoveAll(m => ids.Contains(m.Id)); DropRefs(); }); foreach (var m in ms) if (Player != IntPtr.Zero) En.en_forget(Player, m.Path); }
 
         // ── 본편(빈틈 없는 트랙) ──
         /// <summary>앞에서부터 빈틈없이 붙인다</summary>

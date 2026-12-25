@@ -1,5 +1,61 @@
 # Changelog
 
+## 1.9.0 (2026-12-25) — 장면 캡처 · 글로 자르기 · 갈래 · Capture a scene, cut by text, branches
+**장면 캡처**
+- 재생 단추 옆의 **장면 캡처** 또는 `F` 한 번이면 지금 선의 화면이 바로 타임라인에 들어갑니다. 멈춘 화면 뒤는 같은 프레임부터 그대로 이어지고, 되돌리기도 한 번입니다
+- 놓을 자리: 지금 자리에 끼우기(화면과 소리가 함께 멈춤) · 위에 겹치기(화면만 멈추고 소리는 이어짐, `Shift+F`) · 이 클립 끝에 잇기 · 모음에만 담기
+- 담을 화면: 자막과 효과까지 보이는 그대로, 또는 효과 없이 원본 크기 그대로. 화질을 줄이지 않는 PNG 로 담습니다
+- 담은 장면은 왼쪽 아래 **캡처 모음**에 모입니다. 끌어다 다시 쓰고, `Ctrl+←` `Ctrl+→` 로 앞뒤 프레임을 다시 찍고, 찍은 자리로 돌아갈 수 있습니다. 가장자리를 끌어 정한 길이는 다음에도 씁니다
+- 프로젝트를 저장하면 장면도 옆의 `이름.stills` 폴더로 옮겨집니다. 파일이 사라지면 원본에서 다시 찍습니다
+- 지금 화면을 클립보드로 복사 `Ctrl+Shift+C`
+
+**담은 장면으로 만들기** (도구 · 장면 캡처 메뉴)
+- 두 장면 비교: 나란히 · 밀어 보기 · 번갈아
+- 부분만 움직이기: 화면은 멈춘 채 그린 자리만 이음매 없이 움직입니다
+- 멈춘 인물 제목: 화면을 멈추고, 오려 낸 사람 옆에 이름을 적습니다
+
+**글로 자르기** `F5`
+- 받아 적은 말을 글처럼 보며 낱말을 지우면 영상도 잘립니다. 군말과 긴 침묵을 한꺼번에 고를 수 있고, 지운 낱말은 줄이 그어진 채 남아 다시 살릴 수 있습니다
+
+**갈래** `F4`
+- 지금 편집을 그대로 두고 다른 컷을 시험합니다. 두 갈래의 다른 곳만 목록으로 보고, 같은 장면끼리 화면을 나눠 견주고, 마음에 드는 부분만 가져옵니다
+
+**LABS** (설정 › LABS, 꺼져 있음)
+- 방금 한 것 따라 하기, 비슷한 장면 찾기
+
+**바뀐 것 · 고침**
+- `F` 가 '정지 화면 2초 넣기' 에서 장면 캡처로 바뀌었습니다. 고른 클립만 멈추기는 도구 › 속도에 있습니다
+- 지금 화면을 사진으로 저장할 때 화면 보조(안내선 등)가 함께 찍히던 문제
+- 한 폴더로 모으기가 다른 타임라인과 묶음에서만 쓰는 파일을 빠뜨리던 문제
+
+---
+**Capture a scene**
+- Press **Capture scene** next to the play button, or `F`, and the picture at the Now line is on the timeline. The video goes on from the very same frame, and one undo takes it back
+- Where it goes: insert here (picture and sound both stop), overlay (only the picture stops, `Shift+F`), after this clip, or only the tray
+- What it holds: exactly what you see, captions and effects included, or the source picture at full size. Saved as PNG without quality loss
+- **Captured scenes** collect in a tray at the bottom left: drag them out again, retake one frame earlier or later with `Ctrl+←` `Ctrl+→`, or go back to where they were taken. The length you drag is used next time
+- Scenes move with the project, into a `name.stills` folder beside it. If a file is lost, it is taken again from the source
+- Copy the picture to the clipboard with `Ctrl+Shift+C`
+
+**Make from captured scenes**
+- Compare two scenes: side by side, slider or alternating
+- Living photo: everything stays still except the area you draw, in a seamless loop
+- Freeze-frame title: the picture stops and a name appears beside the cut-out person
+
+**Cut by text** `F5`
+- Read the speech as text and delete words to cut the video. Select all fillers or long pauses at once. Deleted words stay struck through and can be brought back
+
+**Branches** `F4`
+- Try another cut while the first stays as it is. See only what differs, compare the same scene in a split preview, and take over the parts you like
+
+**LABS** (Settings › LABS, off)
+- Do the same to other clips; find similar scenes
+
+**Changed and fixed**
+- `F` now captures a scene instead of inserting a 2-second freeze. Freezing only the selected clip is under Tools › Speed
+- Saving the frame as a photo no longer includes preview aids such as guides
+- Collecting a project into one folder no longer leaves out files used only in other or nested timelines
+
 ## 1.8.0 (2026-12-25) — 새 이름 CutSmith (옛 이름 EditNow) · New name: CutSmith (formerly EditNow)
 - **이름이 CutSmith 로 바뀌었습니다** (옛 이름 EditNow). 설정과 기록은 그대로 이어집니다. 업데이트하면 바로 가기 이름도 함께 바뀝니다. 명령줄 이름은 `cutsmith` 이고, `editnow` 도 계속 됩니다
 - 새 아이콘과 새 시작 애니메이션, 새 포인트 색

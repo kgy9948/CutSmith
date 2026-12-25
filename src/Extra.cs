@@ -23,7 +23,7 @@ namespace EditNow
         /// <summary>재생기에만 넘기는 타임라인: 화면 보조와 기준 화면을 맨 위에 얹는다. 내보낼 때는 쓰지 않는다</summary>
         public string ViewJson()
         {
-            if ((ViewMode == 0 && RefShot == null) || P.Dur == 0) return P.ToJson(true); var add = new List<Track>(); if (RefShot != null && File.Exists(RefShot)) { var m = new Media { Id = 1999999, Path = RefShot, Kind = "image", Video = true, W = P.W, H = P.H }; P.Media.Add(m); var t = new Track { Id = -77 }; t.Clips.Add(new Clip { Id = -77, Type = "image", Media = 1999999, Dur = P.Dur, Fit = 2, Mask = new MaskS { Type = 3, Feather = new P(0) } }); add.Add(t); }
+            if ((ViewMode == 0 && RefShot == null && ViewSeq == 0) || P.Dur == 0) return P.ToJson(true); var add = new List<Track>(); if (ViewSeq > 0) { var sb = SideBySide(); if (sb != null) add.Add(sb); } if (RefShot != null && File.Exists(RefShot)) { var m = new Media { Id = 1999999, Path = RefShot, Kind = "image", Video = true, W = P.W, H = P.H }; P.Media.Add(m); var t = new Track { Id = -77 }; t.Clips.Add(new Clip { Id = -77, Type = "image", Media = 1999999, Dur = P.Dur, Fit = 2, Mask = new MaskS { Type = 3, Feather = new P(0) } }); add.Add(t); }
             if (ViewMode > 0) { var t = new Track { Id = -78 }; var c = new Clip { Id = -78, Type = "adjust", Dur = P.Dur }; c.Fx.Add(new FxI { Id = ViewIds[ViewMode] }); t.Clips.Add(c); add.Add(t); } P.Tracks.AddRange(add); try { return P.ToJson(true); } finally { foreach (var t in add) P.Tracks.Remove(t); P.Media.RemoveAll(m => m.Id == 1999999); }
         }
         // ── 분할 화면 ──
