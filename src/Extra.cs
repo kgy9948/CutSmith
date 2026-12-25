@@ -121,6 +121,6 @@ namespace EditNow
     }
     public sealed partial class Preview
     {
-        public PenPick Pen; public void PickPen(double[] pts, bool smooth, Action<double[]> done) { if (E.P.Dur == 0 || E.Player == IntPtr.Zero || Pen != null) return; E.Pause(); double k = Math.Min(Width / (double)E.P.W, Height / (double)E.P.H); int w = Math.Max(16, (int)(E.P.W * k)) & ~1, h = Math.Max(16, (int)(E.P.H * k)) & ~1; var b = MainForm.Frame(E, E.Now, w, h); Pen = new PenPick(b, new Rectangle((Width - w) / 2, (Height - h) / 2, w, h), pts, smooth) { Dock = DockStyle.Fill, Done = r => BeginInvoke(new Action(() => { var z = Pen; Pen = null; Controls.Remove(z); z.Dispose(); done(r); })) }; Controls.Add(Pen); Pen.BringToFront(); Pen.Focus(); }
+        public PenPick Pen; public void PickPen(double[] pts, bool smooth, Action<double[]> done) { if (E.P.Dur == 0 || E.Player == IntPtr.Zero || Pen != null) return; E.Pause(); double k = Math.Min(Width / (double)E.P.W, StageH / (double)E.P.H); int w = Math.Max(16, (int)(E.P.W * k)) & ~1, h = Math.Max(16, (int)(E.P.H * k)) & ~1; var b = MainForm.Frame(E, E.Now, w, h); Pen = new PenPick(b, new Rectangle((Width - w) / 2, (StageH - h) / 2, w, h), pts, smooth) { Dock = DockStyle.Fill, Done = r => BeginInvoke(new Action(() => { var z = Pen; Pen = null; Controls.Remove(z); z.Dispose(); done(r); })) }; Controls.Add(Pen); Pen.BringToFront(); Pen.Focus(); }
     }
 }

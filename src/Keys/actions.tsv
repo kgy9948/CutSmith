@@ -108,6 +108,13 @@ scope	화면	Cuts	스코프 (화면 분석)	스코프	Scopes	F9	F9
 zin	화면	Cuts	크게 보기	크게	Zoom in	= / Num+	= / Num+
 zout	화면	Cuts	작게 보기	작게	Zoom out	- / Num-	- / Num-
 fit	화면	Cuts	전체 보기	전체 보기	Fit	Shift+Z	`
+handles	화면	Edits	미리보기 손잡이 켜기 · 끄기	손잡이	Handles	Ctrl+Alt+H	H
+ken	화면	Edits	천천히 확대	천천히 확대	Slow zoom		Shift+H
+viewfit	화면	Cuts	보기 크기 맞춤 · 100%	보기 100%	View 100%		Shift+`
+sideL	화면	Cuts	왼쪽 판 접기 · 펴기	왼쪽 판	Left side	Ctrl+Alt+7	Ctrl+Alt+7
+sideR	화면	Cuts	오른쪽 판 접기 · 펴기	오른쪽 판	Right side	Ctrl+Alt+9	Ctrl+Alt+9
+lay0	화면	Cuts	처음 배치로	처음 배치	Reset layout	Ctrl+Alt+0	Ctrl+Alt+0
+popout	화면	Cuts	미리보기 따로 띄우기 · 되돌리기	미리보기 창	Pop out	Ctrl+Alt+8	Ctrl+Alt+8
 set	화면	Cuts	설정	설정	Settings	Ctrl+,	Ctrl+,
 keys	화면	Cuts	단축키 고르기와 바꾸기	단축키	Shortcuts		Ctrl+Alt+K
 sheet	화면	Cuts	단축키 그림 보기	키 그림	Key map		F1

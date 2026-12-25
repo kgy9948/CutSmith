@@ -16,17 +16,17 @@ namespace EditNow
     public sealed class StillTray : Control
     {
         readonly Ed E; List<Media> _l = new List<Media>(); readonly HashSet<int> _sel = new HashSet<int>(); int _sy, _hot = -1; Point _d0; bool _down; readonly ToolTip _tip = new ToolTip { InitialDelay = 500 }; public Func<List<Media>, ContextMenuStrip> Menu;
-        public StillTray(Ed e) { E = e; SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.Selectable, true); BackColor = T.Cur.Window; Font = T.Cur.Font; Dock = DockStyle.Bottom; E.Changed += Re; E.SelChanged += Re; Cache.Updated += Bg; Re(); }
+        public StillTray(Ed e) { E = e; SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.Selectable, true); BackColor = T.Cur.Window; Font = T.Cur.Font; Dock = DockStyle.Fill; E.Changed += Re; E.SelChanged += Re; Cache.Updated += Bg; Re(); }
         protected override void Dispose(bool d) { E.Changed -= Re; E.SelChanged -= Re; Cache.Updated -= Bg; if (d) _tip.Dispose(); base.Dispose(d); }
         void Bg() { if (IsHandleCreated && !IsDisposed) try { BeginInvoke(new Action(Invalidate)); } catch { } }
         public List<Media> Items => _l; public List<Media> Selected => _l.Where(m => _sel.Contains(m.Id)).ToList(); public void Pick(params int[] ids) { _sel.Clear(); foreach (int i in ids) _sel.Add(i); Invalidate(); }
-        const int Cols = 3; int Head => T.Fh(28); int CellW => Math.Max(T.Dpi(40), (Width - T.Dpi(16)) / Cols); int CellH => CellW * 9 / 16 + T.Dpi(6); int RowsN => (_l.Count + Cols - 1) / Cols;
+        int Cols => Math.Max(1, (Width - T.Dpi(12)) / T.Dpi(112)); int Head => T.Fh(30); int CellW => Math.Max(T.Dpi(40), (Width - T.Dpi(12)) / Cols); int CellH => CellW * 9 / 16 + T.Dpi(6); int RowsN => (_l.Count + Cols - 1) / Cols;
         void Re()
         {
             if (IsDisposed) return; int n0 = _l.Count; _l = E.P.Media.Where(m => m.Still != null).ToList(); _sel.RemoveWhere(i => _l.All(m => m.Id != i)); var c = E.ShotOf(E.One); if (c != null && E.One.Media is int id && !_sel.Contains(id)) { _sel.Clear(); _sel.Add(id); }
             Size_(); if (_l.Count > n0) { _sy = int.MaxValue; Clamp(); } Invalidate();
         }
-        void Size_() { int h = _l.Count == 0 ? 0 : Head + Math.Min(2, RowsN) * CellH + T.Dpi(8); if (Height != h) Height = h; Visible = h > 0; Clamp(); } protected override void OnResize(EventArgs e) { base.OnResize(e); if (_l.Count > 0) Size_(); }
+        void Size_() => Clamp(); protected override void OnResize(EventArgs e) { base.OnResize(e); Clamp(); }
         void Clamp() => _sy = Math.Max(0, Math.Min(_sy, RowsN * CellH + T.Dpi(8) - (Height - Head))); Rectangle Cell(int i) => new Rectangle(T.Dpi(8) + i % Cols * CellW, Head + i / Cols * CellH - _sy, CellW - T.Dpi(5), CellH - T.Dpi(5)); int At(Point p) { if (p.Y < Head) return -1; for (int i = 0; i < _l.Count; i++) if (Cell(i).Contains(p)) return i; return -1; }
         public Rectangle CellOf(int i) => Cell(i);
         protected override void OnMouseDown(MouseEventArgs e) { Focus(); int i = At(e.Location); if (i >= 0) { int id = _l[i].Id; if ((ModifierKeys & Keys.Control) != 0) { if (!_sel.Remove(id)) _sel.Add(id); } else if (!_sel.Contains(id)) { _sel.Clear(); _sel.Add(id); } } else _sel.Clear(); _d0 = e.Location; _down = i >= 0 && e.Button == MouseButtons.Left; Invalidate(); if (e.Button == MouseButtons.Right && i >= 0) Menu?.Invoke(Selected)?.Show(this, e.Location); base.OnMouseDown(e); }
@@ -35,7 +35,7 @@ namespace EditNow
         protected override void OnMouseWheel(MouseEventArgs e) { _sy -= e.Delta / 3; Clamp(); Invalidate(); }
         protected override void OnPaint(PaintEventArgs e)
         {
-            var g = e.Graphics; var t = T.Cur; using (var p = new Pen(t.Border)) g.DrawLine(p, T.Dpi(8), 0, Width - T.Dpi(8), 0); TextRenderer.DrawText(g, I18n.T("캡처 모음") + "  " + _l.Count, t.Small, new Rectangle(T.Dpi(12), T.Dpi(2), Width - T.Dpi(20), Head), t.SubText, TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding); g.SetClip(new Rectangle(0, Head, Width, Height - Head)); g.SmoothingMode = SmoothingMode.AntiAlias; g.InterpolationMode = InterpolationMode.HighQualityBilinear;
+            var g = e.Graphics; var t = T.Cur; if (_l.Count == 0) { TextRenderer.DrawText(g, I18n.T("장면 캡처로 담은 화면이 여기에 모입니다. 타임라인에 끌어다 놓거나 두 번 눌러 넣을 수 있습니다."), t.Font, new Rectangle(T.Dpi(14), T.Dpi(18), Width - T.Dpi(28), Height), t.SubText, TextFormatFlags.WordBreak); return; } TextRenderer.DrawText(g, I18n.T("캡처 모음") + "  " + _l.Count, t.Small, new Rectangle(T.Dpi(12), T.Dpi(2), Width - T.Dpi(20), Head), t.SubText, TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding); g.SetClip(new Rectangle(0, Head, Width, Height - Head)); g.SmoothingMode = SmoothingMode.AntiAlias; g.InterpolationMode = InterpolationMode.HighQualityBilinear;
             for (int i = 0; i < _l.Count; i++)
             {
                 var r = Cell(i); if (r.Bottom < Head || r.Y > Height) continue; var m = _l[i]; bool on = _sel.Contains(m.Id); using (var p = Theme.RoundRect(r, T.Dpi(5)))
@@ -50,20 +50,20 @@ namespace EditNow
 
     public sealed partial class NowBar
     {
-        Btn _shot, _shotMore; public Action Capture; public Action<Control, Point> CaptureMenu;
+        bool _shotShort; Btn _shot, _shotMore; public Action Capture; public Action<Control, Point> CaptureMenu;
         void MakeShot(Func<bool> any)
         {
             _shot = new Btn { Key = "shot", Tip = "지금 화면을 담아 타임라인에 넣기 (F) · 오른쪽 클릭하면 놓을 자리와 담을 화면을 고릅니다", Act = () => Capture?.Invoke(), Enabled = any }; _shot.Draw = (g, r, c) =>
             {
                 bool wide = r.Width > T.Dpi(40); var t = T.Cur; if (wide) { g.SmoothingMode = SmoothingMode.AntiAlias; using (var p = Theme.RoundRect(new RectangleF(r.X + .5f, r.Y + .5f, r.Width - 1, r.Height - 1), T.Dpi(8))) using (var pn = new Pen(Kit.Mix(BackColor, t.Text, .18))) g.DrawPath(pn, p); }
-                TextRenderer.DrawText(g, "\uE722", Glyph, new Rectangle(r.X, r.Y, T.Dpi(34), r.Height), c, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding); if (wide) TextRenderer.DrawText(g, I18n.T("장면 캡처"), t.Font, new Rectangle(r.X + T.Dpi(32), r.Y, r.Width - T.Dpi(34), r.Height), c, TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+                TextRenderer.DrawText(g, "\uE722", Glyph, new Rectangle(r.X, r.Y, T.Dpi(34), r.Height), c, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding); if (wide) TextRenderer.DrawText(g, I18n.T(_shotShort ? "캡처" : "장면 캡처"), t.Font, new Rectangle(r.X + T.Dpi(32), r.Y, r.Width - T.Dpi(34), r.Height), c, TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
             };
             _shotMore = new Btn { Key = "shotmore", Tip = "캡처한 장면을 놓을 자리와 담을 화면 고르기", Enabled = any, Act = () => CaptureMenu?.Invoke(this, new Point(_shotMore.R.Left, _shotMore.R.Bottom)) }; _shotMore.Draw = (g, r, c) => { g.SmoothingMode = SmoothingMode.AntiAlias; float x = r.X + r.Width / 2f, y = r.Y + r.Height / 2f, s = T.Dpi(4); using (var p = new Pen(c, T.Dpi(3) / 2f)) g.DrawLines(p, new[] { new PointF(x - s, y - s / 2), new PointF(x, y + s / 2), new PointF(x + s, y - s / 2) }); }; Btns.Add(_shot); Btns.Add(_shotMore);
         }
         /// <summary>오른쪽 이동 단추와 보기 단추 사이에. 자리가 모자라면 글 → 화살표 순서로 줄인다</summary>
         void PlaceShot(int left, int right, int h)
         {
-            int w = T.Dpi(34), more = T.Dpi(18), full = T.Dpi(40) + TextRenderer.MeasureText(I18n.T("장면 캡처"), T.Cur.Font, Size.Empty, TextFormatFlags.NoPadding).Width, x = left + T.Dpi(12), room = right - x - T.Dpi(8); int sw = room >= full + more ? full : w; _shot.R = room >= w ? new Rectangle(x, (h - w) / 2, sw, w) : Rectangle.Empty; _shotMore.R = room >= sw + more ? new Rectangle(x + sw, (h - w) / 2, more, w) : Rectangle.Empty;
+            int w = T.Dpi(34), more = T.Dpi(18), full = T.Dpi(40) + TextRenderer.MeasureText(I18n.T("장면 캡처"), T.Cur.Font, Size.Empty, TextFormatFlags.NoPadding).Width, x = left + T.Dpi(12), room = right - x - T.Dpi(8); int mid = T.Dpi(40) + TextRenderer.MeasureText(I18n.T("캡처"), T.Cur.Font, Size.Empty, TextFormatFlags.NoPadding).Width; _shotShort = room < full + more; int sw = !_shotShort ? full : room >= mid + more ? mid : w; _shot.R = room >= w ? new Rectangle(x, (h - w) / 2, sw, w) : Rectangle.Empty; _shotMore.R = room >= sw + more ? new Rectangle(x + sw, (h - w) / 2, more, w) : Rectangle.Empty;
         }
         public Rectangle ShotR => _shot.R;
     }
@@ -114,8 +114,7 @@ namespace EditNow
         public Action<Still> GoShot;
         void StillCard(FlowLayoutPanel f, long id)
         {
-            var s0 = E.ShotOf(E.P.Find(id, out _)); if (s0 == null) return; Clip C() => E.P.Find(id, out _); var c = new TCard(I18n.T("캡처한 장면")); Val(c, null, () => E.ShotOf(C()) is Still s ? E.P.Tc(s.At) + "  ·  " + I18n.T(s.Look ? "보이는 그대로" : "원본 장면") + "\n" + s.W + "×" + s.H : ""); var bs = new FlowLayoutPanel { AutoSize = true, BackColor = Color.Transparent, WrapContents = true, MaximumSize = new Size(Width - T.Dpi(56), 0), Margin = new Padding(0, T.Dpi(4), 0, 0) };
-            void B(string n, Action a) { var b = new TButton(n) { Margin = new Padding(0, 0, T.Dpi(5), T.Dpi(5)) }; b.Click += (x, y) => { a(); FindForm()?.ActiveControl?.Focus(); }; bs.Controls.Add(b); } B("◀ 앞 프레임", () => E.Retake(C(), -1)); B("뒤 프레임 ▶", () => E.Retake(C(), 1)); B("찍은 자리로", () => { if (E.ShotOf(C()) is Still s) GoShot?.Invoke(s); }); KitForm.Full(c, bs); if (Keymap.Of("stillprev") != "" && Keymap.Of("stillnext") != "") KitForm.Full(c, KitForm.Sub(I18n.F("{0} · {1} 로도 한 프레임씩 다시 찍습니다.", Keymap.Of("stillprev"), Keymap.Of("stillnext")))); f.Controls.Add(c);
+            var s0 = E.ShotOf(E.P.Find(id, out _)); if (s0 == null) return; Clip C() => E.P.Find(id, out _); Card(f, "still", "캡처한 장면", c => { Val(c, null, () => E.ShotOf(C()) is Still s ? E.P.Tc(s.At) + "  ·  " + I18n.T(s.Look ? "보이는 그대로" : "원본 장면") + "  ·  " + s.W + "×" + s.H : ""); Row_(c, Bt("앞 프레임", "\uE76B", () => E.Retake(C(), -1)), Bt("뒤 프레임", "\uE76C", () => E.Retake(C(), 1)), Bt("찍은 자리로", "\uE81D", () => { if (E.ShotOf(C()) is Still s) GoShot?.Invoke(s); })); });
         }
     }
     public sealed partial class Ed

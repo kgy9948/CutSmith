@@ -94,6 +94,11 @@ shot	Ctrl+Shift+E
 +join	Ctrl+Alt+J
 +nest	Ctrl+Alt+G
 +sheet	F1
++handles	Ctrl+Alt+Shift+H
++sideL	Ctrl+Alt+7
++sideR	Ctrl+Alt+9
++lay0	Ctrl+Alt+0
++popout	Ctrl+Alt+8
 +set	Ctrl+,
 -	F	원본에서 같은 프레임 찾기	Match frame
 -	Shift+R	타임라인에서 같은 프레임 찾기	Reverse match frame
@@ -202,6 +207,11 @@ export	Ctrl+E
 +saveas	Ctrl+Alt+S
 +shot	Ctrl+Alt+E
 +sheet	F1
++handles	Ctrl+Alt+Shift+H
++sideL	Ctrl+Alt+7
++sideR	Ctrl+Alt+9
++lay0	Ctrl+Alt+0
++popout	Ctrl+Alt+8
 -	Ctrl+R	속도 편집기	Retime editor
 -	Shift+N / Shift+H	구간 속도 · 멈춤	Normal speed segment / hold
 -	V	클립 끄기 · 켜기	Enable clip
@@ -299,6 +309,11 @@ import	Ctrl+I
 +export	Ctrl+Alt+E
 +shot	Ctrl+Alt+Shift+E
 +sheet	F1
++handles	Ctrl+Alt+Shift+H
++sideL	Ctrl+Alt+7
++sideR	Ctrl+Alt+9
++lay0	Ctrl+Alt+0
++popout	Ctrl+Alt+8
 -	Ctrl+R / Ctrl+Alt+R	속도 조절 띠	Retime controls
 -	D	클립 끄기 · 켜기	Enable clip
 -	F	원본에서 같은 프레임 찾기	Match frame
@@ -385,6 +400,11 @@ shot	Ctrl+Shift+E
 +multi	Shift+F8
 +scope	Shift+F9
 +sheet	Shift+F1
++handles	Ctrl+Alt+Shift+H
++sideL	Ctrl+Alt+7
++sideR	Ctrl+Alt+9
++lay0	Ctrl+Alt+0
++popout	Ctrl+Alt+8
 +set	Ctrl+,
 -	P	원본 · 프로젝트 화면 바꾸기	Switch source / project
 -	R	클립 바꿔 넣기	Replace
@@ -469,6 +489,11 @@ saveas	Ctrl+Shift+S
 +shot	Ctrl+Alt+Shift+E
 +fit	Ctrl+0
 +sheet	F2
++handles	Ctrl+Alt+Shift+H
++sideL	Ctrl+Alt+7
++sideR	Ctrl+Alt+9
++lay0	Ctrl+Alt+0
++popout	Ctrl+Alt+8
 +set	Ctrl+,
 -	Left / Right	한 픽셀 옮기기	Move by a pixel
 -	Alt+S	알아서 나누기	Smart split

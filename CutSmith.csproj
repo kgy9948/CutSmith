@@ -14,7 +14,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon Condition="Exists('app.ico')">app.ico</ApplicationIcon>
     <PlatformTarget>x64</PlatformTarget>
-    <Version>1.10.0</Version>
+    <Version>1.11.0</Version>
     <Product>CutSmith</Product>
     <Company>NAMU.LABS</Company>
     <AssemblyTitle>CutSmith</AssemblyTitle>

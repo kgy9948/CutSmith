@@ -12,40 +12,41 @@ namespace EditNow
     public sealed partial class Inspector : Panel
     {
         readonly Ed E; readonly Panel _host; Control _page; readonly List<Action> _live = new List<Action>(); string _key; public Action Export; bool _busy;
-        public Inspector(Ed e) { E = e; Dock = DockStyle.Right; Width = T.Dpi(296); BackColor = T.Cur.Window; _host = new Panel { Dock = DockStyle.Fill, BackColor = T.Cur.Window }; Controls.Add(_host); E.Changed += Up; E.SelChanged += Up; Cache.Updated += Bg; E.NowChanged += Lv; Build(); }
+        public Inspector(Ed e) { E = e; Dock = DockStyle.Right; Width = T.Dpi(296); BackColor = T.Cur.Window; _host = new Panel { Dock = DockStyle.Fill, BackColor = T.Cur.Window }; Controls.Add(_host); MakeSides(); E.Changed += Up; E.SelChanged += Up; Cache.Updated += Bg; E.NowChanged += Lv; Build(); }
         protected override void Dispose(bool d) { E.Changed -= Up; E.SelChanged -= Up; Cache.Updated -= Bg; E.NowChanged -= Lv; base.Dispose(d); }
         void Bg() { if (IsHandleCreated && !IsDisposed) try { BeginInvoke(new Action(Lv)); } catch { } }
         void Lv() { if (IsDisposed || _busy || E.Playing) return; _busy = true; foreach (var a in _live) a(); _busy = false; }
         /// <summary>다른 것을 골랐거나 구성이 바뀌었을 때만 새로 만든다</summary>
-        string Key() { var c = E.One; return E.Edition + "|" + (E.P.Dur > 0) + "|" + (c == null ? "n" + E.Sel.Count : c.Id + c.Type + ExtraKey(c)); }
+        string Key() { var c = E.One; return E.Edition + "|" + _tab + "|" + (E.P.Dur > 0) + "|" + (c == null ? "n" + E.Sel.Count : c.Id + c.Type + ExtraKey(c)); }
         void Up() { if (IsDisposed) return; if (Key() != _key && !_drag) Build(); else Lv(); }
         readonly bool _drag = false;
         public void Build()
         {
-            _key = Key(); _live.Clear(); var old = _page; Action<Action> fz = a => { _host.SuspendLayout(); a(); _host.ResumeLayout(true); }; fz(() =>
+            PickTab(); _key = Key(); _builtW = Width; Heads(); _live.Clear(); var old = _page; Action<Action> fz = a => { _host.SuspendLayout(); a(); _host.ResumeLayout(true); }; fz(() =>
             {
-                var sc = new Panel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = T.Cur.Window }; var f = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, BackColor = T.Cur.Window, Location = new Point(T.Dpi(8), T.Dpi(6)) }; sc.HandleCreated += (s, a) => Native.DarkScroll(sc); sc.Controls.Add(f); Fill(f); int w = Width - T.Dpi(32); foreach (Control c in f.Controls) { if (c is TCard card) card.SetWidth(w); c.Margin = new Padding(0, 0, 0, T.Dpi(8)); } _page = sc; _host.Controls.Add(sc); sc.BringToFront(); if (old != null) { _host.Controls.Remove(old); old.Dispose(); }
+                var sc = new Panel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = T.Cur.Window }; var f = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, BackColor = T.Cur.Window, Location = new Point(T.Dpi(8), T.Dpi(6)) }; sc.HandleCreated += (s, a) => Native.DarkScroll(sc); sc.Controls.Add(f); Fill(f); int w = PageW; foreach (Control c in f.Controls) { if (c is TCard card) { card.Body.ColumnStyles[0].SizeType = SizeType.Percent; card.Body.ColumnStyles[0].Width = 100; card.Body.ColumnStyles[1].SizeType = SizeType.Absolute; card.Body.ColumnStyles[1].Width = 0; card.SetWidth(w); } c.Margin = new Padding(0, 0, 0, T.Dpi(8)); } _page = sc; _host.Controls.Add(sc); sc.BringToFront(); if (old != null) { _host.Controls.Remove(old); old.Dispose(); }
             }); Lv();
         }
-        Label Val(TCard c, string name, Func<string> get) { var l = new Label { AutoSize = true, MaximumSize = new Size(Width - T.Dpi(64), 0), ForeColor = T.Cur.Text, BackColor = Color.Transparent, Margin = new Padding(0, T.Dpi(2), 0, T.Dpi(2)) }; KitForm.Full(c, l); string last = null; _live.Add(() => { string s = (name == null ? "" : I18n.T(name) + "  ") + get(); if (s != last) { last = s; l.Text = s; } }); return l; }
+        Label Val(TCard c, string name, Func<string> get) { var l = new Label { AutoSize = true, MaximumSize = new Size(InW, 0), ForeColor = T.Cur.Text, BackColor = Color.Transparent, Margin = new Padding(0, T.Dpi(2), 0, T.Dpi(2)) }; KitForm.Full(c, l); string last = null; _live.Add(() => { string s = (name == null ? "" : I18n.T(name) + "  ") + get(); if (s != last) { last = s; l.Text = s; } }); return l; }
         void Fill(FlowLayoutPanel f)
         {
-            var one = E.One; if (one != null)
+            var one = E.One; if (one != null && _tab != "proj")
             {
-                long id = one.Id; Clip C() => E.P.Find(id, out _); var c = new TCard(I18n.T("고른 클립")); Val(c, null, () => Names.Keep(C()?.Name ?? "")).Font = T.Cur.Bold; Val(c, "길이", () => C() is Clip x ? E.P.Tc(x.Dur) : ""); if (one.Timed) Val(c, "원본", () => C() is Clip x ? E.P.Tc(x.In) + " → " + E.P.Tc(x.In + x.SrcLen) : ""); var bs = new FlowLayoutPanel { AutoSize = true, BackColor = Color.Transparent, WrapContents = true, MaximumSize = new Size(Width - T.Dpi(56), 0), Margin = new Padding(0, T.Dpi(4), 0, 0) };
-                void B(string s, Action a) { var b = new TButton(s) { Margin = new Padding(0, 0, T.Dpi(5), T.Dpi(5)) }; b.Click += (x, y) => { a(); FindForm()?.ActiveControl?.Focus(); }; bs.Controls.Add(b); } if (E.P.Main.Clips.Contains(one)) { B("← 앞으로", () => E.MoveBy(-1)); B("뒤로 →", () => E.MoveBy(1)); } B("복제", E.Duplicate); KitForm.Full(c, bs); f.Controls.Add(c);
-                if (E.Edition == Edition.Cuts && one.Type == "video")
+                long id = one.Id; Clip C() => E.P.Find(id, out _); if (E.Edition == Edition.Cuts && _tab != "info") { Offer(f, _tab == "fx" ? Edition.Acts : Edition.Edits, Why[_tab]); return; } if (_tab == "fx" && E.Edition != Edition.Acts) { Offer(f, Edition.Acts, Why["fx"]); return; }
+                if (_tab == "info")
                 {
-                    var k = new TCard(I18n.T("키프레임")); Val(k, null, () => { var x = C(); var m = x == null ? null : E.P.MediaOf(x); var ks = m == null ? null : Cache.Keyframes(m); if (ks == null) return I18n.T("살펴보는 중입니다…"); if (ks.Any(q => Math.Abs(q - x.In) < En.TPS / 2000)) return I18n.T("✓ 시작점이 키프레임입니다. 그대로 옮겨도 정확합니다."); long p = ks.Where(q => q < x.In).DefaultIfEmpty(0).Max(); return I18n.F("시작점보다 {0:0.00}초 앞에 키프레임이 있습니다.", (x.In - p) / (double)En.TPS); });
-                    var b1 = new TButton("앞 키프레임으로"); b1.Click += (s, a) => SnapKey(C(), false); var b2 = new TButton("뒤 키프레임으로"); b2.Click += (s, a) => SnapKey(C(), true); var fl = new FlowLayoutPanel { AutoSize = true, BackColor = Color.Transparent, MaximumSize = new Size(Width - T.Dpi(56), 0) }; b1.Margin = b2.Margin = new Padding(0, T.Dpi(4), T.Dpi(5), 0); fl.Controls.AddRange(new Control[] { b1, b2 }); KitForm.Full(k, fl); f.Controls.Add(k);
+                    var c = new TCard(I18n.T("클립")); if (one.Timed) Val(c, "원본", () => C() is Clip x ? E.P.Tc(x.In) + " → " + E.P.Tc(x.In + x.SrcLen) : ""); f.Controls.Add(c); if (one.Type == "video")
+                    {
+                        var k = new TCard(I18n.T("키프레임")); Val(k, null, () => { var x = C(); var m = x == null ? null : E.P.MediaOf(x); var ks = m == null ? null : Cache.Keyframes(m); if (ks == null) return I18n.T("살펴보는 중입니다…"); if (ks.Any(q => Math.Abs(q - x.In) < En.TPS / 2000)) return I18n.T("✓ 시작점이 키프레임입니다. 그대로 옮겨도 정확합니다."); long p0 = ks.Where(q => q < x.In).DefaultIfEmpty(0).Max(); return I18n.F("시작점보다 {0:0.00}초 앞에 키프레임이 있습니다.", (x.In - p0) / (double)En.TPS); });
+                        Row_(k, Bt("앞 키프레임으로", null, () => SnapKey(C(), false)), Bt("뒤 키프레임으로", null, () => SnapKey(C(), true))); f.Controls.Add(k);
+                    }
+                    return;
                 }
-                FillClip(f, one);
+                FillClip(f, one); if (_tab == "sound" && E.Edition == Edition.Edits) Offer(f, Edition.Acts, "울림 · 이퀄라이저 · 잡음 줄이기 같은 소리 효과입니다."); return;
             }
-            else if (E.Sel.Count > 1) { var c = new TCard(I18n.T("고른 클립")); Val(c, null, () => I18n.F("클립 {0}개 · 모두 {1}", E.Sel.Count, MediaList.Dur(E.SelClips.Sum(x => x.Dur)))); var b = new TButton("이음매 합치기"); b.Click += (s, a) => { int n = E.Join(); E.Say(n == 0 ? I18n.T("그대로 이어지는 조각이 아니라 합칠 수 없습니다.") : I18n.F("이음매 {0}곳을 합쳤습니다.", n)); }; KitForm.Full(c, b); f.Controls.Add(c); }
-            if (E.P.Dur > 0)
-            {
-                var x = new TCard(I18n.T("내보내기")); var l = Val(x, null, () => { var w = E.WhyNotLossless(); return w == null ? I18n.T("✓ 화질 손실 없이 내보낼 수 있습니다.") : I18n.T(w); }); _live.Add(() => l.ForeColor = E.WhyNotLossless() == null ? T.Cur.Good : T.Cur.SubText); if (E.Edition != Edition.Cuts) l.Visible = false; var go = new TButton("내보내기…", BtnKind.Primary, "\uEDE1"); go.Click += (s, a) => Export?.Invoke(); KitForm.Full(x, go); f.Controls.Add(x);
-            }
+            if (E.Sel.Count > 1) { var c = new TCard(I18n.T("고른 클립")); Val(c, null, () => I18n.F("클립 {0}개 · 모두 {1}", E.Sel.Count, MediaList.Dur(E.SelClips.Sum(x => x.Dur)))); var b = new TButton("이음매 합치기"); b.Click += (s, a) => { int n = E.Join(); E.Say(n == 0 ? I18n.T("그대로 이어지는 조각이 아니라 합칠 수 없습니다.") : I18n.F("이음매 {0}곳을 합쳤습니다.", n)); }; KitForm.Full(c, b); f.Controls.Add(c); }
+            if (one == null) NextCard(f);
+            if (E.P.Dur > 0 && E.Edition == Edition.Cuts) { var x = new TCard(I18n.T("내보내기")); var l = Val(x, null, () => { var w = E.WhyNotLossless(); return w == null ? I18n.T("✓ 화질 손실 없이 내보낼 수 있습니다.") : I18n.T(w); }); _live.Add(() => l.ForeColor = E.WhyNotLossless() == null ? T.Cur.Good : T.Cur.SubText); f.Controls.Add(x); }
             var p = new TCard(I18n.T("프로젝트")); Val(p, "길이", () => E.P.Tc(E.P.Dur) + " · " + I18n.F("클립 {0}개", E.P.Tracks.Sum(t => t.Clips.Count))); var sizes = new List<Size>(); void Add(int w, int h) { if (w > 0 && !sizes.Contains(new Size(w, h))) sizes.Add(new Size(w, h)); } Add(E.P.W, E.P.H); foreach (var m in E.P.Media.Where(m => m.Kind == "video")) Add(m.W & ~1, m.H & ~1); Add(3840, 2160); Add(1920, 1080); Add(1280, 720); Add(1080, 1920); Add(1080, 1080);
             var cs = new TCombo(150, sizes.Select(s => (object)(s.Width + "×" + s.Height)).ToArray()); cs.SelectedIndexChanged += (s, a) => { if (_busy || cs.SelectedIndex < 0) return; var z = sizes[cs.SelectedIndex]; E.Do("화면 크기", () => { E.P.W = z.Width; E.P.H = z.Height; E.P.Auto = false; }); }; _live.Add(() => { int i = sizes.IndexOf(new Size(E.P.W, E.P.H)); if (i >= 0 && cs.SelectedIndex != i) cs.SelectedIndex = i; }); KitForm.Full(p, KitForm.Sub("화면 크기")); KitForm.Full(p, cs);
             var rates = new List<int[]> { new[] { E.P.Fn, E.P.Fd } }; foreach (var r in new[] { new[] { 24000, 1001 }, new[] { 24, 1 }, new[] { 25, 1 }, new[] { 30000, 1001 }, new[] { 30, 1 }, new[] { 50, 1 }, new[] { 60000, 1001 }, new[] { 60, 1 }, new[] { 120, 1 } }) if (r[0] * (long)E.P.Fd != E.P.Fn * (long)r[1]) rates.Add(r); rates = rates.OrderBy(r => r[0] / (double)r[1]).ToList(); var cr = new TCombo(150, rates.Select(r => (object)((r[0] / (double)r[1]).ToString("0.###") + " fps")).ToArray()); cr.SelectedIndex = rates.FindIndex(r => r[0] == E.P.Fn && r[1] == E.P.Fd);

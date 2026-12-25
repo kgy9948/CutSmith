@@ -1,5 +1,55 @@
 # Changelog
 
+## 1.11.0 (2026-12-25) — 화면에서 바로 옮기고 키우기 · 내 마음대로 배치 · Move and zoom in the preview, your own layout
+**미리보기에서 바로** (Edits · Acts)
+- 클립을 고르면 화면에 손잡이가 보입니다. 끌면 옮기고, 모서리로 크기를, 바깥 손잡이로 회전을 바꿉니다. 두 번 누르면 원래대로입니다
+- 가운데 · 가장자리 · 삼등분 선 · 다른 화면에 달라붙습니다. Alt 를 누르면 붙지 않고, 방향키는 1점(Shift 10점)씩 옮깁니다
+- 미리보기 아래 줄에서 맞춤 · 채우기 · 뒤집기 · 불투명도 · 밝아지며 시작 · 어두워지며 끝을 바꿉니다. 타임라인 클립의 위 모서리로도 됩니다
+- **천천히 확대**: 처음과 끝에 보일 네모를 정하면 그 사이를 천천히 움직입니다
+- 움직임 점은 말없이 생기지 않습니다. '움직임 기록'(◇)을 켰거나 이미 점이 있을 때만 생기고, 움직이는 길과 점이 화면에 보여 끌어 고칠 수 있습니다
+- 겹친 화면은 Alt 를 누른 채 눌러 아래 것을 고르고, 자막은 두 번 눌러 그 자리에서 고칩니다
+- 휠은 **보는 크기만** 바꿉니다. 영상 크기는 Ctrl+휠입니다. 1.10 까지는 휠이 고른 클립의 크기를 바꿨습니다
+
+**양옆 판**
+- 오른쪽은 고른 것에 필요한 것부터: 화면 · 속도 · 소리 · 색 · 효과 · 전환 탭. 크기 · 위치가 맨 앞이고, 숫자를 눌러 바로 적을 수 있습니다
+- 왼쪽은 미디어 · 장면 · 효과 · 자막 · 믹서 탭. 미디어는 큰 그림으로 보이고, 마우스를 올려 훑어보고, ＋ 로 바로 넣습니다. 효과 · 전환 · 글자 모양은 그림과 함께 나옵니다
+- 클립 메뉴는 자주 쓰는 것부터 짧게, 나머지는 묶음으로 정리했습니다
+- 지금 판(Cuts · Edits · Acts)에 없는 기능은 어디 있는지 알려 주고 그 자리에서 바꿀 수 있습니다
+
+**배치**
+- 판 사이 경계와 트랙 높이를 끌어 바꾸고, 양옆을 접고, 서로 바꾸고, 미리보기를 따로 띄웁니다
+- 만들어 둔 배치 6가지와 내 배치. 모니터 크기마다 따로 기억하고, `Ctrl+Alt+0` 으로 처음 배치로 돌아갑니다
+
+**고친 것**
+- 오른쪽 판의 아래쪽이 잘려 크기 · 위치가 보이지 않던 것, 카드 안의 큰 빈자리
+- 배율이 다른 모니터로 옮기면 내용이 위아래로 어긋나던 것
+- 좁은 창에서 긴 알림이 잘리던 것
+
+---
+**Right in the preview** (Edits and Acts)
+- Select a clip and handles appear on the picture. Drag to move, use a corner to resize and the outer handle to rotate. Double-click resets
+- It snaps to the centre, edges, thirds and other layers. Hold Alt to turn snapping off. Arrow keys move by 1 pixel, Shift by 10
+- The bar under the preview has fit, fill, flip, opacity and fades. The upper corners of a timeline clip set fades too
+- **Slow zoom**: choose what shows at the start and at the end, and the clip moves slowly between them
+- Motion points never appear silently. They are added only when Record motion (◇) is on or the value already has points. The motion path is drawn on the picture, and you can drag its points
+- Alt+click picks the layer below. Double-click a caption to edit it in place
+- The wheel now changes **only the view**. Ctrl+wheel resizes the clip. Up to 1.10 the wheel resized the selected clip
+
+**Both sides**
+- The right side shows what the selected thing needs, in tabs: Screen, Speed, Audio, Colour, Effects, Transition. Size and position come first, and you can click a number to type it
+- The left side has tabs for Media, Scenes, Effects, Captions and Mixer. Media has bigger pictures, hover to skim and + to add. Effects, transitions and text styles come with pictures
+- The clip menu is shorter: the most used first, the rest in groups
+- If the current edition (Cuts, Edits or Acts) lacks something, it says where it is and lets you switch right there
+
+**Layout**
+- Drag the borders and track heights, fold either side, swap them, or put the preview in its own window
+- Six ready layouts and your own. Each monitor size is remembered separately, and `Ctrl+Alt+0` resets
+
+**Fixed**
+- The right side was cut off at the bottom, hiding size and position, and some cards had large gaps
+- Content shifted up or down after moving to a monitor with another scale
+- Long notices were cut off in narrow windows
+
 ## 1.10.0 (2026-12-25) — 쓰던 편집기의 단축키 그대로 · Shortcuts from the editor you know
 **단축키 고르기** (설정 › 단축키)
 - **Final Cut Pro · Premiere Pro · DaVinci Resolve · Shotcut · VEGAS Pro** 의 기본 단축키를 그대로 고를 수 있습니다. 무엇을 근거로 했는지는 [docs/SHORTCUTS.md](docs/SHORTCUTS.md) 에 있습니다

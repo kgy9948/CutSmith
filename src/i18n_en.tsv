@@ -1318,3 +1318,124 @@ Apple 사용 설명서 13.0	Apple user guide 13.0
 Blackmagic 단축키 문서와 18.5 설명서, Resolve 21 목록과 견줌	Blackmagic shortcut document and 18.5 manual, compared with a Resolve 21 list
 shotcut.org 단축키 목록 (2026년 11월)	shotcut.org shortcut list (November 2026)
 VEGAS Pro 2026 도움말 (2026년 4월)	VEGAS Pro 2026 help (April 2026)
+글자	Text
+Acts 로 바꾸기	Switch to Acts
+효과 찾기	Find effects
+'{0}' 을 가까운 이음매에 넣었습니다.	Added "{0}" at the nearest cut.
+누르면 가까운 이음매에 들어갑니다	Click to add at the nearest cut
+누르면 지금 선에 들어갑니다	Click to add at the Now line
+흐리게 · 모자이크 · 빛 · 색 스타일 같은 화면 효과는 Acts 판에 있습니다. 지금 편집은 그대로 이어집니다.	Picture effects such as blur, mosaic, light and colour styles are in Acts. Your edit carries on as it is.
+울림 · 이퀄라이저 같은 소리 효과는 Acts 판에 있습니다. 지금 편집은 그대로 이어집니다.	Sound effects such as reverb and equalizer are in Acts. Your edit carries on as it is.
+왼쪽 효과 탭에서 고르면 여기에 쌓입니다. 위에서부터 차례로 들어갑니다.	Pick effects in the Effects tab on the left and they stack here, applied from the top.
+크기 · 위치 · 회전	Size, position, rotation
+원래대로	Reset
+화면에 맞추기 (여백)	Fit the frame (borders)
+화면 가득 채우기 (가장자리 잘림)	Fill the frame (edges cut)
+미리보기에서 끌어 옮기고, 모서리로 키우고, 두 번 눌러 글을 고칩니다.	In the preview, drag to move, drag a corner to resize and double-click to edit the text.
+미리보기에서 끌어 옮기고, 모서리로 키우고, 바깥에서 돌려도 됩니다.	You can also drag it in the preview: move it, resize by a corner, rotate from outside.
+나타나기 · 투명도	Fades and opacity
+이 값에는 움직임 점이 있어 지금 선에 점을 넣었습니다. 되돌리기로 뺄 수 있습니다.	This value has motion points, so one was added at the Now line. Undo removes it.
+움직임을 기록하고 있습니다. 클립의 처음 모습에서 지금 모습으로 바뀝니다.	Recording motion. The clip moves from how it starts to how it looks now.
+천천히 확대	Slow zoom
+화면의 손잡이로 옮기고 키우고 돌릴 수 있습니다.	Use the handles in the preview to move, resize and rotate.
+손잡이를 껐습니다.	Handles are off.
+가로 {0} · 세로 {1}	X {0} · Y {1}
+글자 {0}	Text {0}
+크기 · 위치 · 회전을 원래대로 되돌렸습니다.	Size, position and rotation are reset.
+크기를 바꿀 클립을 먼저 고르세요.	First select the clip to resize.
+이 점으로 가기	Go to this point
+이 점 지우기	Remove this point
+영상 확대 · 이동 (Edits 판)…	Zoom and move (in Edits)…
+글 고치기	Edit text
+천천히 확대…	Slow zoom…
+화면에서 확대 · 이동	Zoom and move in the preview
+보기를 화면에 맞춤	Fit the view
+보기 100%	View at 100%
+확대할 영상이나 장면 위에 지금 선을 놓아 주세요.	Put the Now line on the video or scene to zoom.
+이대로 재생해 보기	Apply and play
+처음 ↔ 끝	Start ↔ end
+처음	Start
+네모를 끌어 처음과 끝에 보일 곳을 정하세요	Drag the boxes to choose what shows at the start and at the end
+화면에서 끌어 옮기고, 모서리로 키우고, 바깥에서 돌립니다	Drag in the preview to move, use a corner to resize, rotate from outside
+확대 · 이동	Zoom and move
+크기 · 위치 · 회전 원래대로 (화면을 두 번 눌러도 됩니다)	Reset size, position and rotation (or double-click the picture)
+움직임 기록: 켜 두면 바꿀 때마다 지금 선에 움직임 점이 생깁니다	Record motion: while on, every change adds a motion point at the Now line
+움직임을 기록합니다. 지금 선을 옮기고 값을 바꾸면 그 사이가 이어집니다.	Recording motion. Move the Now line and change a value, and the clip moves between them.
+움직임 기록을 껐습니다. 이제 바꾸면 클립 전체에 들어갑니다.	Motion recording is off. Changes now apply to the whole clip.
+더 보기	More
+보기 작게 (영상은 그대로)	Zoom the view out (video unchanged)
+보기 크기: 누르면 맞춤과 100% 를 오갑니다. 휠로도 바꿉니다	View size: click to switch between fit and 100%. The wheel works too
+맞춤 {0}%	Fit {0}%
+보기 크게 (영상은 그대로)	Zoom the view in (video unchanged)
+전체 화면 (F11)	Full screen (F11)
+미리보기를 따로 띄우기 · 되돌리기	Detach the preview or bring it back
+클립	Clip
+울림 · 이퀄라이저 · 잡음 줄이기 같은 소리 효과입니다.	Sound effects such as reverb, equalizer and noise reduction.
+넓은 미리 보기	Wide preview
+긴 타임라인	Tall timeline
+색 · 소리	Colour and sound
+세로 영상	Vertical video
+작은 화면	Small screen
+미리보기를 따로 띄웠습니다.\n여기를 누르면 돌아옵니다.	The preview is in its own window.\nClick here to bring it back.
+처음 배치로 되돌렸습니다.	The layout is reset.
+왼쪽 판 보이기	Show the left side
+오른쪽 판 보이기	Show the right side
+양쪽 판 서로 바꾸기	Swap the two sides
+미디어를 타임라인 옆에	Media beside the timeline
+미디어 판을 아래까지	Media side down to the bottom
+정보 판을 아래까지	Properties side down to the bottom
+미리보기 따로 띄우기	Preview in its own window
+이 배치의 이름	Name of this layout
+내 배치 {0}	My layout {0}
+'{0}' 배치를 지울까요?	Delete the layout "{0}"?
+지금 배치 저장…	Save this layout…
+처음 배치로	Reset the layout
+배치 바꾸기 (판 크기 · 자리 · 미리보기 따로 띄우기)	Layout (panel sizes and places, preview window)
+양옆 판이 탭으로 바뀌었습니다. 크기 · 위치는 오른쪽 '화면' 탭과 미리보기에, 담은 장면은 왼쪽 '장면' 탭에 있습니다. 경계를 끌면 크기가 바뀝니다.	Both sides now have tabs. Size and position are in the Screen tab on the right and in the preview, captured scenes in the Scene tab on the left. Drag the borders to resize.
+펼치기	Open
+접기	Fold
+영상 · 사진 · 소리를\n여기에 놓거나 누르세요	Drop video, photos or sound\nhere, or click
+격자 · 목록 바꾸기	Grid or list
+전환과 글자 모양, 그리고 화면 · 소리 효과입니다.	Transitions, text styles, and picture and sound effects.
+자막을 넣고 고치고, 말소리를 받아 적는 기능입니다.	Add and edit captions, and turn speech into captions.
+트랙마다 음량과 좌우를 맞추는 기능입니다.	Set the volume and balance of each track.
+순서 · 이음매	Order and cuts
+소리 켜기	Unmute
+음량 맞추기 (-1 dB)	Match volume (-1 dB)
+테이크 · 카메라	Takes and cameras
+꾸밈	Look
+크기 · 위치 원래대로	Reset size and position
+장면 · 사진	Scene and photo
+앞 프레임으로 다시 찍기	Retake one frame earlier
+뒤 프레임으로 다시 찍기	Retake one frame later
+미리보기에서 끌어 옮기고, 모서리로 키우고, 바깥에서 돌립니다.	Drag in the preview to move, use a corner to resize, rotate from outside.
+영상을 확대하고 옮기는 기능은 Edits 판에 있습니다. 지금 편집은 그대로 이어지고, 언제든 위쪽에서 Cuts 로 돌아올 수 있습니다.	Zooming and moving the video is in Edits. Your edit carries on as it is, and you can go back to Cuts at the top any time.
+Edits 로 바꾸기	Switch to Edits
+순서를 앞으로 (Alt+←)	Move earlier (Alt+←)
+순서를 뒤로 (Alt+→)	Move later (Alt+→)
+복제 (Ctrl+D)	Duplicate (Ctrl+D)
+지우기 (Delete)	Delete (Delete)
+화면: 크기 · 위치 · 회전	Screen: size, position, rotation
+{0} 판에 있습니다	This is in {0}
+지금 편집은 그대로 이어지고, 언제든 위쪽에서 돌아올 수 있습니다.	Your edit carries on as it is, and you can go back at the top any time.
+{0} 로 바꾸기	Switch to {0}
+영상을 확대하고 옮기고 돌리는 기능입니다. 미리보기에서 바로 끌어도 됩니다.	Zoom, move and rotate the video, also by dragging in the preview.
+빠르게 · 느리게 · 거꾸로 재생하는 기능입니다.	Play faster, slower or backwards.
+음량과 점점 크게 · 작게, 소리 떼어 내기입니다.	Volume, fades and detaching the sound.
+밝기 · 대비 · 색감을 다듬는 기능입니다.	Adjust brightness, contrast and colour.
+클립과 클립을 겹쳐 바꾸는 기능입니다.	Change from one clip to the next.
+흐리게 · 모자이크 · 빛 같은 효과와 섞기 · 마스크입니다.	Effects such as blur, mosaic and light, plus blending and masks.
+다음에 할 일	What next
+영상을 창에 끌어다 놓거나 가져오세요.	Drop a video on the window or import one.
+영상 가져오기	Import video
+클립을 누르면 크기 · 속도 · 소리 · 색을 바꿀 수 있습니다.	Click a clip to change its size, speed, sound and colour.
+{0} 판에 있습니다. 지금 편집은 그대로 이어집니다.	This is in {0}. Your edit carries on as it is.
+장면 캡처로 담은 화면이 여기에 모입니다. 타임라인에 끌어다 놓거나 두 번 눌러 넣을 수 있습니다.	Captured scenes collect here. Drag them to the timeline or double-click to add.
+앞 프레임	Earlier
+뒤 프레임	Later
+미리보기 손잡이 켜기 · 끄기	Preview handles on / off
+보기 크기 맞춤 · 100%	View: fit / 100%
+왼쪽 판 접기 · 펴기	Fold / open the left side
+오른쪽 판 접기 · 펴기	Fold / open the right side
+미리보기 따로 띄우기 · 되돌리기	Detach / return the preview
+캡처	Capture

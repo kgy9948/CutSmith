@@ -12,13 +12,18 @@ namespace EditNow
 {
     static class Program
     {
+        /// <summary>엔진이 그래픽 카드를 여는 동안, 첫 화면에 쓰일 코드를 다른 스레드에서 미리 번역해 둔다</summary>
+        static void Warm()
+        {
+            var f = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DeclaredOnly; foreach (var t in new[] { typeof(Preview), typeof(PvBar), typeof(Rail), typeof(GlyphBar), typeof(NowBar), typeof(TimelineView), typeof(Splitter2), typeof(MediaList), typeof(Inspector), typeof(MainForm) }) foreach (var m in t.GetMethods(f).Cast<System.Reflection.MethodBase>().Concat(t.GetConstructors(f))) if (!m.IsAbstract && !m.ContainsGenericParameters && !m.IsStatic && (m.Name.StartsWith("On") || m.Name.StartsWith("Paint") || m.Name.StartsWith("Place") || m.Name.StartsWith("Fill") || m.IsConstructor || m.Name == "Build" || m.Name == "BuildLeft" || m.Name == "Rows" || m.Name == "NextCard" || m.Name == "Tabs_")) try { System.Runtime.CompilerServices.RuntimeHelpers.PrepareMethod(m.MethodHandle); } catch { }
+        }
         [STAThread]
         static int Main(string[] args)
         {
             Kit.Meta = new AppMeta { Name = "CutSmith", OldNames = new[] { "EditNow" }, Repo = "kgy9948/CutSmith", Brand = Color.FromArgb(0xB6, 0x27, 0x79), BrandDark = Color.FromArgb(0xE0, 0x6D, 0xAF), DescKo = "지금 선 하나로 자르고 잇는 영상 편집기", DescEn = "Video editor built around the Now line", UpdateKo = "CutSmith 가 닫혔다가 다시 열립니다. 먼저 프로젝트를 저장하고, 내보내기나 자막 만들기가 끝난 뒤에 하세요. 프로젝트 · 프록시 · 받아 둔 음성 모델은 그대로입니다.", UpdateEn = "CutSmith closes and opens again. Save your project first, and wait for exports or caption jobs to finish. Projects, proxies and downloaded speech models stay as they are.", Cli = true };
             if (Updater.HandleApplyUpdate(args)) return 0; if (args.Length >= 2 && args[0] == "--shot") return Shot.Run(args); if (args.Length >= 2 && args[0] == "--uitest") return UiTest.Run(args); if (args.Length > 0 && (args[0] == "--help" || args[0] == "-h" || args[0] == "/?")) return CliApp.Run(new[] { "help" }); if (args.Length > 0 && CliApp.Is(args[0])) return CliApp.Run(args);
             string file = args.FirstOrDefault(File.Exists); if (file == null && !Kit.SingleInstance()) return 0; if (file != null) { file = Path.GetFullPath(file); Kit.SingleInstance(); } bool first = true;
-            System.Threading.ThreadPool.QueueUserWorkItem(_ => System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(Keymap).TypeHandle));
+            System.Threading.ThreadPool.QueueUserWorkItem(_ => { System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(Keymap).TypeHandle); Warm(); });
             Kit.RunGui(() => { var f = new MainForm(); if (first && file != null) f.Shown += (s, e) => f.BeginInvoke(new Action(() => { if (file.EndsWith(".enow", StringComparison.OrdinalIgnoreCase)) f.OpenFile(file); else f.AddOnStart(args.Where(File.Exists).ToArray()); })); first = false; return f; }); return 0;
         }
     }
@@ -143,10 +148,10 @@ namespace EditNow
         public static int Run(string[] a)
         {
             DevShot.On = true; string dir = a[1], pj = a.Skip(2).FirstOrDefault(x => !x.StartsWith("--")); Directory.CreateDirectory(dir); Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false); I18n.Init(a.Contains("--en") ? "en" : "ko"); string suf = a.Contains("--en") ? "-en" : ""; double at = double.Parse(a.FirstOrDefault(x => x.StartsWith("--at="))?.Substring(5) ?? "3", System.Globalization.CultureInfo.InvariantCulture); bool all = a.Contains("--all"); En.Init(); Hw.Now();
-            if (pj != null && pj.EndsWith(".enow")) Ed.I.Open(Path.GetFullPath(pj));
+            MainForm.ShotTop = a.Contains("--top"); if (pj != null && pj.EndsWith(".enow")) Ed.I.Open(Path.GetFullPath(pj));
             foreach (var th in a.Contains("--dark") ? new[] { "dark" } : new[] { "light", "dark" })
             {
-                Kit.Set("theme", th); Kit.ApplyTheme(); var f = new MainForm { StartPosition = FormStartPosition.Manual, Location = new Point(30, 20) }; f.Show(); Pump(400); if (pj == null) Take(f, Path.Combine(dir, "empty-" + th + suf + ".png")); else { if (pj.EndsWith(".enow")) f.OpenFile(Path.GetFullPath(pj)); else f.AddOnStart(new[] { Path.GetFullPath(pj) }); f.Shot(at); int tab = a.Contains("--fx") ? 3 : a.Contains("--mixer") ? 2 : a.Contains("--subs") ? 1 : 0; f.Tab(tab); Pump(1800); if (tab == 2) { Prefs.Volume = 0; Ed.I.ApplyPlayer(); Ed.I.Play(); Pump(900); } Take(f, Path.Combine(dir, "main-" + (tab == 3 ? "fx-" : tab == 2 ? "mixer-" : tab == 1 ? "subs-" : "") + th + suf + ".png")); }
+                Kit.Set("theme", th); Kit.ApplyTheme(); var f = new MainForm { StartPosition = FormStartPosition.Manual, Location = new Point(30, 20) }; f.Show(); Pump(400); if (pj == null) Take(f, Path.Combine(dir, "empty-" + th + suf + ".png")); else { if (pj.EndsWith(".enow")) f.OpenFile(Path.GetFullPath(pj)); else f.AddOnStart(new[] { Path.GetFullPath(pj) }); f.Shot(at); int tab = a.Contains("--stills") ? 4 : a.Contains("--fx") ? 3 : a.Contains("--mixer") ? 2 : a.Contains("--subs") ? 1 : 0; f.Tab(tab); Pump(1800); if (tab == 2) { Prefs.Volume = 0; Ed.I.ApplyPlayer(); Ed.I.Play(); Pump(900); } Take(f, Path.Combine(dir, "main-" + (tab == 3 ? "fx-" : tab == 2 ? "mixer-" : tab == 1 ? "subs-" : "") + th + suf + ".png")); }
                 if (a.Contains("--tools")) { var m = f.ToolsMenuX(); m.Show(f, new Point(760, 40)); Pump(500); using (var b = new Bitmap(m.Width, m.Height)) { m.DrawToBitmap(b, new Rectangle(0, 0, b.Width, b.Height)); b.Save(Path.Combine(dir, "tools-" + th + suf + ".png")); } m.Close(); Queue.Items.Add(new Queue.Item { Out = "C:\\영상\\여행.mp4", P = 1, State = 2 }); Queue.Items.Add(new Queue.Item { Out = "C:\\영상\\여행 세로.mp4", P = .42, State = 1 }); QueueForm.Show_(f); Pump(300); var qf = Application.OpenForms.OfType<QueueForm>().First(); Take(qf, Path.Combine(dir, "queue-" + th + suf + ".png")); qf.Close(); Queue.Items.Clear(); var sc = new ScopeForm(Ed.I, f); sc.Show(); Pump(700); Take(sc, Path.Combine(dir, "scope-" + th + suf + ".png")); sc.Close(); }
                 if (a.Contains("--rec")) { var vs = Ed.I.P.Media.Where(x => x.Kind == "video").Select(x => x.Path).ToList(); Rec.TestScr = vs[0]; Rec.TestCam = vs[1 % vs.Count]; Rec.Folder = "C:\\"; Kit.Set("rec.count", true); var rf = new RecForm(Ed.I, f); rf.Show(); rf.Tick_("cam", true); rf.Tick_("mic", true); Pump(1500); Take(rf, Path.Combine(dir, "rec-" + th + suf + ".png")); rf.Close(); var nf = new NarrForm(Ed.I, f); nf.Show(); Pump(500); Take(nf, Path.Combine(dir, "narr-" + th + suf + ".png")); nf.Close(); Kit.Set("rec.dir", null); }
                 if (a.Contains("--seq"))
@@ -162,5 +167,5 @@ namespace EditNow
             Environment.Exit(0); return 0;
         }
     }
-    public sealed partial class MainForm { public void Shot(double at) { _tl.Fit(); if (at >= 0) { _tl.Pps = Math.Max(_tl.Pps, T.Dpi(70)); E.Seek((long)(at * En.TPS)); var c = E.P.Main.At(E.Now); if (c != null) E.Select(c.Id); } } }
+    public sealed partial class MainForm { public static bool ShotTop; public void Shot(double at) { _tl.Fit(); if (at >= 0) { _tl.Pps = Math.Max(_tl.Pps, T.Dpi(70)); E.Seek((long)(at * En.TPS)); var c = (ShotTop ? E.P.Tracks.Where(t => t.Video && t.Role == "" && t != E.P.Main).Select(t => t.At(E.Now)).LastOrDefault(x => x != null) : null) ?? E.P.Main.At(E.Now); if (c != null) E.Select(c.Id); } } }
 }

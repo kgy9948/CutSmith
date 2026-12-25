@@ -30,7 +30,8 @@
 
 ## Edits 로 할 수 있는 것
 - **여러 트랙**: 영상 · 사진 · 소리 트랙 개수 제한 없음. 본편을 자르면 다른 트랙이 함께 따라옵니다
-- **부드러운 확대 · 이동**: 미리보기에 네모를 그리면 그곳으로 미끄러져 들어가고, 단추 하나로 돌아옵니다
+- **화면에서 바로**: 클립을 고르면 미리보기에 손잡이가 보입니다. 끌어 옮기고, 모서리로 키우고, 바깥에서 돌립니다
+- **부드러운 확대 · 이동**: 처음과 끝 네모를 정해 천천히 확대하거나, 네모를 그려 그곳으로 미끄러져 들어갑니다
 - **화면**: 크롭 · 위치 · 크기 · 회전 · 불투명도 · 뒤집기, 전환 9가지, 색 보정 8가지
 - **자막**: SRT · VTT · ASS 불러오기, SRT · ASS 저장, 글꼴 · 외곽선 · 상자 · 위치
 - **소리**: 트랙별 음량 · 좌우 · 혼자 듣기 · 레벨 미터, 페이드, 소리 떼어 내기, 넘침 막기
@@ -74,6 +75,12 @@
 - **글로 자르기** `F5`: 받아 적은 글에서 낱말을 지우면 영상도 잘립니다. 지운 낱말은 다시 살릴 수 있습니다. 받아 적기는 이 PC 안에서만 하고, 틀리게 들은 낱말이 있을 수 있습니다
 - **갈래** `F4`: 다른 컷을 시험하고, 다른 곳만 골라 가져옵니다. 묶음(중첩) 안을 고치면 두 갈래에 함께 바뀝니다
 - **LABS**: 방금 한 것 따라 하기 · 비슷한 장면 찾기. 설정에서 켤 때만 나옵니다
+
+## 배치 (1.11)
+![미리보기의 손잡이와 양옆 판](docs/img/handles-dark.png)
+
+- 경계를 끌어 크기를 바꾸고, 양옆을 접거나 서로 바꾸고, 미리보기를 다른 모니터에 띄웁니다. 창 위쪽의 배치 단추에 6가지 배치가 있습니다
+- 휠은 보는 크기만, `Ctrl`+휠은 고른 클립의 크기를 바꿉니다. `Ctrl+Alt+0` 은 처음 배치로
 
 ## 단축키 (1.10)
 ![CutSmith 단축키](docs/img/keys.png)
@@ -148,7 +155,7 @@ CutSmith 는 **GPL-3.0-or-later** 입니다. x264 · x265 가 들어간 FFmpeg �
 ## English
 CutSmith keeps the cut point — the **Now line** — fixed in the middle of the screen while the film moves under it. Line it up and press `S` to split, `Q` to trim before, `W` to trim after. **Smart cut** exports at original quality, re-encoding only a few frames at each cut; **keyframe cut** re-encodes nothing. You can also re-encode to H.264, HEVC, AV1 or ProRes.
 
-One install and one project format cover three editions: **Cuts**, **Edits** (tracks, smooth zoom and pan, crop, captions, mixer, transitions, speed, colour) and **Acts** (chroma key, effects, masks, keyframes, sound FX, LUTs, extensions). All three are out. **Captions from speech** run on your PC only (whisper.cpp; the model is downloaded once), and there are multicam, nested and multiple timelines, and three-point editing. **Capture a scene** (`F`) puts the picture at the Now line on the timeline at once; **cut by text** (`F5`) cuts the video as you delete words; **branches** (`F4`) let you try another cut and take over the parts you like. **Shortcuts** can follow Final Cut Pro, Premiere Pro, DaVinci Resolve, Shotcut or VEGAS Pro, or a file you exported there. Acts adds chroma key, 84 video effects, 43 audio effects, 20 blend modes, masks, adjustment layers and keyframes.
+One install and one project format cover three editions: **Cuts**, **Edits** (tracks, smooth zoom and pan, crop, captions, mixer, transitions, speed, colour) and **Acts** (chroma key, effects, masks, keyframes, sound FX, LUTs, extensions). All three are out. **Captions from speech** run on your PC only (whisper.cpp; the model is downloaded once), and there are multicam, nested and multiple timelines, and three-point editing. **Capture a scene** (`F`) puts the picture at the Now line on the timeline at once; **cut by text** (`F5`) cuts the video as you delete words; **branches** (`F4`) let you try another cut and take over the parts you like. Move, resize and rotate clips right in the preview, and arrange the window as you like. **Shortcuts** can follow Final Cut Pro, Premiere Pro, DaVinci Resolve, Shotcut or VEGAS Pro, or a file you exported there. Acts adds chroma key, 84 video effects, 43 audio effects, 20 blend modes, masks, adjustment layers and keyframes.
 
 Decoding uses D3D11VA on any GPU; encoding tries NVENC, AMF or Quick Sync and falls back to the CPU. AMD was tested on an RX 6800. **NVIDIA and Intel paths are implemented but have not been tested on real hardware.**
 
