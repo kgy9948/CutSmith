@@ -23,7 +23,7 @@ namespace EditNow
         /// <summary>클립에 아직 남은 다른 점. 맞추기로 했거나 그대로 두기로 한 것은 빼고, 저절로 문제없이 되는 것(같은 비율의 더 큰 영상, 딱 떨어지는 프레임 속도)도 뺀다</summary>
         public Odd OddOf(Clip c)
         {
-            if (c.Type != "video" || c.Fm != 0) return Odd.None; var o = OddOf(P, P.MediaOf(c)); if (o == 0) return o; if (c.Fit == 1 || c.Fit == 2 || c.Crop.Any(v => v != 0) || c.Scale.Animated || c.Scale.V != 1 || c.X.V != 0 || c.Y.V != 0) o &= ~(Odd.Shape | Odd.Small); if (c.Speed != 1) o &= ~(Odd.Rate | Odd.Uneven); return o & (Odd.Shape | Odd.Uneven | Odd.Small | Odd.Hdr);
+            if (c.Type != "video" || c.Fm != 0) return Odd.None; var o = OddOf(P, P.MediaOf(c)); if (o == 0) return o; if (c.Fit == 1 || c.Fit == 2 || c.Crop.Any(v => v != 0) || c.Scale.Animated || c.Scale.V != 1 || c.Stretched || c.X.V != 0 || c.Y.V != 0) o &= ~(Odd.Shape | Odd.Small); if (c.Speed != 1) o &= ~(Odd.Rate | Odd.Uneven); return o & (Odd.Shape | Odd.Uneven | Odd.Small | Odd.Hdr);
         }
         public List<Clip> OddClips => P.Seqs.SelectMany(q => q.Clips).Where(c => OddOf(c) != 0).ToList();
         public static string FpsS(int n, int d) => Fps(n, d).ToString("0.###"); public string SpecOf(Media m) => m.W + "×" + m.H + " · " + FpsS(m.Fn, m.Fd) + " fps" + (m.Vfr ? " (" + I18n.T("간격이 고르지 않음") + ")" : "") + (m.Hdr ? " · HDR" : ""); public string Spec => P.W + "×" + P.H + " · " + FpsS(P.Fn, P.Fd) + " fps";

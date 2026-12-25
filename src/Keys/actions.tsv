@@ -45,6 +45,7 @@ nudgel10	자르기	Edits	고른 클립을 10프레임 앞으로	◀ 밀기 10	�
 nudger10	자르기	Edits	고른 클립을 10프레임 뒤로	밀기 10 ▶	Nudge 10 ▶		
 mvl	자르기	Cuts	순서를 앞으로 옮기기	◀ 순서	◀ Move	Alt+Left	Alt+Z / Alt+Left
 mvr	자르기	Cuts	순서를 뒤로 옮기기	순서 ▶	Move ▶	Alt+Right	Alt+C / Alt+Right
+gaps	자르기	Edits	본편 빈자리 모두 닫기	빈자리 닫기	Close gaps		
 snap	자르기	Cuts	달라붙기 켜기 · 끄기	달라붙기	Snapping		N
 in	구간 · 표시	Edits	시작 표시	시작 표시	Mark in	I	I
 out	구간 · 표시	Edits	끝 표시	끝 표시	Mark out	O	O
@@ -71,6 +72,7 @@ stillnext	장면 캡처	Edits	고른 장면을 뒤 프레임으로 다시 찍기
 stillcopy	장면 캡처	Cuts	지금 화면을 클립보드로 복사	화면 복사	Copy frame	Ctrl+Shift+C	Ctrl+Shift+C
 undo	편집	Cuts	되돌리기	되돌리기	Undo	Ctrl+Z	Ctrl+Z
 redo	편집	Cuts	다시 하기	다시 하기	Redo	Ctrl+Y / Ctrl+Shift+Z	Ctrl+Y / Ctrl+Shift+Z
+history	편집	Cuts	작업 기록 열기	작업 기록	History		
 copy	편집	Cuts	복사	복사	Copy	Ctrl+C	Ctrl+C
 cut	편집	Cuts	잘라내기	잘라내기	Cut	Ctrl+X	Ctrl+X
 paste	편집	Cuts	지금 선에 붙여넣기	붙여넣기	Paste	Ctrl+V	Ctrl+V
@@ -105,6 +107,7 @@ tab2	화면	Edits	자막 보기	자막 탭	Captions	Ctrl+2	Ctrl+2
 tab3	화면	Edits	믹서 보기	믹서	Mixer	Ctrl+3	Ctrl+3
 tab4	화면	Acts	효과 보기	효과	Effects	Ctrl+4	Ctrl+4
 scope	화면	Cuts	스코프 (화면 분석)	스코프	Scopes	F9	F9
+cover	화면	Edits	가리기: 모자이크 (따라다님)	가리기	Cover		
 zin	화면	Cuts	크게 보기	크게	Zoom in	= / Num+	= / Num+
 zout	화면	Cuts	작게 보기	작게	Zoom out	- / Num-	- / Num-
 fit	화면	Cuts	전체 보기	전체 보기	Fit	Shift+Z	`

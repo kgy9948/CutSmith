@@ -1,5 +1,55 @@
 # Changelog
 
+## 1.13.0 (2026-12-25) — 파일 다시 연결 · 영상 바꾸기 · 따라다니는 가리기 · Relink, replace, covers that follow
+**고친 것 (중요)**
+- 1.12 의 내보내기 창에서 **직접 친 숫자와 파일 이름이 무시되던 것**: 비트레이트, 용량 제한, 길이 제한, 저장할 파일 이름, 이름 규칙의 보기
+- AMD GPU 로 용량 제한이 있는 프리셋을 내보내면 다시 만들어도 제한을 넘던 것. 이제 넘친 만큼 낮춰 다시 하고, 그래도 넘으면 CPU 로 정확히 맞춥니다
+- 피사체 따라가기에서 클립의 처음과 끝에 피사체가 한쪽으로 밀리던 것
+
+**미디어**
+- **파일 다시 연결**: 옮기거나 이름을 바꾼 파일을 **내용으로** 찾아 한꺼번에 잇습니다. 이름만 같은 다른 영상은 저절로 잇지 않습니다
+- **영상 바꾸기**: 자리 · 길이 · 효과 · 움직임은 그대로 두고 원본만 바꿉니다. 미디어를 `Alt` 를 누른 채 클립 위에 놓아도 됩니다
+- 이름으로 찾기, 별표, 폴더, **아직 안 쓴 것**만 보기, 정렬
+
+**편집**
+- **가리기**: 얼굴이나 번호판을 네모로 그리면 모자이크 · 흐림이 앞뒤로 따라갑니다. 놓친 곳부터 이어서 할 수 있습니다. Edits 판에서도 됩니다
+- **가로 · 세로 따로 늘리기**: 미리보기에서 변 가운데를 끕니다
+- **트랙마다 높이**: 트랙 머리 아래 경계를 끌면 그 트랙만, `Shift` 를 누르면 모두 바뀝니다
+- **작업 기록**: 되돌리기 단추를 오른쪽 클릭하면 여러 단계를 한 번에 오갑니다
+- 본편 빈자리 모두 닫기, 두 번 쓴 장면 표시 (타임라인 이름을 눌러 켭니다)
+
+**내보내기**
+- 화질로 정하는 프리셋은 짧은 토막을 실제로 만들어 용량을 재 봅니다
+- 고쳐 쓴 설정을 '지난번 설정' 으로 기억합니다
+- 표시를 챕터로 파일에 담기 (MP4 · MKV · MOV, 기본은 꺼짐)
+
+가로 · 세로를 따로 늘린 프로젝트는 1.12 이하에서 열리지 않습니다. 쓰지 않은 프로젝트는 그대로 열립니다.
+
+---
+**Fixed (important)**
+- In the 1.12 export window, **typed numbers and file names were ignored**: bitrate, size limit, length limit, file name and the naming preview
+- On AMD GPUs, presets with a size limit could stay over the limit even after a second pass. The bitrate now drops by the actual overshoot, and the CPU finishes the job if that is not enough
+- With Follow, the subject drifted to one side at the start and end of a clip
+
+**Media**
+- **Relink files**: moved or renamed files are found **by content** and relinked together. Another video that only shares the name is not relinked by itself
+- **Replace video**: swaps the source and keeps position, length, effects and motion. You can also hold `Alt` and drop media on a clip
+- Find by name, stars, folders, show only what is **not used yet**, sorting
+
+**Editing**
+- **Cover**: draw a box over a face or number plate, and a mosaic or blur follows it in both directions. Continue from where it was lost. Works in Edits too
+- **Stretch width and height separately** by dragging the middle of a side in the preview
+- **Height per track**: drag the edge below a track header for that track, or hold `Shift` for all
+- **History**: right-click the undo button to move several steps at once
+- Close all gaps in the main track, mark repeated footage (click the timeline name)
+
+**Export**
+- Quality-based presets measure their size with short sample encodes
+- Settings you changed are kept as Last settings
+- Store markers as chapters in the file (MP4, MKV, MOV, off by default)
+
+Projects with separately stretched clips do not open in 1.12 and earlier. All others do.
+
 ## 1.12.0 (2026-12-25) — 내보내기 프리셋 · 프레임 매치 · 처음 안내 · Export presets, frame match, welcome guide
 **내보내기 프리셋**
 - 내보내기 창에서 **어디에 쓸지**만 고르면 됩니다: 빠르게 자르기 · 유튜브 1080p/1440p/4K · 쇼츠/릴스/틱톡 · 인스타그램 피드 · 디스코드 · 메신저 · 보관용 · 편집용 · 투명 배경 · 소리만 · GIF · 정지 화면 묶음

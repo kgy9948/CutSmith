@@ -45,7 +45,7 @@ namespace EditNow
 
     public sealed partial class Inspector
     {
-        string ExtraKey(Clip c) => E.Edition == Edition.Cuts ? "" : "|" + (int)E.OddOf(c) + "|" + (E.TrackOf(c)?.Role) + (E.ShotOf(c) != null) + (E.TrackOf(c)?.Prev(c) != null) + (c.TIn != "") + E.Edition + (c.Text?.Anim ?? 0) + (c.Mask?.Type ?? 0) + "|" + string.Join(",", c.Fx.Where(x => x.Id != "color").Select(x => x.Id + x.On)) + "|" + string.Join(",", c.AFx.Select(x => x.Id + x.On)); public static readonly HashSet<string> Folded = new HashSet<string>((Kit.Get("ins.fold", "crop") ?? "").Split(','));
+        string ExtraKey(Clip c) => E.Edition == Edition.Cuts ? "" : "|" + (int)E.OddOf(c) + "|" + (E.TrackOf(c)?.Role) + (E.ShotOf(c) != null) + (E.TrackOf(c)?.Prev(c) != null) + (c.TIn != "") + E.Edition + (c.Text?.Anim ?? 0) + (c.Mask?.Type ?? 0) + c.Stretched + "|" + string.Join(",", c.Fx.Where(x => x.Id != "color").Select(x => x.Id + x.On)) + "|" + string.Join(",", c.AFx.Select(x => x.Id + x.On)); public static readonly HashSet<string> Folded = new HashSet<string>((Kit.Get("ins.fold", "crop") ?? "").Split(','));
         int InW => Width - Rail.W - T.Dpi(62);
         /// <summary>클립 값 하나를 다루는 막대. 끄는 동안의 변경은 되돌리기 한 번으로 묶인다</summary>
         Dial D(TCard c, long id, string name, double a, double b, double def, Func<double, string> f, Func<Clip, double> get, Action<Clip, double> set, double step = 1, double pow = 1)
@@ -63,7 +63,7 @@ namespace EditNow
         partial void FillClip(FlowLayoutPanel f, Clip c)
         {
             if (E.Edition == Edition.Cuts) return; long id = c.Id; var tr = E.TrackOf(c); bool sub = c.Type == "title";
-            if (sub) TextCard(f, id); if (_tab == "pic") OddCard(f, c);
+            if (sub) TextCard(f, id); if (_tab == "pic") { OddCard(f, c); if (c.Visual && !sub) CoverCard(f, c); }
             if (c.Visual && c.Type != "adjust") Card(f, "trans", "전환", k =>
             {
                 var ts = FxCat.Transitions; var ids = new[] { "" }.Concat(ts.Select(t => t.Id)).ToList(); bool seam = tr.Prev(c) != null; KitForm.Full(k, KitForm.Sub(seam ? "앞 클립과의 이음매" : "나타날 때")); Cmb(k, id, "전환", new[] { "없음" }.Concat(ts.Select(t => t.Name)).ToArray(), x => Math.Max(0, ids.IndexOf(x.TIn)), (x, i) => { x.TIn = ids[i]; x.TInDur = i == 0 ? 0 : Math.Min(x.TInDur > 0 ? x.TInDur : E.P.Snap(En.TPS * 3 / 4), E.MaxTrans(x)); });
@@ -73,7 +73,13 @@ namespace EditNow
             if (c.Visual && c.Type != "adjust") Card(f, "pos", "크기 · 위치 · 회전", k =>
             {
                 Row_(k, sub ? new[] { Bt("원래대로", "\uE72C", () => { var x = E.P.Find(id, out _); if (x != null) E.ResetLook(x); }) } : new[] { new IcoBtn(0, "화면에 맞추기 (여백)", () => FitTo(id, 0)), new IcoBtn(1, "화면 가득 채우기 (가장자리 잘림)", () => FitTo(id, 1)), new IcoBtn(5, "원본 크기", () => FitTo(id, 3)), new IcoBtn(2, "좌우 뒤집기", () => { var x = E.P.Find(id, out _); if (x != null) E.Do("좌우 뒤집기", () => { bool v = !x.FlipH; foreach (var y in Same(x)) y.FlipH = v; }); }), new IcoBtn(3, "상하 뒤집기", () => { var x = E.P.Find(id, out _); if (x != null) E.Do("상하 뒤집기", () => { bool v = !x.FlipV; foreach (var y in Same(x)) y.FlipV = v; }); }), (Control)new IcoBtn(6, "원래대로", () => { var x = E.P.Find(id, out _); if (x != null) E.ResetLook(x); }) });
-                if (!sub) Keyed(D(k, id, "크기", 5, 400, 100, Pc, x => x.Scale.At(Lt(x)) * 100, (x, v) => E.PutVal(x, x.Scale, Lt(x), v / 100), 1, 2), id, x => x.Scale); Keyed(D(k, id, "가로 위치", -100, 100, 0, Sg, x => x.X.At(Lt(x)) * 100, (x, v) => E.PutVal(x, x.X, Lt(x), v / 100)), id, x => x.X); Keyed(D(k, id, "세로 위치", -100, 100, 0, Sg, x => x.Y.At(Lt(x)) * 100, (x, v) => E.PutVal(x, x.Y, Lt(x), v / 100)), id, x => x.Y); Keyed(D(k, id, "회전", -180, 180, 0, v => v.ToString("0") + "°", x => x.Rot.At(Lt(x)), (x, v) => E.PutVal(x, x.Rot, Lt(x), v)), id, x => x.Rot); KitForm.Full(k, KitForm.Sub(sub ? "미리보기에서 끌어 옮기고, 모서리로 키우고, 두 번 눌러 글을 고칩니다." : "미리보기에서 끌어 옮기고, 모서리로 키우고, 바깥에서 돌려도 됩니다."));
+                if (!sub) Keyed(D(k, id, "크기", 5, 400, 100, Pc, x => x.Scale.At(Lt(x)) * 100, (x, v) => E.PutVal(x, x.Scale, Lt(x), v / 100), 1, 2), id, x => x.Scale);
+                if (!sub)
+                {
+                    bool free = c.Stretched || Kit.GetBool("ins.free", false); if (free) { Keyed(D(k, id, "가로 늘리기", 5, 400, 100, Pc, x => x.SX.At(Lt(x)) * 100, (x, v) => E.PutVal(x, x.SX, Lt(x), v / 100), 1, 2), id, x => x.SX); Keyed(D(k, id, "세로 늘리기", 5, 400, 100, Pc, x => x.SY.At(Lt(x)) * 100, (x, v) => E.PutVal(x, x.SY, Lt(x), v / 100), 1, 2), id, x => x.SY); }
+                    var fr = new TCheck("가로 · 세로 따로") { Checked = free }; fr.CheckedChanged += (s, e) => { Kit.Set("ins.free", fr.Checked); var x = E.P.Find(id, out _); if (!fr.Checked && x != null && x.Stretched) E.Do("비율 되돌리기", () => { foreach (var y in Same(x)) { y.SX = new P(1); y.SY = new P(1); } }); BeginInvoke(new Action(Build)); }; KitForm.Full(k, fr);
+                }
+                Keyed(D(k, id, "가로 위치", -100, 100, 0, Sg, x => x.X.At(Lt(x)) * 100, (x, v) => E.PutVal(x, x.X, Lt(x), v / 100)), id, x => x.X); Keyed(D(k, id, "세로 위치", -100, 100, 0, Sg, x => x.Y.At(Lt(x)) * 100, (x, v) => E.PutVal(x, x.Y, Lt(x), v / 100)), id, x => x.Y); Keyed(D(k, id, "회전", -180, 180, 0, v => v.ToString("0") + "°", x => x.Rot.At(Lt(x)), (x, v) => E.PutVal(x, x.Rot, Lt(x), v)), id, x => x.Rot); KitForm.Full(k, KitForm.Sub(sub ? "미리보기에서 끌어 옮기고, 모서리로 키우고, 두 번 눌러 글을 고칩니다." : "미리보기에서 끌어 옮기고, 모서리로 키우고, 변 가운데로 한쪽만 늘리고, 바깥에서 돌립니다."));
             });
             if (c.Visual && !sub && c.Type != "adjust") MoveCard(f, id); if (E.Edition != Edition.Cuts && _tab == "pic") StillCard(f, id);
             if (c.Visual && c.Type != "adjust") Card(f, "show", "나타나기 · 투명도", k =>

@@ -50,7 +50,7 @@ namespace EditNow
             // 가운데에서 바깥으로
             A(_left, "cuthead", null, "지금 선 앞쪽을 지우기 (Q)", () => E.CutHead(), any).Draw = (g, r, c) => DrawTrim(g, r, c, true); A(_left, "back", "\uE76B", "한 프레임 앞으로 되돌리기 (←)", () => E.Step(-1), any); A(_left, "prev", "\uE892", "이전 이음매 (↑)", E.PrevCut, any);
             A(_right, "cuttail", null, "지금 선 뒤쪽을 지우기 (W)", () => E.CutTail(), any).Draw = (g, r, c) => DrawTrim(g, r, c, false); A(_right, "fwd", "\uE76C", "다음 프레임 (→)", () => E.Step(1), any); A(_right, "next", "\uE893", "다음 이음매 (↓)", E.NextCut, any);
-            A(_tools, "undo", "\uE7A7", "되돌리기 (Ctrl+Z)", E.Undo, () => E.H.CanUndo); A(_tools, "redo", "\uE7A6", "다시 하기 (Ctrl+Y)", E.Redo, () => E.H.CanRedo); A(_tools, "del", "\uE74D", "고른 클립 지우기 (Delete)", () => E.Delete(), () => E.Sel.Count > 0); A(_tools, "quiet", "\uE74F", "조용한 구간 찾아 지우기", silence, any);
+            A(_tools, "undo", "\uE7A7", "되돌리기 (Ctrl+Z) · 오른쪽 단추: 작업 기록", E.Undo, () => E.H.CanUndo); A(_tools, "redo", "\uE7A6", "다시 하기 (Ctrl+Y)", E.Redo, () => E.H.CanRedo); A(_tools, "del", "\uE74D", "고른 클립 지우기 (Delete)", () => E.Delete(), () => E.Sel.Count > 0); A(_tools, "quiet", "\uE74F", "조용한 구간 찾아 지우기", silence, any);
             A(_end, "fit", "\uE9A6", "전체 보기 (Shift+Z)", () => Fit?.Invoke(), any); A(_end, "in", "\uE8A3", "크게 보기 (Ctrl+휠)", () => ZoomBy?.Invoke(1.5)); A(_end, "out", "\uE71F", "작게 보기 (Ctrl+휠)", () => ZoomBy?.Invoke(1 / 1.5)); A(_end, "mute", "\uE767", "미리 듣기 소리 켜기 · 끄기", () => { if (Prefs.Volume > 0) { Kit.Set("volume.last", Prefs.Volume); Prefs.Volume = 0; } else Prefs.Volume = Math.Max(.1, Kit.GetNum("volume.last", 1)); E.ApplyPlayer(); Invalidate(); });
             MakeShot(any); E.NowChanged += Redo; E.Changed += Redo; E.SelChanged += Redo;
         }
@@ -65,7 +65,7 @@ namespace EditNow
         }
         protected override void OnMouseDown(MouseEventArgs e) { if (_vol.Contains(e.Location)) { _volDrag = true; SetVol(e.X); } base.OnMouseDown(e); }
         protected override void OnMouseMove(MouseEventArgs e) { if (_volDrag) SetVol(e.X); base.OnMouseMove(e); }
-        protected override void OnMouseUp(MouseEventArgs e) { _volDrag = false; if (e.Button == MouseButtons.Right && _shot.R.Contains(e.Location) && E.P.Dur > 0) CaptureMenu?.Invoke(this, new Point(_shot.R.Left, _shot.R.Bottom)); base.OnMouseUp(e); }
+        protected override void OnMouseUp(MouseEventArgs e) { _volDrag = false; if (e.Button == MouseButtons.Right && _shot.R.Contains(e.Location) && E.P.Dur > 0) CaptureMenu?.Invoke(this, new Point(_shot.R.Left, _shot.R.Bottom)); if (e.Button == MouseButtons.Right && _tools.Any(b => (b.Key == "undo" || b.Key == "redo") && b.R.Contains(e.Location))) (FindForm() as MainForm)?.HistMenu().Show(this, new Point(e.X, Height)); base.OnMouseUp(e); }
         void SetVol(int x) { Prefs.Volume = Math.Round(Math.Max(0, Math.Min(1, (x - _vol.X) / (double)_vol.Width)), 2); E.ApplyPlayer(); Invalidate(); }
         protected override void OnPaint(PaintEventArgs e)
         {

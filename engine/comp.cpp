@@ -146,14 +146,14 @@ static float opacityOf(const Clip& c, tick t)
 std::shared_ptr<GTex> Compositor::layer(const Timeline& tl, const Clip& c, tick t, int w, int h)
 {
     auto out = rt(w, h); if (!out) return nullptr; auto* cx = gpu->ctx.Get(); float z[4] = {0, 0, 0, 0}; tick l = t - c.start;
-    if (c.type == Clip::COLOR) { float a = (c.color >> 24) / 255.f, k[4] = {(c.color >> 16 & 255) / 255.f * a, (c.color >> 8 & 255) / 255.f * a, (c.color & 255) / 255.f * a, a}; float sc = c.scale.at(l); if (sc == 1 && c.x.at(l) == 0 && c.y.at(l) == 0 && c.rot.at(l) == 0) { cx->ClearRenderTargetView(out->rtv[0].Get(), k); return out; } }
+    if (c.type == Clip::COLOR) { float a = (c.color >> 24) / 255.f, k[4] = {(c.color >> 16 & 255) / 255.f * a, (c.color >> 8 & 255) / 255.f * a, (c.color & 255) / 255.f * a, a}; float sc = c.scale.at(l); if (sc == 1 && c.sx.at(l) == 1 && c.sy.at(l) == 1 && c.x.at(l) == 0 && c.y.at(l) == 0 && c.rot.at(l) == 0) { cx->ClearRenderTargetView(out->rtv[0].Get(), k); return out; } }
     cx->ClearRenderTargetView(out->rtv[0].Get(), z);
     FrameP f; int rot = 0; double par = 1;
     if (c.type == Clip::SEQ)
     {
         if (!c.seq || depthN > 8) return out; tick s = std::max<tick>(0, srcTime(c, t)); int n = 0; for (auto& q : c.seq->tracks) if (q.video) n++;
         auto wrap = [](std::shared_ptr<GTex> g, int gw, int gh) { auto o = std::make_shared<GFrame>(); o->g = g; o->layout = 3; o->w = gw; o->h = gh; o->premul = true; return o; };
-        if (c.angle != -2) { float sc = std::max(1.f, std::min(2.f, c.scale.at(l))); int sw = std::min(c.seq->w, (int)(w * sc)) & ~1, sh = std::min(c.seq->h, (int)(h * sc)) & ~1; auto g = render(*c.seq, s, std::max(2, sw), std::max(2, sh), c.angle >= 0 ? c.angle : -1); if (!g) return out; return place(wrap(g, std::max(2, sw), std::max(2, sh)), 0, 1, c, l, w, h, tl.h, out); }
+        if (c.angle != -2) { float sc = std::max(1.f, std::min(2.f, c.scale.at(l) * std::max(c.sx.at(l), c.sy.at(l)))); int sw = std::min(c.seq->w, (int)(w * sc)) & ~1, sh = std::min(c.seq->h, (int)(h * sc)) & ~1; auto g = render(*c.seq, s, std::max(2, sw), std::max(2, sh), c.angle >= 0 ? c.angle : -1); if (!g) return out; return place(wrap(g, std::max(2, sw), std::max(2, sh)), 0, 1, c, l, w, h, tl.h, out); }
         int k = 1; while (k * k < n) k++; int cw = std::max(16, w / k) & ~1, ch = std::max(16, h / k) & ~1; CB v{}; v.a[0] = 1;   // 격자: 모든 카메라를 한 화면에
         auto stamp = [&](Clip& q) { q.start = c.start; q.dur = c.dur; auto p = layer(tl, q, t, w, h); if (!p) return; std::lock_guard<std::recursive_mutex> lk(gpu->mu); put(cx, cb.Get(), v); ID3D11ShaderResourceView* sv[1] = {p->srv[0].Get()}; draw(psBlend.Get(), out->rtv[0].Get(), w, h, sv, 1, bsOver.Get()); };
         for (int i = 0; i < n; i++)
@@ -181,7 +181,7 @@ std::shared_ptr<GTex> Compositor::place(FrameP f, int rot, double par, const Cli
     double cwf = std::max(0.01, 1.0 - c.crop[0] - c.crop[2]), chf = std::max(0.01, 1.0 - c.crop[1] - c.crop[3]);
     double k = fit == 1 ? std::max(w / (sw * cwf), h / (sh * chf)) : fit == 3 ? (double)h / projH : fit == 4 ? 1 : std::min(w / (sw * cwf), h / (sh * chf));
     bw = sw * k; bh = sh * k; if (fit == 2) bw = w / cwf, bh = h / chf;
-    double s = std::max(0.0001f, c.scale.at(l)); bw *= s; bh *= s; double cx0 = w * (0.5 + c.x.at(l)), cy0 = h * (0.5 + c.y.at(l)), a = c.rot.at(l) * 3.14159265358979 / 180, ca = std::cos(a), sa = std::sin(a);
+    double s = std::max(0.0001f, c.scale.at(l)); bw *= s * std::max(0.0001f, c.sx.at(l)); bh *= s * std::max(0.0001f, c.sy.at(l)); double cx0 = w * (0.5 + c.x.at(l)), cy0 = h * (0.5 + c.y.at(l)), a = c.rot.at(l) * 3.14159265358979 / 180, ca = std::cos(a), sa = std::sin(a);
     double ocx = (c.crop[0] - c.crop[2]) / 2 * bw, ocy = (c.crop[1] - c.crop[3]) / 2 * bh;   // 잘라 낸 뒤의 가운데
     if (c.type == Clip::TITLE) ocy = c.text.valign == 0 ? -bh / 2 : c.text.valign == 2 ? bh / 2 : 0;
     // 출력 uv → 화면 px → 가운데 기준 회전 취소 → 원본(회전 전 보이는 모양) uv

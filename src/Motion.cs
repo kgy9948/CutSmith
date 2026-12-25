@@ -13,7 +13,7 @@ namespace EditNow
     public sealed partial class Ed
     {
         public static double MoveSec { get => Kit.GetNum("move.sec", 1); set => Kit.Set("move.sec", Math.Round(value, 2)); }
-        static IEnumerable<P> Moves(Clip c) => new[] { c.Scale, c.X, c.Y, c.Rot };
+        static IEnumerable<P> Moves(Clip c) => new[] { c.Scale, c.SX, c.SY, c.X, c.Y, c.Rot };
         public static bool Moving(Clip c) => Moves(c).Any(p => p.Animated);
         /// <summary>움직임 점들의 시각 (클립 안)</summary>
         public static List<long> MoveKeys(Clip c) => Moves(c).Where(p => p.Animated).SelectMany(p => p.K.Select(k => k.T)).Distinct().OrderBy(t => t).ToList();

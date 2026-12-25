@@ -81,7 +81,7 @@ std::string jesc(const std::string& s);
 struct Kf { tick t; float v; int ease; };  // ease: 0 직선 · 1 부드럽게 · 2 멈춤(계단) · 3 천천히 시작 · 4 천천히 끝
 struct Param
 {
-    float v = 0; std::vector<Kf> k;
+    float v = 0; std::vector<Kf> k; Param() {} Param(float d, std::vector<Kf> q) : v(d), k(std::move(q)) {}
     float at(tick t) const;
     void read(const J& j, const char* key, float def);
 };
@@ -101,7 +101,7 @@ struct Clip
     enum Type { VIDEO, IMAGE, COLOR, TITLE, AUDIO, ADJUST, SEQ } type = VIDEO;
     int64_t id = 0; std::string src, proxy; tick start = 0, dur = 0, in = 0; double speed = 1; bool rev = false, mute = false, pitch = true, hasAudio = true;
     int astream = -1;
-    Param opacity, x, y, scale, rot; float crop[4] = {0, 0, 0, 0}; int fit = 0, blend = 0, matte = 0; bool flipH = false, flipV = false;
+    Param opacity, x, y, scale, sx{1, {}}, sy{1, {}}, rot; float crop[4] = {0, 0, 0, 0}; int fit = 0, blend = 0, matte = 0; bool flipH = false, flipV = false;
     Param vol, pan; tick aIn = 0, aOut = 0, vIn = 0, vOut = 0;
     Trans tin, tout;
     std::vector<Fx> fx; std::string afx; uint32_t color = 0xFF000000; TextStyle text; Mask mask;

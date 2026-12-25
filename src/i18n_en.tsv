@@ -1716,3 +1716,99 @@ Alt 를 누른 채 끌면 달라붙지 않고, 방향키로는 1점씩 옮겨집
 가지고 있는 영상을 골라 엽니다.	Choose a video you have.
 빈 화면	Empty screen
 아무것도 열지 않습니다.	Opens nothing.
+가로 늘리기	Stretch width
+세로 늘리기	Stretch height
+빈자리 닫기	Close gaps
+처음 상태로 돌아갔습니다.	Back to the first state.
+'{0}' 까지 한 상태입니다.	State after "{0}".
+가리기	Cover
+이어서 가리기	Continue cover
+본편에 빈자리가 없습니다.	The main track has no gaps.
+빈자리 {0}곳을 닫았습니다.	Closed {0} gaps.
+위에 겹친 화면이 있는 {0}곳은 남겼습니다.	Kept {0} that have overlays above them.
+두 번 쓴 장면 표시를 껐습니다.	Repeated footage is no longer marked.
+두 번 쓴 장면이 없습니다. 생기면 클립 아래에 줄무늬로 표시합니다.	No repeated footage. If there is any, stripes appear at the bottom of the clip.
+클립 {0}개에 같은 장면이 있습니다. 클립 아래의 줄무늬로 표시했습니다.	{0} clips share the same footage. Stripes at the bottom of the clips mark it.
+그 앞 {0}단계	{0} steps before that
+처음 상태	First state
+가릴 곳을 네모로 그리세요. 앞뒤로 따라갑니다.	Draw a box over what to cover. It is followed in both directions.
+지금 화면에서 가릴 곳을 다시 그리세요. 여기부터 뒤를 새로 따라갑니다.	Draw the box again on this frame. Everything after it is followed anew.
+끝까지 가렸습니다. 내보내기 전에 한 번 재생해 확인해 주세요.	Covered to the end. Please play it once to check before you export.
+{0} 에서 놓쳤습니다. 그 뒤는 마지막 자리를 가립니다. 오른쪽 '이어서 따라가기' 로 다시 잡아 주세요.	Lost it at {0}. After that the last position stays covered. Use Continue following on the right to pick it up again.
+{0} 앞은 놓쳤습니다. 그 앞은 첫 자리를 가립니다. 확인해 주세요.	Lost it before {0}. Up to there the first position stays covered. Please check.
+가리기: 흐리게	Cover: blur
+가리기: 모자이크	Cover: mosaic
+폭	Width
+세기	Strength
+칸 크기	Block size
+이어서 따라가기…	Continue following…
+가리기 빼기	Remove cover
+놓친 곳에서 멈춘 뒤 '이어서 따라가기' 로 다시 잡으세요. 내보내기 전에 끝까지 확인해 주세요.	Where it is lost, stop there and use Continue following. Check the whole clip before you export.
+가로 · 세로 따로	Stretch freely
+비율 되돌리기	Reset proportions
+미리보기에서 끌어 옮기고, 모서리로 키우고, 변 가운데로 한쪽만 늘리고, 바깥에서 돌립니다.	In the preview, drag to move, use a corner to resize, the middle of a side to stretch one way, and outside to rotate.
+지난번 설정	Last settings
+마지막에 직접 고쳐 쓴 설정입니다.	The settings you last changed yourself.
+지난번	Last time
+재는 중…	measuring…
+표시 {0}개를 챕터로 파일에 담기	Store {0} markers as chapters in the file
+표시의 이름이 파일에 그대로 적힙니다. 나만 볼 메모가 있는지 확인해 주세요.	Marker names are written into the file. Check that they contain no private notes.
+짧은 토막으로 재 보니 약 {0} 입니다.	Short samples suggest about {0}.
+넘으면 끝난 뒤 비트레이트를 낮춰 다시 만듭니다.	If it is over, it is made again at a lower bitrate.
+용량을 넘어 {0}번 다시 만들었습니다.	Made again {0} times because it was over the size limit.
+가로 {0}%	Width {0}%
+세로 {0}%	Height {0}%
+한쪽만 늘리기	Stretch one way
+영상 바꾸기	Replace video
+연결하기	Relink
+폴더에서 찾기…	Search a folder…
+파일이 있을 만한 폴더. 안쪽 폴더까지 찾습니다	A folder that may hold the files. Its subfolders are searched too
+찾는 중… 파일 {0}개	Searching… {0} files
+{1}개 가운데 {0}개를 찾았습니다.	Found {0} of {1}.
+같은 파일입니다 (내용을 확인함)	The same file (content checked)
+이름 · 길이 · 크기가 같습니다	Same name, length and size
+이름만 같습니다. 다른 영상일 수 있습니다	Only the name matches. It may be another video
+직접 고르기…	Choose…
+찾지 못한 파일이 없습니다.	No files are missing.
+파일 {0}개를 모두 다시 연결했습니다.	Relinked all {0} files.
+파일 {0}개를 연결했습니다. {1}개가 남았습니다.	Relinked {0} files. {1} are still missing.
+바꿔 끼울 파일	File to use instead
+이 클립에는 넣을 수 없는 파일입니다.	This file cannot be used for this clip.
+바꿨습니다. 새 영상이 짧아 클립이 {0}초 짧아졌습니다.	Replaced. The new video is shorter, so the clip is {0} s shorter.
+바꿨습니다. 자리 · 길이 · 꾸밈은 그대로입니다.	Replaced. Position, length and look are unchanged.
+이름으로 찾기	Find by name
+거르기 · 정렬 · 폴더	Filter, sort, folders
+모두 보기	Show all
+별표한 것 ({0})	Starred ({0})
+아직 안 쓴 것 ({0})	Not used yet ({0})
+찾지 못한 것 ({0})	Missing ({0})
+넣은 차례	In order added
+이름 차례	By name
+긴 것부터	Longest first
+찍은 때 차례	By file date
+찾지 못한 파일 다시 연결…	Relink missing files…
+되돌리기 (Ctrl+Z) · 오른쪽 단추: 작업 기록	Undo (Ctrl+Z). Right-click: history
+따라간 점 {0}개	{0} tracked points
+(중간에 놓침)	(lost on the way)
+두 번 쓴 장면 표시	Mark repeated footage
+본편 빈자리 모두 닫기	Close all gaps in the main track
+고른 클립을 이 영상으로 바꾸기 (꾸밈 유지)	Replace the selected clip with this (keep its look)
+별표 빼기	Remove star
+별표	Star
+폴더에 넣기	Put in a folder
+새 폴더 이름	Name of the new folder
+폴더에서 빼기	Take out of the folder
+새 폴더…	New folder…
+모두 타임라인에 쓰였습니다	Everything is used in the timeline
+맞는 파일이 없습니다	No matching files
+가리기: 모자이크 (따라다님)…	Cover: mosaic (follows)…
+가리기: 흐리게 (따라다님)…	Cover: blur (follows)…
+영상 바꾸기… (꾸밈 유지)	Replace video… (keep the look)
+이 트랙 크게 보기	Make this track taller
+이 트랙 작게 보기	Make this track smaller
+이 트랙의 빈자리 닫기	Close gaps on this track
+트랙 높이 모두 처음대로	Reset all track heights
+영상만 바꾸기	Replace only the video
+작업 기록…	History…
+작업 기록 열기	Open history
+가리기: 모자이크 (따라다님)	Cover: mosaic (follows)
