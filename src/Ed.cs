@@ -60,7 +60,7 @@ namespace EditNow
         public void New() { P = new Project(); FilePath = null; AfterLoad(); }
         public void Open(string path) { P = Project.Load(path); FilePath = path; AfterLoad(); Recent(path); HealStills(); }
         public void Recover(string auto, string orig) { P = Project.Load(auto); FilePath = orig; P.Folder = orig == null ? null : Path.GetDirectoryName(orig); AfterLoad(); Dirty = true; }
-        void AfterLoad() { Guest = 0; Follow.Clear(); _wId = -1; _les = null; Pause(); H.Reset(P); Sel.Clear(); Dirty = false; Stamp++; _now = 0; var need = P.Needs(); if (need > Edition && need <= EditionInfo.Max) { Edition = need; Prefs.Edition = need; } Seek(0); Fire(); SelChanged?.Invoke(); NowChanged?.Invoke(); MediaSig.Warm(P.Media.Where(m => m.Still == null)); }
+        void AfterLoad() { _doc++; Guest = 0; Follow.Clear(); _wId = -1; _les = null; Pause(); H.Reset(P); Sel.Clear(); Dirty = false; Stamp++; _now = 0; var need = P.Needs(); if (need > Edition && need <= EditionInfo.Max) { Edition = need; Prefs.Edition = need; } Seek(0); Fire(); SelChanged?.Invoke(); NowChanged?.Invoke(); MediaSig.Warm(P.Media.Where(m => m.Still == null)); }
         public void Save(string path) { KeepVersion(path); KeepStills(path); P.Save(path); FilePath = path; Dirty = false; Recent(path); Changed?.Invoke(); }
         public static List<string> Recents => Kit.Get("recent", "").Split('|').Where(x => x != "").ToList();
         static void Recent(string p) { p = Path.GetFullPath(p); Kit.Set("recent", string.Join("|", new[] { p }.Concat(Recents.Where(x => !x.Equals(p, StringComparison.OrdinalIgnoreCase))).Take(10))); }
@@ -127,13 +127,13 @@ namespace EditNow
         /// <summary>지금 선 앞쪽을 버린다</summary>
         public bool CutHead()
         {
-            long at = P.Snap(_now); var t = SelTrackAtNow(at); var c = t.At(at); if (c == null || at <= c.Start) { Say(I18n.T("지금 선 앞쪽에 지울 부분이 없습니다.")); return false; } long s = c.Start;
+            long at = P.Snap(_now); var t = SelTrackAtNow(at); if (t == P.Main && MainLocked()) return false; var c = t.At(at); if (c == null || at <= c.Start) { Say(I18n.T("지금 선 앞쪽에 지울 부분이 없습니다.")); return false; } long s = c.Start;
             Do("앞 지우기", () => { if (t == P.Main) CutMain(s, at); else c.CutHead(at - s); }); if (t == P.Main) { Select(P.Main.At(s)?.Id ?? 0); Seek(s); } return true;
         }
         /// <summary>지금 선 뒤쪽을 버린다</summary>
         public bool CutTail()
         {
-            long at = P.Snap(_now); var t = SelTrackAtNow(at); var c = t.At(at); if (c == null || at <= c.Start) { Say(I18n.T("지금 선 뒤쪽에 지울 부분이 없습니다.")); return false; } long e = c.End;
+            long at = P.Snap(_now); var t = SelTrackAtNow(at); if (t == P.Main && MainLocked()) return false; var c = t.At(at); if (c == null || at <= c.Start) { Say(I18n.T("지금 선 뒤쪽에 지울 부분이 없습니다.")); return false; } long e = c.End;
             Do("뒤 지우기", () => { if (t == P.Main) CutMain(at, e); else c.CutTail(e - at); }); Seek(at); return true;
         }
         public bool Delete()
@@ -154,17 +154,23 @@ namespace EditNow
                 var tie = Others.SelectMany(t => t.Clips).Select(c => new { c, a = P.Main.At(c.Start) }).ToList(); m.Clear(); m.AddRange(rest); m.InsertRange(at, mv); Pack(); foreach (var x in tie) if (x.a != null) x.c.Start += x.a.Start - old[x.a.Id]; foreach (var t in Others) Untangle(t);
             });
         }
-        public void MoveBy(int dir) { var m = P.Main.Clips; var ix = m.Select((c, i) => new { c, i }).Where(x => Sel.Contains(x.c.Id)).Select(x => x.i).ToList(); if (ix.Count == 0) return; int to = dir < 0 ? ix.First() - 1 : ix.Last() + 2; if (to < 0 || to > m.Count) return; MoveMain(Sel.ToList(), to); Seek(P.Find(Sel.First(), out _).Start); }
+        public void MoveBy(int dir) { if (MainLocked()) return; var m = P.Main.Clips; var ix = m.Select((c, i) => new { c, i }).Where(x => Sel.Contains(x.c.Id)).Select(x => x.i).ToList(); if (ix.Count == 0) return; int to = dir < 0 ? ix.First() - 1 : ix.Last() + 2; if (to < 0 || to > m.Count) return; MoveMain(Sel.ToList(), to); Seek(P.Find(Sel.First(), out _).Start); }
+        /// <summary>베낀 것들의 묶음 번호를 새로 매긴다: 베낀 묶음을 골라도 원래 것이 함께 골라지지 않게</summary>
+        void OwnGroups(List<Clip> made) { int g = NewGroup(); foreach (var x in made.Where(c => c.Group > 0).GroupBy(c => c.Group).ToList()) { int id = x.Count() > 1 ? g++ : 0; foreach (var c in x) c.Group = id; } }
+        bool MainLocked() { if (!P.Main.Lock) return false; Say(I18n.T("본편이 잠겨 있습니다. 트랙 머리의 자물쇠를 눌러 풀어 주세요.")); return true; }
         public void Duplicate()
         {
-            var cs = SelClips; if (cs.Count == 0) return; var made = new List<long>(); Do("복제", () => { var ms = P.Main.Clips.Where(cs.Contains).ToList(); if (ms.Count > 0) { var cp = ms.Select(c => c.Copy(P.NextId++)).ToList(); foreach (var c in cp) { c.TIn = ""; made.Add(c.Id); } InsertMain(cp, P.Main.Clips.IndexOf(ms.Last()) + 1); } foreach (var c in cs.Where(c => !ms.Contains(c))) { var n = c.Copy(P.NextId++); n.Start = c.End; made.Add(n.Id); PutFree(n, n.Start, TrackOf(c)); } }); Select(made.ToArray());
+            var cs = SelClips; if (cs.Count == 0 || cs.Any(P.Main.Clips.Contains) && MainLocked()) return; var made = new List<Clip>(); Do("복제", () => { var ms = P.Main.Clips.Where(cs.Contains).ToList(); var to = new Dictionary<Clip, Clip>(); if (ms.Count > 0) { foreach (var c in ms) { var n = c.Copy(P.NextId++); n.TIn = ""; to[c] = n; made.Add(n); } InsertMain(to.Values.ToList(), P.Main.Clips.IndexOf(ms.Last()) + 1); } foreach (var c in cs.Where(c => !ms.Contains(c))) { var n = c.Copy(P.NextId++); var h = ms.FirstOrDefault(m => m.Start <= c.Start && c.Start < m.End); made.Add(n); PutFree(n, h != null ? to[h].Start + c.Start - h.Start : c.End, TrackOf(c), TrackOf(c).Role); } OwnGroups(made); }); Select(made.Select(c => c.Id).ToArray());
         }
-        List<Clip> _clip = new List<Clip>(); public bool HasClipboard => _clip.Count > 0;
-        public void Copy() { var cs = SelClips; if (cs.Count == 0) return; _clip = cs.Select(c => { var n = c.Copy(0); n.Tint = P.Main.Clips.Contains(c) ? 0 : 1; return n; }).ToList(); Say(I18n.F("클립 {0}개를 복사했습니다.", cs.Count)); }
+        // 담아 둔 클립은 어느 프로젝트의 어느 파일인지 함께 기억한다 (번호는 프로젝트마다 다르다)
+        List<Clip> _clip = new List<Clip>(); readonly HashSet<Clip> _clipMain = new HashSet<Clip>(); readonly Dictionary<int, Media> _clipM = new Dictionary<int, Media>(); int _doc, _clipDoc; public bool HasClipboard => _clip.Count > 0;
+        public void Copy() { var cs = SelClips; if (cs.Count == 0) return; _clipMain.Clear(); _clipM.Clear(); _clipDoc = _doc; _clip = cs.Select(c => { var n = c.Copy(0); if (P.Main.Clips.Contains(c)) _clipMain.Add(n); foreach (int id in new[] { c.Media }.Concat(c.Takes?.Select(t => t.Media) ?? new int[0])) { var m = P.Media.FirstOrDefault(x => x.Id == id); if (m != null) _clipM[id] = m; } return n; }).ToList(); Say(I18n.F("클립 {0}개를 복사했습니다.", cs.Count)); }
+        /// <summary>담을 때의 파일 번호를 지금 프로젝트의 번호로. 없으면 파일을 더한다</summary>
+        int ClipMedia(int id) { if (id < 0 || !_clipM.TryGetValue(id, out var m)) return -1; var o = P.Media.FirstOrDefault(x => x.Id == id && x.Path.Equals(m.Path, StringComparison.OrdinalIgnoreCase)) ?? P.Media.FirstOrDefault(x => x.Path.Equals(m.Path, StringComparison.OrdinalIgnoreCase)); if (o != null) return o.Id; var b = new System.Text.StringBuilder(); m.Write(b); o = EditNow.Media.Read(MiniJson.Parse(b.ToString())); o.Id = P.Media.Count == 0 ? 1 : P.Media.Max(x => x.Id) + 1; o.Bin = ""; if (_clipDoc != _doc) o.Still = null; P.Media.Add(o); return o.Id; }
         public void Paste()
         {
-            var cs = _clip.Where(c => c.Media < 0 || P.Media.Any(m => m.Id == c.Media)).ToList(); if (cs.Count == 0) return; var made = new List<long>(); long at = P.Snap(_now), b0 = cs.Min(c => c.Start);
-            Do("붙여넣기", () => { var ms = cs.Where(c => c.Tint == 0 && c.Visual).Select(c => { var n = c.Copy(P.NextId++); made.Add(n.Id); return n; }).ToList(); foreach (var c in cs.Where(c => !(c.Tint == 0 && c.Visual))) { var n = c.Copy(P.NextId++); n.Tint = 0; made.Add(n.Id); PutFree(n, at + c.Start - b0); } if (ms.Count > 0) { SplitAt(P.Main, at); InsertMain(ms, P.Main.Clips.Count(c => c.Start < at)); } }); Select(made.ToArray());
+            bool Can(Clip c) => c.Type == "seq" ? _clipDoc == _doc && P.SeqOf(c) is Seq q && !P.Contains(q, P.Cur.Id) : c.Media < 0 || _clipM.ContainsKey(c.Media); var cs = _clip.Where(Can).ToList(); if (cs.Count < _clip.Count) Say(I18n.T(_clipDoc == _doc ? "묶음은 자기 안에 붙여넣을 수 없습니다." : "묶음은 다른 프로젝트에 붙여넣을 수 없습니다. 묶음을 펼친 뒤 복사해 주세요.")); if (cs.Count == 0 || cs.Any(_clipMain.Contains) && MainLocked()) return; var made = new List<Clip>(); long at = P.Snap(_now), b0 = cs.Min(c => c.Start);
+            Do("붙여넣기", () => { Clip N(Clip c) { var n = c.Copy(P.NextId++); n.Media = ClipMedia(c.Media); if (n.Takes != null) n.Takes = n.Takes.Select(t => new Take { Media = ClipMedia(t.Media), In = t.In }).Where(t => t.Media >= 0).ToList(); if (_clipDoc != _doc) n.Baked = null; made.Add(n); return n; } var ms = cs.Where(_clipMain.Contains).OrderBy(c => c.Start).ToList(); var to = ms.ToDictionary(c => c, N); if (ms.Count > 0) { SplitAt(P.Main, at); InsertMain(ms.Select(c => to[c]).ToList(), P.Main.Clips.Count(c => c.Start < at)); } foreach (var c in cs.Where(c => !_clipMain.Contains(c)).OrderBy(c => c.Start)) { var h = ms.FirstOrDefault(m => m.Start <= c.Start && c.Start < m.End); PutFree(N(c), h != null ? to[h].Start + c.Start - h.Start : at + c.Start - b0, null, c.Type == "title" && SubTrack != null ? "sub" : ""); } OwnGroups(made); }); Select(made.Select(c => c.Id).ToArray());
         }
         /// <summary>나뉜 채 이어지는 조각들을 다시 하나로</summary>
         public int Join()
@@ -210,7 +216,7 @@ namespace EditNow
             }
             Close(P.Main.End); return r;
         }
-        public void RemoveRanges(List<KeyValuePair<long, long>> rs, string what) { Do(what, () => { foreach (var r in rs.OrderByDescending(x => x.Key)) CutMain(r.Key, r.Value); }); Seek(Math.Min(_now, P.Dur)); }
+        public void RemoveRanges(List<KeyValuePair<long, long>> rs, string what) { if (MainLocked()) return; Do(what, () => { foreach (var r in rs.OrderByDescending(x => x.Key)) CutMain(r.Key, r.Value); }); Seek(Math.Min(_now, P.Dur)); }
 
         // ── 덧붙임 트랙 (Edits 부터) ──
         /// <summary>겹치지 않는 자리를 찾아 놓는다. 자리가 없으면 새 트랙</summary>

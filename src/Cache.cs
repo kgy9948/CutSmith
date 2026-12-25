@@ -52,6 +52,11 @@ namespace EditNow
             }
             return null;
         }
+        /// <summary>아직 만들지 못한 자리에 잠깐 쓸 그림: 같은 영상의 가장 가까운 때, 다른 크기라도. 확대나 판을 바꿀 때 회색 칸이 번쩍이지 않게</summary>
+        public static Bitmap Near(Media m, long t)
+        {
+            string k = Key(m.Path); if (k == null) return null; lock (_mem) { Bitmap b = null; long best = long.MaxValue; int n = 0; for (var x = _lru.First; x != null && n < 500; x = x.Next, n++) { if (x.Value.Key.K != k) continue; long d = Math.Abs((x.Value.Key.T & ~(1L << 62)) - t); if (d < best) { best = d; b = x.Value.B; } } return b; }
+        }
         static readonly Dictionary<string, Pack> _packs = new Dictionary<string, Pack>();
         static Pack PackOf(string k, int h) { string f = Path.Combine(Dir, k + "_" + h + ".thm"); lock (_packs) { if (!_packs.TryGetValue(f, out var p)) { if (_packs.Count > 64) _packs.Clear(); _packs[f] = p = new Pack(f); } return p; } }
         /// <summary>한 영상의 썸네일을 한 파일에 이어 붙여 둔다 (파일 수천 개를 만들지 않도록)</summary>

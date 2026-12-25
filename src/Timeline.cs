@@ -39,6 +39,8 @@ namespace EditNow
         public double Pps { get => _pps; set { _pps = Math.Max(MinPps, Math.Min(T.Dpi(24) * E.P.Fn / (double)E.P.Fd, value)); Kit.Set("zoom", Math.Round(_pps, 4)); ZoomChanged?.Invoke(); Invalidate(); } }
         double MinPps => Math.Min(30, Math.Max(.0005, (Width - HeadW) * .5 / Math.Max(1, E.P.Dur / (double)En.TPS)));
         public void Zoom(double f, int atX = -1) { if (Prefs.FixedNow || atX < 0) { if (!Prefs.FixedNow) _view = E.Now; Pps = _pps * f; return; } long t = At(atX); Pps = _pps * f; _view = t - (long)((atX - CenterX) / K); Bound(); }
+        /// <summary>보던 자리와 세로 굴림 (창 안을 다시 만들 때 이어 준다)</summary>
+        public long[] Look { get => new[] { _view, (long)_scrollY }; set { _view = value[0]; _scrollY = (int)value[1]; Invalidate(); } }
         public void Fit() { if (E.P.Dur == 0) return; Pps = (Width - HeadW) * (Prefs.FixedNow ? .94 : .96) / (E.P.Dur / (double)En.TPS); if (!Prefs.FixedNow) _view = E.P.Dur / 2; else if (Prefs.FixedNow) { } Invalidate(); }
         void Bound() { if (Prefs.FixedNow) return; long half = (long)((Width - HeadW) / 2.0 / K), pad = T0(24); long lo = half - pad, hi = Math.Max(lo, E.P.Dur - half + (long)(half * .5)); _view = Math.Max(lo, Math.Min(hi, _view)); }
         /// <summary>화면 타이머에서: 지금 선까지 미끄러져 간다. 그릴 것이 있으면 true</summary>
@@ -71,7 +73,7 @@ namespace EditNow
         // ── 마우스 ──
         protected override void OnMouseDown(MouseEventArgs e)
         {
-            Focus(); Rows(); var h = HitTest(e.Location, out var c, out var row); _d0 = e.Location; _sx = e.X; _moved = false; _dClip = c; _drop = -1;
+            Focus(); Rows(); if (e.Button == MouseButtons.Right && CancelDrag()) return; var h = HitTest(e.Location, out var c, out var row); _d0 = e.Location; _sx = e.X; _moved = false; _dClip = c; _drop = -1;
             if (e.Button == MouseButtons.Right) { if (h == Hit.TrackHead) { if (row != null) TrackMenu?.Invoke(row.T)?.Show(this, e.Location); return; } if (c != null) { if (!E.Sel.Contains(c.Id)) E.Select(c.Id); ClipMenu?.Invoke(c)?.Show(this, e.Location); } return; }
             if (e.Button == MouseButtons.Middle) { _drag = Hit.Empty; _t0 = Prefs.FixedNow ? E.Now : _view; return; } if (e.Button != MouseButtons.Left) return;
             _drag = h; _multi = (ModifierKeys & (Keys.Control | Keys.Shift)) != 0; Capture = true;
@@ -80,7 +82,7 @@ namespace EditNow
                 case Hit.TrackHead: _drag = Hit.None; HeadClick(row, e.Location); break;
                 case Hit.RowEdge: _rkT = row.T; _rkAll = (ModifierKeys & Keys.Shift) != 0; _rk0 = _rkAll ? _rowK : RowOf(row.T); if (e.Clicks == 2) { if (_rkAll) { E.P.RowK.Clear(); RowScale = 1; RowChanged?.Invoke(1); } else SetRow(row.T, 1); _drag = Hit.None; } break;
                 case Hit.VBar: _sy0 = _scrollY; break;
-                case Hit.FadeIn: case Hit.FadeOut: E.Pause(); if (!E.Sel.Contains(c.Id)) E.Select(c.Id); if (e.Clicks == 2) { _drag = Hit.None; E.Do(h == Hit.FadeIn ? "밝아지며 시작" : "어두워지며 끝", () => SetFd(c, h == Hit.FadeIn, 0)); } break;
+                case Hit.FadeIn: case Hit.FadeOut: E.Pause(); _undo = E.P.ToJson(); if (!E.Sel.Contains(c.Id)) E.Select(c.Id); if (e.Clicks == 2) { _drag = Hit.None; E.Do(h == Hit.FadeIn ? "밝아지며 시작" : "어두워지며 끝", () => SetFd(c, h == Hit.FadeIn, 0)); } break;
                 case Hit.Map: E.Pause(); MapTo(e.X); break;
                 case Hit.Ruler: case Hit.Empty: E.Pause(); _t0 = Prefs.FixedNow ? E.Now : _view; if (!Prefs.FixedNow && h == Hit.Ruler) E.Seek(At(e.X)); break;
                 case Hit.Head: case Hit.Tail: E.Pause(); if (!E.Sel.Contains(c.Id)) E.Select(c.Id); _undo = E.P.ToJson(); _trimD = 0; _hold = true; break;
@@ -88,6 +90,13 @@ namespace EditNow
             }
             base.OnMouseDown(e);
         }
+        /// <summary>끌던 것을 없던 일로 (Esc, 또는 끄는 중에 다른 창이 마우스를 가져갔을 때). 끄는 중이 아니면 false</summary>
+        public bool CancelDrag()
+        {
+            var d = _drag; if (d == Hit.None) return false; _drag = Hit.None; Capture = false; _auto = 0; _hold = false; _hv = _v0 = long.MinValue; _snap = null; _drop = -1; _dropTrack = null; _dropNew = false; Cursor = Cursors.Default;
+            if (_moved && (d == Hit.Head || d == Hit.Tail || d == Hit.FadeIn || d == Hit.FadeOut) && _undo != null) { var p = Project.FromJson(_undo); p.Folder = E.P.Folder; p.RowK = E.P.RowK; E.P = p; E.Live(); E.Seek(E.Now); } else if (d == Hit.RowEdge) { if (_rkAll) RowScale = _rk0; else SetRow(_rkT, _rk0); } Invalidate(); return _moved;
+        }
+        protected override void OnMouseCaptureChanged(EventArgs e) { if (_drag != Hit.None && !Capture) CancelDrag(); base.OnMouseCaptureChanged(e); }
         string _undo; double _rk0; Track _rkT; bool _rkAll; int _sy0;
         void MapTo(int x) { double u = (x - T.Dpi(10)) / (double)Math.Max(1, Width - T.Dpi(20)); E.Seek((long)(Math.Max(0, Math.Min(1, u)) * E.P.Dur)); if (!Prefs.FixedNow) { _view = E.Now; Bound(); } }
         protected override void OnMouseMove(MouseEventArgs e)
@@ -132,7 +141,7 @@ namespace EditNow
         long _v0 = long.MinValue; long _view0() { if (_v0 == long.MinValue) _v0 = _view; return _v0; }
         protected override void OnMouseUp(MouseEventArgs e)
         {
-            var d = _drag; _drag = Hit.None; Capture = false; _auto = 0; _hold = false; _hv = _v0 = long.MinValue; _snap = null;
+            if (_drag == Hit.None) { base.OnMouseUp(e); return; } var d = _drag; _drag = Hit.None; Capture = false; _auto = 0; _hold = false; _hv = _v0 = long.MinValue; _snap = null;
             if (e.Button == MouseButtons.Left) switch (d)
             {
                 case Hit.Blade: if (!_moved) E.Split(); break;
@@ -227,7 +236,7 @@ namespace EditNow
         void PaintFilm(Graphics g, Clip c, Media m, Rectangle fr, Rectangle vis)
         {
             int h = Math.Max(T.Dpi(24), fr.Height), w = Math.Max(8, (int)Math.Round(m.W * (double)h / Math.Max(1, m.H))); double srcPer = c.Timed ? w / _pps * c.Speed : 0; double iv = .1; foreach (var s in Steps) if (s <= srcPer * 1.01) iv = s; bool exact = iv <= 1 && m.H <= 1200; long q = (long)(iv * En.TPS);
-            for (int i = Math.Max(0, (vis.X - fr.X) / w); fr.X + (long)i * w < vis.Right && i * (long)w < fr.Width; i++) { long off = (long)(i * (double)w / _pps * c.Speed * En.TPS); long st = c.Timed ? (c.Rev ? c.In + c.SrcLen - off : c.In + off) : 0; st = Math.Max(0, st / q * q); var b = Cache.Thumb(m, st, h, exact) ?? (exact ? Cache.Thumb(m, st, h) : null); if (b != null) g.DrawImageUnscaled(b, fr.X + i * w, fr.Y); }
+            for (int i = Math.Max(0, (vis.X - fr.X) / w); fr.X + (long)i * w < vis.Right && i * (long)w < fr.Width; i++) { long off = (long)(i * (double)w / _pps * c.Speed * En.TPS); long st = c.Timed ? (c.Rev ? c.In + c.SrcLen - off : c.In + off) : 0; st = Math.Max(0, st / q * q); var b = Cache.Thumb(m, st, h, exact) ?? (exact ? Cache.Thumb(m, st, h) : null); if (b != null) g.DrawImageUnscaled(b, fr.X + i * w, fr.Y); else if ((b = Cache.Near(m, st)) != null) g.DrawImage(b, new Rectangle(fr.X + i * w, fr.Y, w, h)); }
         }
         PointF[] _poly = new PointF[0];
         void PaintWave(Graphics g, Clip c, Media m, Rectangle r, Rectangle vis, Color col)

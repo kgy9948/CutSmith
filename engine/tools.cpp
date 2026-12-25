@@ -8,6 +8,13 @@ static bool shaky(AVFormatContext* f, int si)
     { t.clear(); AVPacket* p = av_packet_alloc(); int all = 0; while (all++ < 900 && (int)t.size() < 200 && av_read_frame(f, p) >= 0) { if (p->stream_index == si && p->pts != AV_NOPTS_VALUE) t.push_back(p->pts); av_packet_unref(p); } av_packet_free(&p); std::sort(t.begin(), t.end()); if (t.size() > 40) t.resize(t.size() - 8); }
     if (t.size() < 30) return false; double tb = av_q2d(s->time_base), mean = (t.back() - t.front()) * tb / (t.size() - 1); int off = 0; for (size_t i = 1; i < t.size(); i++) { double d = (t[i] - t[i - 1]) * tb; if (std::fabs(d - mean) > std::max(0.0021, mean * 0.12)) off++; } return off * 20 > (int)t.size();
 }
+/// 휴대폰 사진의 방향(EXIF)은 한 장을 풀어 봐야 나온다
+static int photoRot(AVFormatContext* f, int si)
+{
+    auto* cp = f->streams[si]->codecpar; const AVCodec* k = avcodec_find_decoder(cp->codec_id); if (!k) return 0; AVCodecContext* d = avcodec_alloc_context3(k); avcodec_parameters_to_context(d, cp); AVPacket* p = av_packet_alloc(); AVFrame* fr = av_frame_alloc(); int rot = 0;
+    if (avcodec_open2(d, k, nullptr) >= 0) for (int n = 0; n < 8; n++) { int r = av_read_frame(f, p); if (r >= 0 && p->stream_index != si) { av_packet_unref(p); continue; } avcodec_send_packet(d, r < 0 ? nullptr : p); av_packet_unref(p); if (avcodec_receive_frame(d, fr) >= 0) { for (int q = 0; q < fr->nb_side_data; q++) if (fr->side_data[q]->type == AV_FRAME_DATA_DISPLAYMATRIX) { double a = -av_display_rotation_get((int32_t*)fr->side_data[q]->data); if (!std::isnan(a)) rot = ((int)std::lround(a / 90) * 90 % 360 + 360) % 360; } break; } if (r < 0) break; }
+    av_frame_free(&fr); av_packet_free(&p); avcodec_free_context(&d); return rot;
+}
 std::string probeJson(const std::string& path)
 {
     AVFormatContext* f = nullptr; int r = avformat_open_input(&f, path.c_str(), nullptr, nullptr); if (r < 0) { setErr("%s", averr(r).c_str()); return ""; } if ((r = avformat_find_stream_info(f, nullptr)) < 0) { setErr("%s", averr(r).c_str()); avformat_close_input(&f); return ""; }
@@ -18,6 +25,7 @@ std::string probeJson(const std::string& path)
         if (c->codec_type == AVMEDIA_TYPE_VIDEO && !(s->disposition & AV_DISPOSITION_ATTACHED_PIC) && o.empty())
         {
             int rot = 0; for (int k = 0; k < c->nb_coded_side_data; k++) if (c->coded_side_data[k].type == AV_PKT_DATA_DISPLAYMATRIX) { double a = -av_display_rotation_get((int32_t*)c->coded_side_data[k].data); if (!std::isnan(a)) rot = ((int)std::lround(a / 90) * 90 % 360 + 360) % 360; }
+            if (img && (c->codec_id == AV_CODEC_ID_MJPEG || c->codec_id == AV_CODEC_ID_WEBP || c->codec_id == AV_CODEC_ID_PNG)) rot = photoRot(f, (int)i);
             AVRational fr = av_guess_frame_rate(f, s, nullptr); double par = c->sample_aspect_ratio.num > 0 && c->sample_aspect_ratio.den > 0 ? av_q2d(c->sample_aspect_ratio) : 1; auto* pd = av_pix_fmt_desc_get((AVPixelFormat)c->format); vdur = sd ? sd + (s->start_time != AV_NOPTS_VALUE ? av_rescale_q(s->start_time, s->time_base, TB_TICK) - st0 : 0) : 0; double af = s->avg_frame_rate.den ? av_q2d(s->avg_frame_rate) : 0, rf = s->r_frame_rate.den ? av_q2d(s->r_frame_rate) : 0;
             o = "\"video\":{\"codec\":\"" + std::string(avcodec_get_name(c->codec_id)) + "\",\"w\":" + num(c->width) + ",\"h\":" + num(c->height) + ",\"rot\":" + num(rot) + ",\"par\":" + num(par) + ",\"fn\":" + num(fr.num) + ",\"fd\":" + num(fr.den > 0 ? fr.den : 1) + ",\"avgFps\":" + num(af) + ",\"vfr\":" + (af > 0 && rf > 0 && (std::fabs(af - rf) / rf > 0.02 || !img && shaky(f, (int)i)) ? "true" : "false") + ",\"pix\":\"" + (pd ? pd->name : "?") + "\",\"bits\":" + num(pd ? pd->comp[0].depth : 8) + ",\"hdr\":" + (c->color_trc == AVCOL_TRC_SMPTE2084 || c->color_trc == AVCOL_TRC_ARIB_STD_B67 ? "true" : "false") + ",\"kbps\":" + num((double)c->bit_rate / 1000) + ",\"start\":" + num(s->start_time != AV_NOPTS_VALUE ? (double)(av_rescale_q(s->start_time, s->time_base, TB_TICK) - st0) : 0) + ",\"frames\":" + num((double)s->nb_frames) + "}";
         }

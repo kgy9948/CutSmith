@@ -20,7 +20,7 @@ namespace EditNow
             FormClosed += (s, e) => { Hw.Ready -= OnHw; if (_reopen) Ed.I.Reopen(); }; Hw.Ready += OnHw; KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) Close(); };
         }
         void OnHw() { if (IsHandleCreated && !IsDisposed) try { BeginInvoke(new Action(() => { if (Page == "hw") RefreshPage(); })); } catch { } }
-        void Re() { MarkRebuilding(); Close(); Kit.RequestRebuild(); }
+        void Re() { MainForm.Reopen = Page; MarkRebuilding(); Close(); Kit.RequestRebuild(); }
         public static void Combo(TCard c, string label, string[] names, int sel, Action<int> set, int w = 280) { var k = new TCombo(w, names.Select(n => (object)I18n.T(n)).ToArray()); k.SelectedIndex = Math.Max(0, sel); k.SelectedIndexChanged += (s, e) => set(k.SelectedIndex); Row(c, label, k); }
         void Look(FlowLayoutPanel f)
         {

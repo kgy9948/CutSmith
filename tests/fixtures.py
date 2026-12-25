@@ -8,3 +8,6 @@ subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=f=262:
 ps = [subprocess.Popen([sys.executable, os.path.join(os.path.dirname(O), 'demo_media.py'), 'ffmpeg', D, n]) for n, f in (('mountain', '노을 산'), ('sea', '밤바다'), ('city', '도시의 밤')) if not os.path.exists(os.path.join(D, f + '.mp4'))]; [p.wait() for p in ps]
 T = os.path.join(O, 'still', 'talk.wav')   # t_words.py 가 만드는 합성 음성
 if os.path.exists(T): subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', T, os.path.join(O, 'ko1.wav')], check=True)
+os.makedirs(os.path.join(O, 'match'), exist_ok=True)   # 화면 시험(--match · --hunt)이 여는 다른 규격의 영상
+for n, z, r in (('small', '160x90', 60), ('tall', '180x320', 60), ('s24', '320x180', 24), ('s25', '320x180', 25), ('s60', '320x180', 60)):
+    f = os.path.join(O, 'match', n + '.mp4'); os.path.exists(f) or subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', f'testsrc2=s={z}:r={r}:d=6'] + ([] if n in ('small', 'tall') else ['-f', 'lavfi', '-i', 'sine=f=440:r=48000:d=6']) + ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', f], check=True)

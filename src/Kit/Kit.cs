@@ -17,6 +17,8 @@ using NowKit.UI;
 
 namespace NowKit
 {
+        /// <summary>테마 · 언어 · 배율이 바뀌면 창을 새로 만드는 대신, 같은 창 안에서 내용만 다시 만들 수 있는 창. false 를 돌려주면 창을 바꿔 끼운다</summary>
+    public interface IRebuildHere { bool RebuildHere(); }
     /// <summary>앱 정보 + 9가지 성격 (관리자 · 자동 실행 · 런처 실행 · 런처 관리 · 런처 업데이트 · 자체 업데이트 · 추가 테마 · 클로드 테마 · CLI)</summary>
     public sealed class AppMeta
     {
@@ -35,7 +37,7 @@ namespace NowKit
         public string Title => Name;
         /// <summary>창 없이 알림 영역으로 켜는 인자 (예: "--tray"). 알림 영역에 있을 때 업데이트하면 이것으로 다시 켬</summary>
         public string TrayArg;
-        /// <summary>이 앱의 옛 이름들 (최근 것부터). 설정 · 자동 실행 · 업데이트를 이어받음 (TakeOver.cs). 이름을 바꾼 적이 없으면 비워 둠</summary>
+    /// <summary>이 앱의 옛 이름들 (최근 것부터). 설정 · 자동 실행 · 업데이트를 이어받음 (TakeOver.cs). 이름을 바꾼 적이 없으면 비워 둠</summary>
         public string[] OldNames = new string[0];
     }
 
@@ -363,7 +365,7 @@ namespace NowKit
             {
                 if (f.IsDisposed || !Seen()) return;
                 f.VisibleChanged -= h; f.Resize -= h;
-                NoFlicker.HideForGood(f);   // 옛 모습이 잠깐 보이지 않게
+                if (!(f is IRebuildHere)) NoFlicker.HideForGood(f);   // 옛 모습이 잠깐 보이지 않게
                 f.BeginInvoke(a);
             };
             f.VisibleChanged += h; f.Resize += h;
@@ -397,7 +399,7 @@ namespace NowKit
             {
                 if (pending || cur == null) return;
                 pending = true;
-                WhenSeen(cur, () => { pending = false; I18n.Init(Get("lang", "auto")); ApplyTheme(); show(); });
+                WhenSeen(cur, () => { pending = false; I18n.Init(Get("lang", "auto")); ApplyTheme(); if (cur is IRebuildHere r && r.RebuildHere()) return; show(); });
             };
             SystemEvents.UserPreferenceChanged += (s, e) =>
             {

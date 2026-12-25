@@ -15,4 +15,16 @@ def why(name, clip={}, track={}, top={}):
 ok(why('plain')[0] == 0, '자르기만 한 것은 원본 그대로'); ok(why('small', top={'w': 640, 'h': 360})[0] == 0, '크기만 다르면 원본 크기 그대로')
 for n, k in dict(flipH=dict(clip={'flipH': True}), flipV=dict(clip={'flipV': True}), pan=dict(clip={'pan': .5}), stream=dict(clip={'as': 1}), mute=dict(track={'mute': True}), hide=dict(track={'hide': True}), vol=dict(track={'vol': .5}), tpan=dict(track={'pan': -1}), solo=dict(top={'tracks': [{'id': 1, 'clips': [{'id': 2, 'dur': S, 'media': 1}]}, {'id': 3, 'video': False, 'solo': True, 'name': 'x', 'clips': []}]}), master=dict(top={'master': .5}), shape=dict(top={'w': 1080, 'h': 1920})).items():
     rc, s = why(n, **k); ok(rc == 1 and '원본 그대로 내보낼 수 없는 까닭' in s, f'{n}: 그대로 옮기지 않고 까닭을 말함')
+# 자기 업데이트: 고른 폴더에 모든 사용자용으로 설치된 앱은 그 범위 · 그 폴더 그대로 (설치도 레지스트리도 건드리지 않는다)
+def args(d, dat):
+    os.makedirs(P(d), exist_ok=True); f = os.path.join(P(d), 'uninstall.dat')
+    if dat: open(f, 'w', encoding='utf-8').write(dat)
+    elif os.path.exists(f): os.remove(f)
+    t = P('args.txt'); open(t, 'w', encoding='utf-8').write('setupargs "%s" run\n' % os.path.join(P(d), 'CutSmith.exe')); return next(l[5:].strip() for l in app('run', t)[1].splitlines() if l.startswith('ARGS '))
+a = args('고른 폴더', 'name=CutSmith\nscope=all\n'); ok(a == f'/S /allusers "/D={P("고른 폴더")}" /run', '모든 사용자용 + 고른 폴더: ' + a.replace(D_, '…')); a = args('나만', 'name=CutSmith\nscope=me\n'); ok(a == f'/S /me "/D={P("나만")}" /run', '나만: ' + a.replace(D_, '…')); a = args('기록 없음', None); ok(a == '/S /me /run', '기록이 없으면 폴더를 말하지 않음: ' + a)
+# 깨진 소리 조각 하나 뒤에도 소리가 이어짐
+f = P('snd.ts'); ff('-f', 'lavfi', '-i', 'testsrc2=s=320x180:r=30:d=8', '-f', 'lavfi', '-i', 'sine=f=440:r=48000:d=8', '-c:v', 'libx264', '-g', '30', '-c:a', 'aac', f); b = bytearray(open(f, 'rb').read()); aud = [i for i in range(0, len(b) - 188, 188) if ((b[i + 1] & 31) << 8 | b[i + 2]) == 0x101]
+for i in aud[len(aud) // 4:len(aud) // 4 + 4]: b[i + 20:i + 188] = bytes((x * 91 + 7) & 255 for x in range(168))
+g = P('snd_bad.ts'); open(g, 'wb').write(b); o = P('snd.mp4'); app('cut', g, '--from', '0', '--to', '7.5', '-o', o, '--mode', 'encode', '--encoder', 'sw'); import array; d = array.array('f', subprocess.run([FFM, '-v', 'error', '-i', o, '-vn', '-ac', '1', '-ar', '48000', '-f', 'f32le', '-'], capture_output=True).stdout); q = [max(abs(x) for x in d[i * 48000:i * 48000 + 4800]) for i in range(1, 7)]; ok(min(q[2:]) > .03, '깨진 조각 뒤의 소리 ' + str([round(x, 2) for x in q]))
+rc, s = app('cut', SRC, '--from', '500', '--to', '600', '-o', P('none.mp4')); ok(rc != 0 and not os.path.exists(P('none.mp4')), '영상 밖의 구간은 만들지 않고 말함 ' + s.strip()[:60])
 done()

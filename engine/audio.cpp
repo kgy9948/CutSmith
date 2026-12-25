@@ -32,7 +32,7 @@ bool AudioReader::rawSeek(tick t)
 /// 디코드한 소리를 조금 더. 첫 샘플이 정확히 alignT 가 되도록 앞을 자르거나 무음을 채운다
 bool AudioReader::raw(std::vector<float>& o)
 {
-    if (rawEof) return false;
+    if (rawEof) return false; int errs = 0;
     for (;;)
     {
         int r = avcodec_receive_frame(dec, frm);
@@ -51,7 +51,7 @@ bool AudioReader::raw(std::vector<float>& o)
             if (o.size() == at) continue; return true;
         }
         if (r == AVERROR_EOF) { rawEof = true; if (swr) { size_t at = o.size(); int c = swr_get_out_samples(swr, 0) + 32; o.resize(at + c * 2); uint8_t* op = (uint8_t*)(o.data() + at); int n = swr_convert(swr, &op, c, nullptr, 0); o.resize(at + std::max(0, n) * 2); return n > 0; } return false; }
-        if (r != AVERROR(EAGAIN)) { rawEof = true; return false; }
+        if (r != AVERROR(EAGAIN) && (r != AVERROR_INVALIDDATA || ++errs > 2000)) { rawEof = true; return false; }   // 깨진 조각 하나 때문에 그 뒤가 모두 조용해지지 않게
         for (;;) { r = av_read_frame(fmt, pkt); if (r < 0) { avcodec_send_packet(dec, nullptr); break; } if (pkt->stream_index != si) { av_packet_unref(pkt); continue; } avcodec_send_packet(dec, pkt); av_packet_unref(pkt); break; }
     }
 }

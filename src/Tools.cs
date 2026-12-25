@@ -17,7 +17,7 @@ namespace EditNow
         public bool Slip(Clip c, long d) { var m = P.MediaOf(c); if (!c.Timed || m == null) return false; long n = Math.Max(0, Math.Min(m.Dur - c.SrcLen, c.In + (long)(d * c.Speed))); if (n == c.In) return false; Do("내용 밀기 (슬립)", () => c.In = n, "slip" + c.Id); return true; }
         /// <summary>앞 클립과의 이음매만 옮긴다. 전체 길이는 그대로 (롤)</summary>
         public bool Roll(Clip b, long d) { var t = TrackOf(b); var a = t?.Prev(b); if (a == null) return false; d = P.Snap(d); d = d > 0 ? Math.Min(TrimLimit(a, false, d), b.Dur - P.Frame) : -Math.Min(-Math.Max(TrimRoom(b, d), d), a.Dur - P.Frame); if (d == 0) return false; Do("이음매 옮기기 (롤)", () => { a.CutTail(-d); b.CutHead(d); }, "roll" + b.Id); return true; }
-        long TrimRoom(Clip c, long d) { var m = P.MediaOf(c); if (!c.Timed || m == null) return d; long room = c.Rev ? m.Dur - c.In - c.SrcLen : c.In; return -P.FrameT(P.FrameAt((long)(room / c.Speed) + P.Frame / 50)); }
+        long TrimRoom(Clip c, long d) { long sd = P.SrcDur(c); if (!c.Timed || sd <= 0) return d; long room = c.Rev ? sd - c.In - c.SrcLen : c.In; return -P.FrameT(P.FrameAt((long)(room / c.Speed) + P.Frame / 50)); }
         static string MadeDir { get { string d = Path.Combine(Kit.DataDir, "made"); Directory.CreateDirectory(d); return d; } }
         /// <summary>고른 클립(없으면 본편)만 sec 초 멈춰 세운다. 멈춘 화면은 원본 크기의 사진이고 효과 · 위치는 클립 그대로라 이어서 고칠 수 있다</summary>
         public bool Freeze(double sec)

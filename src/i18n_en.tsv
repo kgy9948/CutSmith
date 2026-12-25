@@ -1817,3 +1817,12 @@ Alt 를 누른 채 끌면 달라붙지 않고, 방향키로는 1점씩 옮겨집
 다른 소리 줄기를 고른 클립이 있습니다.	Some clips use another audio stream.
 프로젝트의 화면 비율이 원본과 다릅니다.	The project has a different shape than the source.
 이것 말고도 {0}개가 더 있습니다. 하나를 되살리면 나머지는 다음에 켤 때 다시 묻습니다.	There are {0} more. If you bring one back, CutSmith asks about the others the next time it starts.
+본편이 잠겨 있습니다. 트랙 머리의 자물쇠를 눌러 풀어 주세요.	The main track is locked. Click the lock on the track header to unlock it.
+묶음은 자기 안에 붙여넣을 수 없습니다.	A nested clip cannot be pasted into itself.
+묶음은 다른 프로젝트에 붙여넣을 수 없습니다. 묶음을 펼친 뒤 복사해 주세요.	Nested clips cannot be pasted into another project. Unpack it first, then copy.
+자를 구간이 영상 길이({0}) 밖입니다.	The range is outside the video ({0}).
+구간 {0}개는 앞 키프레임부터 담겨 자른 자리보다 조금 앞에서 시작합니다.	{0} parts start at the keyframe before your cut, a little earlier.
+{0} 영상은 키프레임에서만 그대로 자를 수 있어, 구간 {1}개가 자른 자리보다 조금 앞에서 시작합니다. 정확히 맞추려면 다른 프리셋을 고르세요.	{0} video can only be cut unchanged at keyframes, so {1} parts start a little before your cut. Choose another preset for exact cuts.
+저장할 곳에 남은 공간이 없습니다. 자리를 만들거나 다른 폴더를 고르세요. 전에 있던 파일은 그대로입니다.	There is no space left there. Free some space or choose another folder. The file that was there before is unchanged.
+이 폴더에는 저장할 수 없습니다. 다른 폴더를 고르세요.	This folder cannot be written to. Choose another one.
+그림을 저장하지 못했습니다. 남은 공간과 폴더를 확인해 주세요: {0}	The pictures could not be saved. Check the free space and the folder: {0}

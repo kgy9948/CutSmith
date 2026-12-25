@@ -28,7 +28,7 @@ namespace EditNow
         public int Run(Ed e, Func<double, string, bool> prog, out object info) { string j = Json(e); int r = En.Job(Mode == "encode" ? "export" : "lossless", j, prog, out info); if (r < 0) Kit.Log("내보내기 실패 " + r + ": " + info); return r; }
         /// <summary>무손실일 때 원본에 맞는 그릇</summary>
         public static string LosslessExt(Ed e) { var m = e.P.MediaOf(e.P.Main.Clips[0]); string x = Path.GetExtension(m.Path).TrimStart('.').ToLowerInvariant(); if (x == "m4v" || x == "3gp") x = "mp4"; if (x == "m2ts" || x == "mts") x = "ts"; return new[] { "mp4", "mkv", "mov", "webm", "ts" }.Contains(x) ? x : "mkv"; }
-        public static string Fail(object info) { string s = info as string ?? ""; return s.StartsWith("INCOMPAT:") ? I18n.F("원본들의 형식이 서로 달라 그대로 이을 수 없습니다 ({0}). '다시 인코딩' 으로 내보내 주세요.", I18n.T(s.Substring(9))) : s; }
+        public static string Fail(object info) { string s = info as string ?? ""; if (s.Contains("No space left") || s.Contains("(112)")) return I18n.T("저장할 곳에 남은 공간이 없습니다. 자리를 만들거나 다른 폴더를 고르세요. 전에 있던 파일은 그대로입니다."); if (s.Contains("Permission denied") || s.Contains("Read-only")) return I18n.T("이 폴더에는 저장할 수 없습니다. 다른 폴더를 고르세요.") + "\n" + s; return s.StartsWith("INCOMPAT:") ? I18n.F("원본들의 형식이 서로 달라 그대로 이을 수 없습니다 ({0}). '다시 인코딩' 으로 내보내 주세요.", I18n.T(s.Substring(9))) : s; }
     }
     static class BtnX { public static void PerformClickX(this TButton b) { if (b.Enabled) typeof(Control).GetMethod("OnClick", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(b, new object[] { EventArgs.Empty }); } }
 }

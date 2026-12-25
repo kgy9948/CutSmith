@@ -23,7 +23,8 @@ namespace EditNow
     /// <summary>효과 고르기: 찾기 · 갈래 · 이름. 누르면 고른 클립에 들어간다</summary>
     public sealed partial class FxBrowser : Control
     {
-        readonly Ed E; readonly TInput _find; readonly TSegment _kind; readonly List _l; readonly TButton _offer; readonly TCombo _kc; sealed class It { public string Head, Id, Name; public int Kind; public bool User; public Rectangle R; } readonly List<It> _it = new List<It>(); public Action<Edition> Switch; public Action<string> Added; bool Acts => E.Edition == Edition.Acts;
+        readonly Ed E; readonly TInput _find; readonly TSegment _kind; readonly List _l; readonly TButton _offer; readonly TCombo _kc; sealed class It { public string Head, Id, Name; public int Kind; public bool User; public Rectangle R; } readonly List<It> _it = new List<It>(); public Action<Edition> Switch; public Action<string> Added; bool Acts => E.Edition == Edition.Acts; /// <summary>판이 바뀌었다: 고른 묶음과 찾던 말은 두고 목록만 다시</summary>
+        public void Again() { Load_(); Invalidate(true); }
         sealed class List : Control { public List() { SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true); } }
         int _sy, _hot = -1, _tot; public ContextMenuStrip More; const int kFx = 0, kAu = 1, kLayer = 2, kTrans = 3, kTitle = 4;
         public FxBrowser(Ed e)

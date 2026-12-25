@@ -52,6 +52,8 @@ namespace EditNow
             }); return cut;
         }
         public bool CanReplace(Clip c, Media m) => c != null && m != null && !m.Missing && (c.Type == "video" || c.Type == "image" || c.Type == "audio" || c.Type == "seq") && (c.Type == "audio" ? m.Audio > 0 : m.Video);
+        /// <summary>내보낼 타임라인(안에 든 것까지)이 쓰는데 찾을 수 없는 파일</summary>
+        public List<Media> LostMedia() { var ids = new HashSet<int>(); void Dig(Seq q, int d) { if (q == null || d > 12) return; foreach (var c in q.Clips) { if (c.Type == "seq") Dig(P.SeqOf(c), d + 1); else ids.Add(c.Media); } } Dig(P.Cur, 0); return P.Media.Where(m => ids.Contains(m.Id) && m.Missing).ToList(); }
         /// <summary>어느 타임라인에서도 쓰지 않는 파일</summary>
         public HashSet<int> UsedMedia() { var h = new HashSet<int>(); foreach (var c in P.Seqs.SelectMany(q => q.Clips)) { h.Add(c.Media); if (c.Takes != null) foreach (var t in c.Takes) h.Add(t.Media); } return h; }
     }

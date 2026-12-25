@@ -1,5 +1,53 @@
 # Changelog
 
+## 1.13.2 (2026-12-25) — 창이 그대로인 판 바꾸기, 그리고 찾아낸 잘못들 · Mode changes in the same window, and more fixes
+**창**
+- Cuts · Edits · Acts 를 바꿀 때 **창이 닫혔다 다시 뜨던 것**. 이제 같은 창 안에서 바로 바뀌고, 재생도 이어집니다. 테마 · 언어 · 화면 배율을 바꿀 때와 다른 판의 프로젝트를 열 때도 같습니다
+- 최대화하거나 최소화했다가 돌아올 때마다 창이 조금씩 길어져 **아래쪽이 화면 밖으로 나가던 것**
+
+**편집**
+- 다른 프로젝트에 붙여넣으면 **엉뚱한 영상**이 들어가던 것
+- 본편과 그 위의 제목을 함께 붙여넣거나 복제하면 제목이 뒤로 밀리던 것
+- 묶은 클립을 복사한 뒤 복사본을 지우면 원래 것까지 지워지던 것
+- 본편을 잠가도 앞 지우기 · 뒤 지우기 · 구간 지우기가 되던 것
+- 미디어 메뉴의 '프로젝트 규격을 이 영상에 맞추기' 뒤에 이음매가 프레임 사이에 놓이던 것
+- 다듬는 중에 `Esc` 나 오른쪽 단추로 그만둘 수 있습니다. 다른 창이 끼어들어도 클립이 마우스를 따라다니지 않습니다
+- 노출 값을 직접 적으면 100분의 1로 들어가던 것
+- 다른 타임라인에서 쓰는 파일을 뺄 때 묻지 않던 것
+- 휴대폰으로 세워 찍은 사진의 손잡이와 맞춤이 어긋나던 것
+
+**내보내기**
+- 이름에 점이 있으면(여행 2026.12.25) 설정을 바꿀 때 끝이 잘리던 것. 프리셋을 바꿔도 적은 이름이 남습니다
+- 비트레이트에 8,000 이라고 적으면 8 로 읽던 것
+- 묶음 안에 찾을 수 없는 파일이 있어도 알려 주지 않던 것
+- AV1 · VP9 처럼 키프레임에서만 자를 수 있는 영상을 '빠르게 자르기' 로 내보내면 앞이 조금 길어질 수 있다고 알려 줍니다
+- 남은 공간이 모자랄 때 알기 쉽게 말하고, 닫을 때 쓰다 만 파일을 남기지 않습니다
+- 폴더를 직접 골라 모든 사용자용으로 설치했을 때, 앱 안에서 업데이트하면 **다른 곳에 하나 더 설치되고** 쓰던 것은 옛 버전으로 남던 것
+
+---
+**Window**
+- Switching Cuts, Edits and Acts **closed the window and opened a new one**. It now changes in place and playback goes on. The same goes for theme, language, display scaling and opening a project of another mode
+- The window grew a little each time it came back from maximised or minimised, until **its lower part left the screen**
+
+**Editing**
+- Pasting into another project inserted **the wrong video**
+- Pasting or duplicating a main clip together with a title moved the title behind the clip
+- Deleting a copy of grouped clips also deleted the originals
+- Trim start, trim end and range delete worked on a locked main track
+- "Match the project to this video" in the media menu left cuts between frames
+- Cancel a trim with `Esc` or the right button. When another window cuts in, the clip no longer follows the mouse
+- A typed exposure value was taken as a hundredth
+- Removing a file that another timeline uses now asks first
+- Handles and fit were off for photos taken upright on a phone
+
+**Export**
+- A name with dots (Trip 2026.12.25) lost its end when a setting changed. The typed name also stays when you choose another preset
+- A bitrate typed as 8,000 was read as 8
+- Missing files inside a nested timeline are reported
+- Fast cut says so when a video such as AV1 or VP9 can only be cut at keyframes and starts a little early
+- Clear words when the disk is full, and no half-written file is left when you close the app
+- Updating inside the app installed **a second copy elsewhere** when CutSmith was installed for all users in a folder you chose
+
 ## 1.13.1 (2026-12-25) — 편집을 잃거나 결과가 달라지던 것 · Lost edits and wrong files
 **급하게 고친 것**
 - Windows 를 끄거나 다시 시작할 때, 또는 작업 관리자가 창을 닫을 때 **저장하지 않은 편집이 사라지던 것**. 이제 다음에 켤 때 되살릴 수 있습니다
