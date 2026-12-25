@@ -95,6 +95,7 @@ shot	Ctrl+Shift+E
 +nest	Ctrl+Alt+G
 +sheet	F1
 +handles	Ctrl+Alt+Shift+H
++quick	Ctrl+Alt+Shift+Q
 +sideL	Ctrl+Alt+7
 +sideR	Ctrl+Alt+9
 +lay0	Ctrl+Alt+0
@@ -208,6 +209,7 @@ export	Ctrl+E
 +shot	Ctrl+Alt+E
 +sheet	F1
 +handles	Ctrl+Alt+Shift+H
++quick	Ctrl+Alt+Q
 +sideL	Ctrl+Alt+7
 +sideR	Ctrl+Alt+9
 +lay0	Ctrl+Alt+0
@@ -310,6 +312,7 @@ import	Ctrl+I
 +shot	Ctrl+Alt+Shift+E
 +sheet	F1
 +handles	Ctrl+Alt+Shift+H
++quick	Ctrl+Alt+Q
 +sideL	Ctrl+Alt+7
 +sideR	Ctrl+Alt+9
 +lay0	Ctrl+Alt+0
@@ -401,6 +404,7 @@ shot	Ctrl+Shift+E
 +scope	Shift+F9
 +sheet	Shift+F1
 +handles	Ctrl+Alt+Shift+H
++quick	Ctrl+Alt+Q
 +sideL	Ctrl+Alt+7
 +sideR	Ctrl+Alt+9
 +lay0	Ctrl+Alt+0
@@ -490,6 +494,7 @@ saveas	Ctrl+Shift+S
 +fit	Ctrl+0
 +sheet	F2
 +handles	Ctrl+Alt+Shift+H
++quick	Ctrl+Alt+Q
 +sideL	Ctrl+Alt+7
 +sideR	Ctrl+Alt+9
 +lay0	Ctrl+Alt+0

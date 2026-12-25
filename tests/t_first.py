@@ -39,7 +39,7 @@ def main(src):
         btn = lambda t, h: next((c for c in kids(h) if text(c) == t), None); step = lambda: next((text(c) for c in kids(w) if '단계' in text(c)), '')
         if w:
             steady(w, '1단계', 1.5); b = btn('다음', w); ok(b, "'다음' 단추"); click(b); ok(until(lambda: step().startswith('2'), 5), '2단계로'); steady(w, '2단계 (가속 확인 중과 끝난 뒤)', 12); js = os.path.join(d, 'data', 'hw.json'); ok(os.path.exists(js), '가속 확인이 끝남'); steady(w, '확인이 끝난 뒤에도', 2)
-            back = btn('이전', w); back and click(back); ok(until(lambda: step().startswith('1'), 5), '이전으로'); b = btn('다음', w); b and click(b); ok(until(lambda: step().startswith('2'), 5), '다시 2단계 (결과를 아는 채로)'); steady(w, '다시 2단계', 3); b = btn('다음', w); b and click(b); ok(until(lambda: step().startswith('3'), 5), '3단계로'); b = btn('시작하기', w); b and click(b); ok(until(lambda: not find('처음 설정'), 5), '처음 설정 끝')
+            back = btn('이전', w); back and click(back); ok(until(lambda: step().startswith('1'), 5), '이전으로'); b = btn('다음', w); b and click(b); ok(until(lambda: step().startswith('2'), 5), '다시 2단계'); steady(w, '다시 2단계', 2); b = btn('빈 화면', w); ok(b, "'빈 화면' 고르기"); b and click(b); ok(until(lambda: not find('처음 설정'), 5), '처음 설정 끝')
         m = until(lambda: next((h for h in tops(pid) if text(h).startswith('CutSmith') or u.GetWindow(h, 4) == 0), None), 10); ok(m, '메인 창'); m and steady(m, '메인 창', 3)
     finally:
         c = W.DWORD(); k.GetExitCodeProcess(pi.hp, C.byref(c)); ok(c.value == 259, '끝까지 꺼지지 않음'); k.TerminateProcess(pi.hp, 0); k.WaitForSingleObject(pi.hp, 5000)

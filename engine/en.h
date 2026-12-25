@@ -105,7 +105,7 @@ struct Clip
     Param vol, pan; tick aIn = 0, aOut = 0, vIn = 0, vOut = 0;
     Trans tin, tout;
     std::vector<Fx> fx; std::string afx; uint32_t color = 0xFF000000; TextStyle text; Mask mask;
-    std::shared_ptr<Timeline> seq; int64_t seqId = 0; int angle = -1, aangle = -1;   // SEQ: 안에 든 타임라인. angle = 보여 줄 영상 트랙(-1 모두 · -2 격자), aangle = 들려줄 트랙(-1 모두)
+    std::shared_ptr<Timeline> seq; int64_t seqId = 0; int angle = -1, aangle = -1; tick vo = 0;   // vo: 프레임 간격이 고르지 않은 녹화에서 가장 가까운 장면을 고르려고 영상만 더하는 시간. SEQ: 안에 든 타임라인. angle = 보여 줄 영상 트랙(-1 모두 · -2 격자), aangle = 들려줄 트랙(-1 모두)
     tick end() const { return start + dur; }
 };
 struct TrackDsp { bool on = false; float low = 0, mid = 0, high = 0, midF = 1000, comp = 0, gate = 0; bool operator==(const TrackDsp& o) const { return on == o.on && low == o.low && mid == o.mid && high == o.high && midF == o.midF && comp == o.comp && gate == o.gate; } };

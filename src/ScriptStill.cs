@@ -21,6 +21,13 @@ namespace EditNow
                 case "usestill": Must(e.UseStill(ss[int.Parse(w[0])], int.Parse(w[1])) != null, "use"); return true;
                 case "retake": Must(e.Retake(Any(w[0]), int.Parse(w[1])) == (w.Count < 3), "retake"); return true;
                 case "goshot": { bool r = e.GoToShot(ss[int.Parse(w[0])].Still); Must(e.P.FrameAt(e.Now + e.P.Frame / 20) == int.Parse(w[1]) && r == (w.Count < 3), "goshot " + e.P.FrameAt(e.Now + e.P.Frame / 20) + " " + r); return true; }
+                // 프레임 매치: proj 폭 높이 fn fd · matchp 클립(프로젝트를 그 영상에) · matchc 클립 맞춤 방법 · odd 기대값…
+                case "proj": e.Do("p", () => { e.P.W = int.Parse(w[0]); e.P.H = int.Parse(w[1]); e.P.Fn = int.Parse(w[2]); e.P.Fd = int.Parse(w[3]); e.P.Auto = false; }); return true;
+                case "matchp": e.ProjectTo(e.P.MediaOf(Any(w[0])), new[] { Any(w[0]).Id }); Console.WriteLine("SPEC " + e.Spec + " 옮긴 곳 " + e.RateMoved + " " + e.RateMax.ToString("0.00")); return true;
+                case "matchc": { var k = Any(w[0]); int how = int.Parse(w[2]); e.ClipTo(new[] { k }, int.Parse(w[1]), how == 4 ? 4 : 1); if (how == 2 || how == 3) Must(e.MatchBake(k, how, (p, i) => true, out string er), er ?? "bake"); return true; }
+                case "odd": { string got = string.Join(" ", e.P.Main.Clips.Select(k => (int)e.OddOf(k))); Must(got == string.Join(" ", w), "odd " + got); return true; }
+                case "spec": Must(e.Spec.Replace(" ", "") == w[0], e.Spec); return true; case "fmt": Console.WriteLine("FMT " + string.Join(" | ", e.P.Media.Select(k => e.SpecOf(k)))); return true;
+                case "times": Console.WriteLine("TIMES " + string.Join(" ", e.P.Seqs.SelectMany(q => q.Clips).Select(k => (k.Start / (double)En.TPS).ToString("0.00000", CultureInfo.InvariantCulture)))); return true;
                 case "stills": Must(ss.Count == int.Parse(w[0]) && ss.All(m => !m.Missing), "stills " + ss.Count + " " + ss.Count(m => m.Missing)); return true;
                 case "stillsin": Must(ss.All(m => Path.GetFullPath(m.Path).StartsWith(Path.GetFullPath(w[0]), StringComparison.OrdinalIgnoreCase)), ss.Count == 0 ? "-" : ss[0].Path); return true;
                 case "undos": Must(e.H.Count == int.Parse(w[0]), "undos " + e.H.Count); return true;

@@ -50,7 +50,7 @@ namespace EditNow
             var p = new TCard(I18n.T("프로젝트")); Val(p, "길이", () => E.P.Tc(E.P.Dur) + " · " + I18n.F("클립 {0}개", E.P.Tracks.Sum(t => t.Clips.Count))); var sizes = new List<Size>(); void Add(int w, int h) { if (w > 0 && !sizes.Contains(new Size(w, h))) sizes.Add(new Size(w, h)); } Add(E.P.W, E.P.H); foreach (var m in E.P.Media.Where(m => m.Kind == "video")) Add(m.W & ~1, m.H & ~1); Add(3840, 2160); Add(1920, 1080); Add(1280, 720); Add(1080, 1920); Add(1080, 1080);
             var cs = new TCombo(150, sizes.Select(s => (object)(s.Width + "×" + s.Height)).ToArray()); cs.SelectedIndexChanged += (s, a) => { if (_busy || cs.SelectedIndex < 0) return; var z = sizes[cs.SelectedIndex]; E.Do("화면 크기", () => { E.P.W = z.Width; E.P.H = z.Height; E.P.Auto = false; }); }; _live.Add(() => { int i = sizes.IndexOf(new Size(E.P.W, E.P.H)); if (i >= 0 && cs.SelectedIndex != i) cs.SelectedIndex = i; }); KitForm.Full(p, KitForm.Sub("화면 크기")); KitForm.Full(p, cs);
             var rates = new List<int[]> { new[] { E.P.Fn, E.P.Fd } }; foreach (var r in new[] { new[] { 24000, 1001 }, new[] { 24, 1 }, new[] { 25, 1 }, new[] { 30000, 1001 }, new[] { 30, 1 }, new[] { 50, 1 }, new[] { 60000, 1001 }, new[] { 60, 1 }, new[] { 120, 1 } }) if (r[0] * (long)E.P.Fd != E.P.Fn * (long)r[1]) rates.Add(r); rates = rates.OrderBy(r => r[0] / (double)r[1]).ToList(); var cr = new TCombo(150, rates.Select(r => (object)((r[0] / (double)r[1]).ToString("0.###") + " fps")).ToArray()); cr.SelectedIndex = rates.FindIndex(r => r[0] == E.P.Fn && r[1] == E.P.Fd);
-            cr.SelectedIndexChanged += (s, a) => { if (_busy || cr.SelectedIndex < 0) return; var r = rates[cr.SelectedIndex]; E.Do("프레임 속도", () => E.SetRate(r[0], r[1])); }; _live.Add(() => { int i = rates.FindIndex(r => r[0] == E.P.Fn && r[1] == E.P.Fd); if (i >= 0 && cr.SelectedIndex != i) cr.SelectedIndex = i; }); KitForm.Full(p, KitForm.Sub("프레임 속도")); KitForm.Full(p, cr); f.Controls.Add(p);
+            cr.SelectedIndexChanged += (s, a) => { if (_busy || cr.SelectedIndex < 0) return; var r = rates[cr.SelectedIndex]; E.Do("프레임 속도", () => E.SetRate(r[0], r[1])); if (E.P.Dur > 0) E.Say(E.RateNote()); }; _live.Add(() => { int i = rates.FindIndex(r => r[0] == E.P.Fn && r[1] == E.P.Fd); if (i >= 0 && cr.SelectedIndex != i) cr.SelectedIndex = i; }); KitForm.Full(p, KitForm.Sub("프레임 속도")); KitForm.Full(p, cr); f.Controls.Add(p); MatchCard(f);
         }
         void SnapKey(Clip c, bool next)
         {
@@ -58,7 +58,6 @@ namespace EditNow
         }
         partial void FillClip(FlowLayoutPanel f, Clip c);
     }
-    public sealed partial class Ed { public void SetRate(int fn, int fd) { P.Fn = fn; P.Fd = fd; P.Auto = false; foreach (var t in P.Tracks) foreach (var c in t.Clips) { long e = P.Snap(c.End), s = P.Snap(c.Start); c.Start = s; c.Dur = Math.Max(P.Frame, e - s); } Pack(); foreach (var t in Others) Untangle(t); } }
 
     static class Native { [System.Runtime.InteropServices.DllImport("uxtheme.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] static extern int SetWindowTheme(IntPtr h, string app, string id); public static void DarkScroll(Control c) => SetWindowTheme(c.Handle, T.Cur.Dark ? "DarkMode_Explorer" : "Explorer", null); }
 

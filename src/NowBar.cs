@@ -29,7 +29,7 @@ namespace EditNow
             var t = T.Cur; bool en = b.Enabled == null || b.Enabled(), on = b.On != null && b.On(); Color fg = !en ? Kit.Mix(t.SubText, BackColor, .55) : on ? t.Accent : t.Text;
             if (b.Big) { using (var br = new SolidBrush(!en ? Kit.Mix(t.Accent, BackColor, .6) : b == _down ? Theme.Darken(t.Accent, .12f) : b == _hot ? t.AccentHover : t.Accent)) g.FillEllipse(br, b.R); fg = t.AccentText; }
             else if (en && (b == _hot || on)) using (var p = Theme.RoundRect(b.R, T.Dpi(8))) using (var br = new SolidBrush(b == _down ? t.Pressed : b == _hot ? t.Hover : Kit.Mix(BackColor, t.Accent, .14))) g.FillPath(br, p);
-            if (b.Draw != null) b.Draw(g, b.R, fg); else TextRenderer.DrawText(g, b.Glyph, Glyph, b.R, fg, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+            if (b.Key == Guide.Hint) using (var hp = Theme.RoundRect(RectangleF.Inflate(b.R, T.Dpi(2), T.Dpi(2)), b.Big ? b.R.Width / 2f : T.Dpi(9))) using (var pn = new Pen(Color.FromArgb(Guide.Calm ? 255 : 130 + (int)(120 * Math.Abs(Math.Sin(Environment.TickCount / 420.0))), Theme.C(0xFFC83C)), T.Dpi(3))) { g.SmoothingMode = SmoothingMode.AntiAlias; g.DrawPath(pn, hp); } if (b.Draw != null) b.Draw(g, b.R, fg); else TextRenderer.DrawText(g, b.Glyph, Glyph, b.R, fg, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
         }
         /// <summary>잘라 내기 그림: 가운데 선, 버릴 쪽은 점선 상자</summary>
         protected static void DrawTrim(Graphics g, Rectangle r, Color c, bool head)

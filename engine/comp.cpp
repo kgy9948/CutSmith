@@ -119,7 +119,7 @@ FrameP Compositor::frameOf(const Clip& c, tick t, int w, int h)
 {
     if (c.type == Clip::VIDEO)
     {
-        const std::string& p = useProxy && !c.proxy.empty() ? c.proxy : c.src; tick s = std::max<tick>(0, srcTime(c, t));
+        const std::string& p = useProxy && !c.proxy.empty() ? c.proxy : c.src; tick s = std::max<tick>(0, srcTime(c, t) + c.vo);
         auto r = pool->get(c.id, p, s); if (!r) return nullptr; r->paceUs = 0; r->ready = -1; return r->at(s, c.rev != backHint);
     }
     char k[64]; int md = std::min(8192, std::max(w, h) * 2); snprintf(k, sizeof k, "|%d|%d", w, h); TextStyle ts; if (c.type == Clip::TITLE) { ts = c.text; ts.text = clockText(ts.text, sec(t - c.start), sec(c.dur)); if (ts.anim == 2 && !ts.wt.empty()) { double q = sec(t - c.start); int v = 0; for (size_t i = 0; i < ts.wt.size(); i++) { double a = ts.wt[i].second, z = i + 1 < ts.wt.size() ? ts.wt[i + 1].second : std::max(a + 0.05, std::min(a + 0.6, sec(c.dur))); int n0 = i ? ts.wt[i - 1].first : 0; if (q >= a) v = n0 + (int)std::lround((ts.wt[i].first - n0) * std::min(1.0, (q - a) / std::max(0.02, (z - a) * 0.85))); } ts.vis = v; } else if (ts.anim) { int n = (int)wide(ts.text).size(); double T = ts.animT > 0 ? ts.animT : std::max(0.05, sec(c.dur) * (ts.anim == 2 ? 0.92 : 0.6)); ts.vis = std::max(0, std::min(n, (int)std::floor(sec(t - c.start) / T * n + 0.0001))); if (ts.anim == 1 && ts.vis >= n) { ts.anim = 0; ts.vis = -1; } } } std::string key = c.type == Clip::IMAGE ? "i" + c.src + k : "t" + ts.key() + k;

@@ -1439,3 +1439,280 @@ Edits 로 바꾸기	Switch to Edits
 오른쪽 판 접기 · 펴기	Fold / open the right side
 미리보기 따로 띄우기 · 되돌리기	Detach / return the preview
 캡처	Capture
+간격이 고르지 않음	variable
+비율이 달라 옆이나 위아래에 여백이 생깁니다 ({0}×{1}).	Another shape, so there are borders at the sides or at the top and bottom ({0}×{1}).
+프로젝트보다 작은 영상이라 키우면 흐려 보입니다 ({0}×{1}).	Smaller than the project, so it looks soft when enlarged ({0}×{1}).
+{0} fps 영상이라 {1} fps 에서는 움직임이 조금 고르지 않습니다.	A {0} fps video, so motion is slightly uneven at {1} fps.
+{0} fps 영상입니다. {1} fps 와 딱 떨어져 움직임이 고릅니다.	A {0} fps video. It divides evenly into {1} fps, so motion is even.
+HDR 영상입니다. CutSmith 는 일반 색(SDR)으로 바꿔 보여 주고 내보냅니다.	An HDR video. CutSmith shows and exports it in standard colour (SDR).
+프레임 속도를 {0} fps 로 바꿨습니다. 이음매는 모두 같은 시각에 있습니다.	Frame rate changed to {0} fps. All cuts are at the same time as before.
+프레임 속도를 {0} fps 로 바꿨습니다. {1}곳이 가장 가까운 프레임으로 옮겨졌습니다 (가장 많이 {2}밀리초, 한 프레임보다 적음).	Frame rate changed to {0} fps. {1} points moved to the nearest frame (at most {2} ms, less than one frame).
+프로젝트를 영상에 맞추기	Match the project to the video
+영상을 프로젝트에 맞추기	Match the video to the project
+그대로 두기	Leave as it is
+프레임 섞기	Blend frames
+움직임 보간	Interpolate motion
+HDR 영상은 프레임을 새로 만들지 않습니다.	New frames are not made for HDR videos.
+프로젝트를 첫 영상에 맞췄습니다: {0}. 되돌리기로 취소할 수 있습니다.	The project now matches the first video: {0}. Undo cancels this.
+HDR 영상은 일반 색(SDR)으로 보여 줍니다.	HDR video is shown in standard colour (SDR).
+프로젝트를 영상에 맞췄습니다: {0}.	The project now matches the video: {0}.
+영상 {0}개를 프로젝트에 맞췄습니다.	Matched {0} clips to the project.
+클립 {0}개의 프레임을 새로 만들어 맞췄습니다.	Made new frames for {0} clips.
+HDR 영상 {0}개는 그대로 두었습니다.	{0} HDR clips were left as they are.
+맞춤 (여백이 생길 수 있음)	Fit (may leave borders)
+채우기 (가장자리가 잘릴 수 있음)	Fill (may cut the edges)
+가까운 장면 고르기 — 길이와 소리 그대로	Nearest frame: length and sound unchanged
+장면 섞기 — 부드럽지만 겹쳐 보일 수 있음, 새 파일	Blend: smoother but may ghost, makes a new file
+움직임 보간 — 가장 부드럽지만 오래 걸림, 새 파일	Interpolate: smoothest but slow, makes a new file
+한 장도 버리지 않기 — 빠르기와 소리 길이가 바뀜 (음높이는 그대로)	Keep every frame: speed and sound length change (pitch stays)
+프로젝트와 다른 영상입니다	This video differs from the project
+프로젝트: {0}	Project: {0}
+영상: {0}	Video: {0}
+다른 영상 {0}개도 함께 정합니다.	This also applies to {0} other videos.
+이렇게 하기	Do this
+나중에	Later
+프로젝트가 {0}×{1} · {2} fps 로 바뀝니다. 이미 자른 곳은 같은 시각에 남습니다.	The project becomes {0}×{1} at {2} fps. Existing cuts stay at the same time.
+프로젝트는 그대로 두고 이 영상만 아래처럼 맞춥니다.	The project stays as it is and only this video is matched, as chosen below.
+아무것도 바꾸지 않습니다. 영상 전체가 보이고, 남는 곳은 여백입니다.	Nothing changes. The whole video is visible, with borders where it does not reach.
+다음부터 이렇게 (설정 › 화면에서 바꿀 수 있습니다)	Always do this (change it in Settings › Screen)
+맞춤 다시 정하기	Choose matching again
+프로젝트와 맞지 않는 클립이 없습니다.	All clips match the project.
+맞지 않는 클립	Clips that do not match
+맞지 않는 클립 {0}개	{0} clips do not match
+모두 맞추기	Match all
+모두 그대로 두기	Leave all as they are
+다른 타임라인에 있는 클립입니다.	This clip is on another timeline.
+프로젝트와 다른 영상	Differs from the project
+맞추기…	Match…
+프레임 매치	Frame match
+맞지 않는 클립 {0}개 보기	Show {0} clips that do not match
+다른 규격의 영상이 들어오면	When a video with another format comes in
+프로젝트의 색은 일반 색(SDR)입니다. HDR 영상은 바꿔서 보여 줍니다.	Projects use standard colour (SDR). HDR videos are converted.
+묻기	Ask
+늘 프로젝트를 영상에 맞추기	Always match the project to the video
+늘 영상을 프로젝트에 맞추기	Always match the video to the project
+맞추지 않기	Do not match
+프로젝트에 맞추기…	Match to the project…
+프로젝트와 크기 · 비율 · 프레임 속도가 다른 영상이 들어올 때	When a video with another size, shape or frame rate comes in
+할 일	What to do
+내 프리셋	My presets
+빠르게 자르기	Fast cut
+자르고 이은 것뿐이면 원본 화질 그대로 몇 초 만에 끝납니다.	If you only cut and joined, it finishes in seconds at original quality.
+원본 그대로	Original
+유튜브 권장 비트레이트. 60fps 는 그대로 둡니다.	YouTube's recommended bitrate. 60 fps is kept.
+유튜브	YouTube
+유튜브 1440p	YouTube 1440p
+큰 모니터에서 더 또렷합니다. 60fps 는 그대로 둡니다.	Sharper on large monitors. 60 fps is kept.
+원본이 4K 일 때. 파일이 크고 올리는 데 오래 걸립니다.	For 4K sources. Large files that take long to upload.
+쇼츠 · 릴스 · 틱톡	Shorts, Reels, TikTok
+세로 1080×1920. 쇼츠는 3분까지입니다.	Vertical 1080×1920. Shorts can be up to 3 minutes.
+인스타그램 피드	Instagram feed
+세로 4:5 (1080×1350). 피드에서 가장 크게 보입니다.	Vertical 4:5 (1080×1350). Looks largest in the feed.
+디스코드	Discord
+무료 계정의 20 MB 안에 들어가게 줄입니다.	Shrinks to fit the 20 MB limit of free accounts.
+보내기	Send
+카카오톡 · 메신저	Messengers
+빨리 보내지는 작은 파일. 한 파일은 300 MB 까지입니다.	A small file that sends fast. KakaoTalk allows 300 MB per file.
+보관용 (HEVC)	Archive (HEVC)
+눈으로는 원본과 구분하기 어렵고 H.264 보다 작습니다.	Hard to tell from the original, and smaller than H.264.
+보관 · 편집	Archive and edit
+보관용 (AV1)	Archive (AV1)
+가장 작습니다. 오래된 기기에서는 재생되지 않을 수 있습니다.	The smallest. Older devices may not play it.
+편집용 원본급 (ProRes)	Master for editing (ProRes)
+다른 편집기로 넘길 때. 파일이 아주 큽니다.	For handing over to another editor. Very large files.
+빈 곳이 투명하게 남아 다른 영상 위에 얹을 수 있습니다.	Empty areas stay transparent, to lay over other videos.
+소리만 (WAV)	Audio only (WAV)
+압축하지 않은 소리. 다른 프로그램에서 다듬을 때.	Uncompressed sound, for working on it in another program.
+소리 · 그림	Sound and images
+소리만 (AAC)	Audio only (AAC)
+어디서나 재생되는 작은 소리 파일.	A small sound file that plays anywhere.
+소리만 (FLAC)	Audio only (FLAC)
+무손실 소리. WAV 의 절반쯤입니다.	Lossless sound, about half the size of WAV.
+짧은 움직이는 그림. 소리는 없고, 길면 아주 커집니다.	A short moving image. No sound, and very large when long.
+정지 화면 묶음 (PNG)	Image sequence (PNG)
+프레임마다 그림 한 장씩 폴더에 담습니다.	One image per frame, in a folder.
+즐겨찾기	Favourites
+프리셋이 너무 많습니다.	Too many presets.
+파일이 너무 큽니다.	The file is too large.
+CutSmith 내보내기 프리셋 파일이 아닙니다.	This is not a CutSmith export preset file.
+이 파일에는 가져올 프리셋이 없거나 너무 많습니다.	This file has no presets to import, or too many.
+프레임 {0} → {1} fps	Frame rate {0} → {1} fps
+256색	256 colours
+크기 {0} → {1}	Size {0} → {1}
+용량 때문에 크기 {0} → {1}	Size {0} → {1} because of the limit
+용량 때문에 프레임 {0} → {1} fps	Frame rate {0} → {1} fps because of the limit
+소리 {0} → {1} kbps	Sound {0} → {1} kbps
+{0}초를 {1} MB 에 담기는 어렵습니다. 나누거나 줄이거나 용량을 늘려 주세요.	{0} s hardly fits in {1} MB. Split it, shorten it or raise the limit.
+화질이 눈에 띄게 낮아집니다. 길이를 줄이면 나아집니다.	The quality will be visibly lower. A shorter video looks better.
+이 PC 의 GPU 는 {0} 를 압축하지 못해 CPU 로 합니다. 오래 걸릴 수 있습니다.	The GPU in this PC cannot encode {0}, so the CPU does it. This may take long.
+길이 {0} 가 정해 둔 {1} 를 넘습니다. 구간을 표시해 줄이거나 제한을 고쳐 주세요.	The length {0} is over the limit of {1}. Mark a shorter range or change the limit.
+예상 용량이 정해 둔 {0} MB 를 넘습니다.	The estimated size is over the limit of {0} MB.
+원본 형식 그대로	Original format
+약 {0}	about {0}
+대략 {0} (그림에 따라 크게 다름)	roughly {0} (varies a lot with the picture)
+이름 규칙…	Naming…
+여러 개 고르기	Select several
+{0}개 대기열에 넣기	Queue {0} exports
+폴더: {0}	Folder: {0}
+재 본 값	measured
+{0} MB 안에 들어갑니다	Fits in {0} MB
+길이 {0} 안	within {0}
+정해 둔 제한을 넘습니다	Over the limit
+달라지는 것	What changes
+저장할 폴더	Folder to save in
+파일 이름 규칙	File naming
+괄호 안의 낱말은 내보낼 때 채워집니다: {프로젝트} {프리셋} {날짜} {시각} {크기}	Words in braces are filled in when exporting: {project} {preset} {date} {time} {size}
+처음 것으로	Default
+지금 설정을 내 프리셋으로 저장…	Save these settings as my preset…
+즐겨찾기에서 빼기	Remove from favourites
+즐겨찾기에 넣기	Add to favourites
+이름 · 설명 · 색 바꾸기…	Change name, note and colour…
+'{0}' 을 지웠습니다. ⋯ 메뉴에서 되살릴 수 있습니다.	Deleted "{0}". Bring it back in the ⋯ menu.
+지운 프리셋 되살리기	Bring back the deleted preset
+파일로 저장…	Save to file…
+CutSmith 프리셋	CutSmith presets
+프리셋 {0}개를 가져왔습니다.	Imported {0} presets.
+프리셋 이름	Preset name
+(내 것)	(mine)
+'{0}' 을 저장했습니다.	Saved "{0}".
+프리셋 바꾸기	Change preset
+어디에 쓰는지	What it is for
+묶음 (비우면 '내 프리셋')	Group (empty: "My presets")
+색과 그림	Colour and icon
+{0}개를 한꺼번에	{0} at once
+(바꿈)	(changed)
+비율이 달라 여백이 생깁니다.	Another shape, so there are borders.
+비율이 달라 가장자리가 잘립니다. 하나만 골라 미리 볼 수 있습니다.	Another shape, so the edges are cut. Select just this one to preview it.
+비율이 달라 피사체를 따라갑니다.	Another shape, following the subject.
+용량 재 보기	Measure size
+내 프리셋으로 저장…	Save as my preset…
+처음 값으로	Reset
+이 프리셋에 덮어쓰기	Update this preset
+이 프로젝트는 늘 이 프리셋으로	Always use this preset for this project
+내보내기 기본	Default export
+맞춤 — 전체가 보이고 남는 곳은 검은 여백	Fit: everything visible, with black borders
+채우기 — 화면이 가득 차고 가장자리는 잘림	Fill: the frame is full, the edges are cut
+피사체 따라가기 — 고른 곳이 가운데에 오게 잘림	Follow: cropped to keep the chosen subject in the middle
+화면 비율이 다릅니다	The shape is different
+프로젝트 {0}×{1} → {2}×{3}	Project {0}×{1} → {2}×{3}
+따라갈 곳 다시 고르기…	Choose the subject again…
+따라갈 곳 고르기…	Choose the subject…
+아직 고르지 않아 가운데를 남깁니다.	Nothing chosen yet, so the middle is kept.
+지금 선의 장면입니다. 제목과 겹친 화면은 새 비율에 맞춰 남습니다.	The frame at the Now line. Titles and overlays stay, fitted to the new shape.
+세부 설정 접기	Hide details
+세부 설정 펼치기	Show details
+스마트 컷	Smart cut
+키프레임 컷	Keyframe cut
+ProRes — 편집용 원본	ProRes: for editing
+세로	vertical
+정사각형	square
+{0}p 까지 (비율 그대로)	Up to {0}p (same shape)
+프레임	Frame rate
+프로젝트 그대로	Same as the project
+{0} fps 까지	Up to {0} fps
+비트레이트 (kbps)	Bitrate (kbps)
+비워 두면 화질로 정합니다. 48fps 이상은 1.5배를 씁니다	Empty uses the quality setting. 48 fps and up uses 1.5×
+용량 제한 (MB)	Size limit (MB)
+넘으면 크기와 비트레이트를 줄입니다	Reduces size and bitrate when over
+길이 제한 (초)	Length limit (s)
+넘으면 알려 줍니다	Warns when over
+높이	Height
+형식	Format
+움직이는 PNG (색이 온전함)	Animated PNG (full colour)
+FLAC (무손실)	FLAC (lossless)
+비트레이트	Bitrate
+소리 비트레이트	Sound bitrate
+짧은 토막을 만들어 재는 중	Measuring with short samples
+{0} MB 안에 들어갑니다.	It fits in {0} MB.
+{0} MB 를 넘었습니다. 길이를 줄여 주세요.	It is over {0} MB. Please shorten the video.
+미리 그리지 못했습니다.	Could not draw a preview.
+따라갈 곳 고르기	Choose the subject
+이 클립은 가운데	Keep the middle for this clip
+그만하기	Stop
+클립 {0} / {1}  ·  {2}	Clip {0} / {1}  ·  {2}
+중간에 놓쳤습니다. 놓친 뒤로는 마지막 자리를 지킵니다.	Lost the subject on the way. After that the last position is kept.
+'{0}' 으로 내보내는 중: {1}	Exporting with "{0}": {1}
+비율이 달라 가장자리가 잘립니다.	The shape differs, so the edges are cut.
+그런 프리셋이 없습니다: {0}	No such preset: {0}
+바로 내보내기 (마지막 프리셋)	Quick export (last preset)
+재생해 보세요	Play it
+가운데 ▶ 단추나 {0} 를 누르세요. 한 번 더 누르면 멈춥니다.	Press the ▶ button in the middle or {0}. Press again to stop.
+가운데 ▶ 단추를 누르세요. 한 번 더 누르면 멈춥니다.	Press the ▶ button in the middle. Press again to stop.
+'지금' 선을 옮겨 보세요	Move the Now line
+타임라인 위쪽의 시간 눈금을 옆으로 끄세요. 가운데 분홍 선이 '지금' 입니다.	Drag the time ruler at the top of the timeline sideways. The pink line in the middle is "Now".
+타임라인 위쪽의 시간 눈금을 옆으로 끌거나 {0} · {1} 를 누르세요. 가운데 분홍 선이 '지금' 입니다.	Drag the time ruler at the top of the timeline sideways, or press {0} or {1}. The pink line in the middle is "Now".
+여기서 나눠 보세요	Split here
+지금 선 위의 가위나 {0} 를 누르면 그 자리에서 둘로 나뉩니다.	Press the scissors on the Now line or {0} to split the clip in two there.
+지금 선 위의 가위를 누르면 그 자리에서 둘로 나뉩니다.	Press the scissors on the Now line to split the clip in two there.
+필요 없는 조각을 지워 보세요	Delete a piece you do not need
+조각을 누른 뒤 휴지통이나 {0} 를 누르세요. 빈자리는 저절로 당겨집니다.	Click a piece, then the bin or {0}. The gap closes by itself.
+조각을 누른 뒤 휴지통을 누르세요. 빈자리는 저절로 당겨집니다.	Click a piece, then the bin. The gap closes by itself.
+순서를 바꿔 보세요	Change the order
+조각을 끌어 다른 조각 사이에 놓거나, 고른 뒤 {0} 를 누르세요.	Drag a piece between two others, or select it and press {0}.
+조각을 끌어 다른 조각 사이에 놓으세요.	Drag a piece between two others.
+화면을 키우거나 옮겨 보세요	Enlarge or move the picture
+조각을 고르면 미리보기에 손잡이가 나옵니다. 모서리를 끌면 커지고, 안쪽을 끌면 옮겨집니다.	Select a piece and handles appear in the preview. Drag a corner to resize, drag inside to move.
+장면을 담아 보세요	Capture a scene
+'캡처' 단추나 {0} 를 누르면 지금 화면이 멈춘 장면으로 타임라인에 들어갑니다.	Press Capture or {0} to put the current frame into the timeline as a still.
+'캡처' 단추를 누르면 지금 화면이 멈춘 장면으로 타임라인에 들어갑니다.	Press Capture to put the current frame into the timeline as a still.
+제목을 넣어 보세요	Add a title
+왼쪽 효과 탭 › 글자에서 고르거나 {0} 를 누르세요. 미리보기에서 두 번 누르면 글을 고칩니다.	Choose one in Effects › Text on the left, or press {0}. Double-click it in the preview to change the text.
+왼쪽 효과 탭 › 글자에서 고르세요. 미리보기에서 두 번 누르면 글을 고칩니다.	Choose one in Effects › Text on the left. Double-click it in the preview to change the text.
+내보내기를 열어 보세요	Open the export window
+내보내기 단추나 {0} 를 누르고 왼쪽에서 어디에 쓸지 고르세요. 구경만 하고 닫아도 됩니다.	Press Export or {0} and choose on the left what it is for. You can just look and close it.
+내보내기 단추를 누르고 왼쪽에서 어디에 쓸지 고르세요. 구경만 하고 닫아도 됩니다.	Press Export and choose on the left what it is for. You can just look and close it.
+나눈 자리의 가장자리를 끌면 길이가 바뀝니다.	Drag the edge at the split to change the length.
+한쪽을 통째로 버리려면 {0} · {1} 가 더 빠릅니다.	To drop one whole side, {0} and {1} are faster.
+담은 장면의 가장자리를 끌면 길이가 바뀌고, 다음에도 그 길이로 들어갑니다.	Drag the edge of the still to change its length. The next one uses the same length.
+화면을 두 번 누르면 크기와 위치가 원래대로 돌아옵니다.	Double-click the picture to reset size and position.
+Alt 를 누른 채 끌면 달라붙지 않고, 방향키로는 1점씩 옮겨집니다.	Hold Alt while dragging to avoid snapping. The arrow keys move by 1 pixel.
+미리보기의 글자를 두 번 누르면 그 자리에서 고칠 수 있습니다.	Double-click the text in the preview to edit it there.
+전환의 길이와 빠르기는 오른쪽 '전환' 탭에서 바꿉니다.	Change length and speed of the transition in the Transition tab on the right.
+효과는 위에서부터 차례로 들어갑니다. 오른쪽에서 순서를 바꿀 수 있습니다.	Effects apply from top to bottom. Change the order on the right.
+처음과 끝 네모는 단추를 다시 누르면 고칠 수 있습니다.	Press the button again to change the first and last frame.
+'목소리 높이 그대로' 를 끄면 소리의 높이도 함께 바뀝니다.	Turn off "Keep pitch" to let the pitch change with the speed.
+위에 겹쳐 둔 자막과 화면도 아래 조각을 따라 움직입니다.	Captions and overlays above a clip move along with it.
+너무 많이 잘렸다면 되돌린 뒤 '앞뒤로 남길 시간' 을 늘려 보세요.	If too much was cut, undo and raise the time to keep around speech.
+건너뛰기	Skip
+다 해 봤습니다	All done
+이것으로 충분합니다. 나머지는 필요할 때 하나씩 알려 드립니다.	That is all you need. The rest comes as short tips when you need it.
+잘했습니다	Well done
+내 영상으로 시작	Start with my video
+샘플 보기	See the sample
+알겠습니다	Got it
+팁 모두 끄기	Turn off all tips
+팁을 모두 껐습니다. 설정 › 정보에서 다시 켤 수 있습니다.	All tips are off. Turn them on again in Settings › Info.
+따라 하기를 멈췄습니다. 설정 › 정보의 '처음 안내' 에서 이어서 할 수 있습니다.	Tutorial stopped. Continue it from the welcome guide in Settings › Info.
+샘플 영상을 만드는 중 (처음 한 번)	Making the sample videos (only once)
+샘플을 만들지 못했습니다	Could not make the sample
+샘플입니다. 마음껏 바꿔 보세요. 남기고 싶으면 저장을 누르세요.	This is a sample. Change anything you like. Press Save to keep it.
+내 샘플	My sample
+내 프로젝트로 남기기	Keep as my project
+내 프로젝트로 남기는 중	Keeping it as your project
+'{0}' 폴더에 영상과 함께 남겼습니다.	Saved with its videos in the folder "{0}".
+샘플	Sample
+따라 하기	Tutorial
+샘플을 고쳤습니다. 내 프로젝트로 남길까요?	You changed the sample. Keep it as your project?
+남기기	Keep
+샘플 타임라인 열기	Open the sample timeline
+따라 하기 (2~3분)	Tutorial (2-3 minutes)
+처음 안내 다시…	Welcome guide…
+처음 쓰는 도구에 한 줄 팁 보이기	Show a short tip the first time a tool is used
+반갑습니다	Welcome
+어떻게 시작할까요?	How do you want to start?
+그대로 넘어가도 괜찮습니다. 모두 나중에 바꿀 수 있습니다.	You can simply continue. Everything can be changed later.
+처음 안내	Welcome guide
+언제든 여기로 다시 올 수 있습니다.	You can come back here at any time.
+이 화면은 한 번만 나옵니다. 설정 › 정보에서 다시 볼 수 있습니다.	This screen appears only once. Find it again in Settings › Info.
+모양과 단축키	Look and shortcuts
+쓰던 편집기가 있으면 그 단축키를 그대로 고르세요.	If you come from another editor, choose its shortcuts here.
+하던 따라 하기 이어서	Continue the tutorial
+멈춘 단계부터 다시 합니다.	Goes on from the step where you stopped.
+짧은 따라 하기 (2~3분)	Short tutorial (2-3 minutes)
+준비된 영상으로 자르고, 지우고, 순서를 바꾸고, 내보내기까지 직접 해 봅니다. 언제든 그만둘 수 있습니다.	Cut, delete, reorder and export with a ready video, hands on. You can stop at any time.
+샘플 타임라인 열어 보기	Open a sample timeline
+전환 · 제목 · 음악이 들어간 작은 완성품입니다. 마음껏 만져 보세요.	A small finished project with transitions, titles and music. Play with it freely.
+내 영상으로 바로 시작	Start with my own video
+가지고 있는 영상을 골라 엽니다.	Choose a video you have.
+빈 화면	Empty screen
+아무것도 열지 않습니다.	Opens nothing.

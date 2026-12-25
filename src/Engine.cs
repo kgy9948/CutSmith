@@ -92,6 +92,8 @@ namespace EditNow
     public static class Prefs
     {
         public static int Decode { get => (int)Kit.GetNum("decode", 0); set => Kit.Set("decode", value); }
+        /// <summary>프로젝트와 다른 영상: 0 묻기 · 1 프로젝트를 영상에 · 2 영상을 프로젝트에 · 3 맞추지 않기</summary>
+        public static int Match { get => Math.Max(0, Math.Min(3, (int)Kit.GetNum("match", 0))); set => Kit.Set("match", value); } public static int MatchFit { get => (int)Kit.GetNum("match.fit", 0); set => Kit.Set("match.fit", value); } public static int MatchHow { get => (int)Kit.GetNum("match.how", 1); set => Kit.Set("match.how", value); }
         public static int Adapter { get => (int)Kit.GetNum("adapter", -1); set => Kit.Set("adapter", value); }
         public static string Encoder { get => Kit.Get("encoder", "auto"); set => Kit.Set("encoder", value); }
         static double RamGB { get { try { return new Microsoft.VisualBasic.Devices.ComputerInfo().TotalPhysicalMemory / 1073741824.0; } catch { return 8; } } }

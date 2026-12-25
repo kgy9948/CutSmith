@@ -125,4 +125,5 @@ save	파일	Cuts	프로젝트 저장	저장	Save	Ctrl+S	Ctrl+S
 saveas	파일	Cuts	다른 이름으로 저장	다른 이름	Save as	Ctrl+Shift+S	Ctrl+Shift+S
 import	파일	Cuts	파일 가져오기	가져오기	Import	Ctrl+I	Ctrl+I
 export	파일	Cuts	내보내기	내보내기	Export	Ctrl+E	Ctrl+E
+quick	파일	Cuts	바로 내보내기 (마지막 프리셋)	바로 내보내기	Quick export	Ctrl+Alt+Q	Ctrl+Alt+E
 shot	파일	Cuts	지금 화면을 사진으로 저장	사진 저장	Save frame	Ctrl+Shift+E	Ctrl+Shift+E

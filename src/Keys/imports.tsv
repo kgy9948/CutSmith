@@ -234,7 +234,7 @@ fileNewProject	new
 fileSaveProject	save
 fileSaveProjectAs	saveas
 fileImportMedia	import
-fileQuickExport	export
+fileQuickExport	quick
 @shotcut
 playerPlayPauseAction	play
 playerRewindAction	rev

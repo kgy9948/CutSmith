@@ -67,7 +67,7 @@ namespace EditNow
             Do(new[] { "끼워 넣기", "덮어쓰기", "끝에 잇기", "위에 겹치기" }[mode], () =>
             {
                 c = NewClip(m); c.In = m.Kind == "image" ? 0 : a; c.Dur = len; if (mode == 3) { PutFree(c, at); } else if (mode == 2) InsertMain(new List<Clip> { c }, P.Main.Clips.Count);
-                else { if (at > P.Main.End) P.Main.Clips.Add(Blank(at - P.Main.End)); Pack(); if (mode == 0) { foreach (var t in Others.ToList()) SplitAt(t, at); SplitAt(P.Main, at); InsertMain(new List<Clip> { c }, P.Main.Clips.Count(x => x.Start < at)); } else { long e = at + len; SplitAt(P.Main, at); SplitAt(P.Main, e); int i = P.Main.Clips.Count(x => x.Start < at); P.Main.Clips.RemoveAll(x => x.Start >= at && x.End <= e); P.Main.Clips.Insert(i, c); Pack(); } } P.Cur.A = P.Cur.B = -1;
+                else { if (at > P.Main.End) P.Main.Clips.Add(Blank(at - P.Main.End)); Pack(); if (mode == 0) { foreach (var t in Others.ToList()) SplitAt(t, at); SplitAt(P.Main, at); InsertMain(new List<Clip> { c }, P.Main.Clips.Count(x => x.Start < at)); } else { long e = at + len; SplitAt(P.Main, at); SplitAt(P.Main, e); int i = P.Main.Clips.Count(x => x.Start < at); P.Main.Clips.RemoveAll(x => x.Start >= at && x.End <= e); P.Main.Clips.Insert(i, c); Pack(); } } P.Cur.A = P.Cur.B = -1; Fresh.Add(c.Id);
             }); Select(c.Id); Seek(Math.Min(c.End, P.Dur)); return c;
         }
         /// <summary>클립은 그대로 두고 자리만 앞뒤로. 양옆 클립이 그만큼 늘고 준다 (슬라이드)</summary>

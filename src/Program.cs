@@ -32,7 +32,7 @@ namespace EditNow
     /// <summary>EditNow 명령줄: 화면 없이 정보 · 자르기 · 잇기 · 프로젝트 내보내기</summary>
     static class CliApp
     {
-        static readonly string[] Verbs = { "help", "version", "info", "hw", "cut", "join", "export", "run", "proxy", "captions", "record" };
+        static readonly string[] Verbs = { "help", "version", "info", "hw", "cut", "join", "export", "presets", "run", "proxy", "captions", "record" };
         public static bool Is(string s) => Verbs.Contains(s);
         static long Time(string s) { double r = 0; foreach (var p in s.Split(':')) r = r * 60 + double.Parse(p, System.Globalization.CultureInfo.InvariantCulture); return (long)Math.Round(r * En.TPS); }
         public static int Run(string[] args)
@@ -48,6 +48,7 @@ namespace EditNow
                     case "proxy": { var m = Media.Probe(Path.GetFullPath(a[0])); int r = En.Job("proxy", MiniJson.Write(MiniJson.O("src", m.Path, "out", Path.GetFullPath(a[1]), "h", 540)), Prog, out var i); Cli.ProgressEnd(); return Done(r, i, a[1]); }
                     case "cut": { string from = Cli.Opt(a, "--from", "0"), to = Cli.Opt(a, "--to"), o = Cli.Opt(a, "-o") ?? Cli.Opt(a, "--out"), mode = Cli.Opt(a, "--mode", "smart"); if (a.Count < 1 || o == null) { Cli.Err(Help); return 2; } e.Edition = Edition.Cuts; var er = e.AddFiles(new[] { a[0] }); if (er.Count > 0) { Cli.Err(er[0]); return 1; } var c = e.P.Main.Clips[0]; long t0 = Time(from), t1 = to == null ? c.Dur : Time(to); e.Do("cut", () => { c.In = t0; c.Dur = Math.Max(e.P.Frame, e.P.Snap(Math.Min(t1, e.P.Media[0].Dur) - t0)); }); return Export(e, a, o, mode); }
                     case "join": { string o = Cli.Opt(a, "-o") ?? Cli.Opt(a, "--out"), mode = Cli.Opt(a, "--mode", "smart"); if (a.Count < 2 || o == null) { Cli.Err(Help); return 2; } e.Edition = Edition.Cuts; var er = e.AddFiles(a.Where(x => !x.StartsWith("--"))); if (er.Count > 0) { Cli.Err(string.Join("\n", er)); return 1; } return Export(e, a, o, mode); }
+                    case "presets": { Project q = null; if (a.Count > 0) { e.Open(a[0]); q = e.P; } string why = q == null ? null : e.WhyNotLossless(); var l = new List<object>(); foreach (var g in ExPresets.Groups()) foreach (var p in g.Value) if (q == null) l.Add(MiniJson.O("id", p.Id, "name", p.Label, "group", g.Key, "note", p.Said)); else { var pl = ExPlan.Make(p, q, 0, 0, null, why == null ? null : I18n.T(why)); l.Add(MiniJson.O("id", p.Id, "name", p.Label, "w", (double)pl.W, "h", (double)pl.H, "fps", Math.Round(pl.Fps, 3), "kbps", Math.Round(pl.VKbps), "mb", Math.Round(pl.EstMB, 2), "fits", pl.FitsMB && pl.FitsSec, "reshape", pl.Reshape, "result", pl.Line, "lost", pl.Lost.Cast<object>().ToList(), "warn", pl.Warn.Cast<object>().ToList())); } Cli.JsonOut(l); return 0; }
                     case "export": { string o = Cli.Opt(a, "-o") ?? Cli.Opt(a, "--out"), mode = Cli.Opt(a, "--mode", "encode"); if (a.Count < 1 || o == null) { Cli.Err(Help); return 2; } e.Open(a[0]); var miss = e.P.Media.Where(m => m.Missing).ToList(); if (miss.Count > 0) { Cli.Err(I18n.F("찾을 수 없는 파일: {0}", string.Join(", ", miss.Select(m => m.Path)))); return 1; } return Export(e, a, o, mode); }
                     case "record":
                         {
@@ -70,6 +71,10 @@ namespace EditNow
         static int Done(int r, object info, string o) { if (r == 0) { Cli.Out(I18n.F("끝났습니다: {0}", o)); Cli.JsonOut(info); return 0; } Cli.Err(ExportOpt.Fail(info)); return 1; }
         public static int Export(Ed e, List<string> a, string o, string mode, bool quiet = false)
         {
+            string pn = Cli.Opt(a, "--preset"); if (pn != null)
+            {
+                var ps = ExPresets.Named(pn); if (ps == null) { Cli.Err(I18n.F("그런 프리셋이 없습니다: {0}", pn)); return 2; } ps = ps.Copy(); ps.Encoder = Cli.Opt(a, "--encoder", ps.Encoder == "auto" ? Prefs.Encoder : ps.Encoder); ps.Aspect = Cli.Opt(a, "--aspect", ps.Aspect); ps.Fix(); string w0 = e.WhyNotLossless(); if (ps.Kind == "cut" && w0 != null) { Cli.Err(I18n.F("원본 그대로 내보낼 수 없는 까닭: {0}", I18n.T(w0))); return 1; } string sa = Cli.Opt(a, "--start"), sb = Cli.Opt(a, "--end"); var pl = ExPlan.Make(ps, e.P, sa == null ? 0 : Time(sa), sb == null ? 0 : Time(sb)); foreach (var x0 in pl.Lost.Concat(pl.Warn)) Cli.Out("· " + x0); o = Path.GetFullPath(o); if (Directory.Exists(o)) o = ExportDialog.FileFor(e, pl, o); int pr = pl.Job(e, o, e.Follow).Run(Prog, out var pi); Cli.ProgressEnd(); return Done(pr, pi, o);
+            }
             o = Path.GetFullPath(o); string N(string k, string d) => Cli.Opt(a, k, d); var x = new ExportOpt { Mode = mode, Out = o, Container = Path.GetExtension(o).TrimStart('.').ToLowerInvariant(), VCodec = N("--codec", "h264"), Encoder = N("--encoder", Prefs.Encoder), Q = int.Parse(N("--quality", "60")), Kbps = int.Parse(N("--kbps", "0")), Speed = int.Parse(N("--speed", "1")), ACodec = N("--audio", "aac"), Ten = Cli.Flag(a, "--10bit"), H = int.Parse(N("--height", "0")) }; if (x.H > 0) x.W = ((int)Math.Round(e.P.W * (double)x.H / e.P.H) + 1) & ~1; if (x.Container == "webm" && x.ACodec == "aac") x.ACodec = "opus"; string f = Cli.Opt(a, "--start"), t = Cli.Opt(a, "--end"); if (f != null) x.Start = Time(f); if (t != null) x.End = Time(t);
             if (mode != "encode") { string why = e.WhyNotLossless(); if (why != null) { Cli.Err(I18n.F("원본 그대로 내보낼 수 없는 까닭: {0}", I18n.T(why))); return 1; } } int r = x.Run(e, Prog, out var info); Cli.ProgressEnd(); return Done(r, info, o);
         }
@@ -85,6 +90,8 @@ namespace EditNow
         --codec h264 | hevc | av1 | prores     --encoder auto | nvenc | amf | qsv | sw
         --quality 1-100  --kbps N  --speed 0-2  --height N  --10bit  --audio aac | opus | flac | none
         --start time  --end time
+        --preset ""YouTube 1080p""  --aspect fit | fill    use an export preset; -o may be a folder
+  CutSmith presets [project.enow]               list export presets, or what each would give
   CutSmith captions <file|project.enow> -o <captions.srt|.ass>   speech to captions, on this PC only
         --model base | small | turbo (downloaded once)  --lang auto | ko | en | ja …  --style normal | short | word | karaoke  --english  --cpu
   CutSmith record -o <output.mp4|.wav> --seconds N
@@ -101,6 +108,8 @@ namespace EditNow
         --codec h264 | hevc | av1 | prores     --encoder auto | nvenc | amf | qsv | sw
         --quality 1-100  --kbps N  --speed 0-2  --height N  --10bit  --audio aac | opus | flac | none
         --start 시각  --end 시각
+        --preset ""유튜브 1080p""  --aspect fit | fill    내보내기 프리셋으로. -o 는 폴더여도 됩니다
+  CutSmith presets [프로젝트.enow]              내보내기 프리셋 목록, 또는 저마다 나올 결과
   CutSmith captions <파일|프로젝트.enow> -o <자막.srt|.ass>      말소리를 자막으로 (이 PC 안에서만)
         --model base | small | turbo (처음 한 번 받음)  --lang auto | ko | en | ja …  --style normal | short | word | karaoke  --english  --cpu
   CutSmith record -o <결과.mp4|.wav> --seconds 초
@@ -119,7 +128,7 @@ namespace EditNow
                 {
                     switch (c)
                     {
-                        case "edition": e.Edition = (Edition)Enum.Parse(typeof(Edition), w[0]); break; case "add": { var er = e.AddFiles(w); foreach (var x in er) { Console.WriteLine("ADD " + x); bad++; } break; } case "now": e.Now = e.P.Snap(T(w[0])); break; case "split": e.Split(w.Count > 0); break; case "head": e.CutHead(); break; case "tail": e.CutTail(); break; case "sel": e.Select(w.Select(i => e.P.Main.Clips[int.Parse(i)].Id).ToArray()); break; case "del": e.Delete(); break; case "move": e.MoveMain(new List<long> { e.P.Main.Clips[int.Parse(w[0])].Id }, int.Parse(w[1])); break; case "dup": e.Duplicate(); break; case "copy": e.Copy(); break; case "paste": e.Paste(); break; case "join": e.Join(); break; case "undo": e.Undo(); break; case "redo": e.Redo(); break; case "trimhead": e.Trim(e.P.Main.Clips[int.Parse(w[0])], true, T(w[1])); break; case "trimtail": e.Trim(e.P.Main.Clips[int.Parse(w[0])], false, T(w[1])); break;
+                        case "new": e.New(); break; case "edition": e.Edition = (Edition)Enum.Parse(typeof(Edition), w[0]); break; case "add": { var er = e.AddFiles(w); foreach (var x in er) { Console.WriteLine("ADD " + x); bad++; } break; } case "now": e.Now = e.P.Snap(T(w[0])); break; case "split": e.Split(w.Count > 0); break; case "head": e.CutHead(); break; case "tail": e.CutTail(); break; case "sel": e.Select(w.Select(i => e.P.Main.Clips[int.Parse(i)].Id).ToArray()); break; case "del": e.Delete(); break; case "move": e.MoveMain(new List<long> { e.P.Main.Clips[int.Parse(w[0])].Id }, int.Parse(w[1])); break; case "dup": e.Duplicate(); break; case "copy": e.Copy(); break; case "paste": e.Paste(); break; case "join": e.Join(); break; case "undo": e.Undo(); break; case "redo": e.Redo(); break; case "trimhead": e.Trim(e.P.Main.Clips[int.Parse(w[0])], true, T(w[1])); break; case "trimtail": e.Trim(e.P.Main.Clips[int.Parse(w[0])], false, T(w[1])); break;
                         case "quiet": e.RemoveRanges(e.Silences(double.Parse(w[0]), double.Parse(w[1]), double.Parse(w[2])), "q"); break; case "save": e.Save(w[0]); break; case "open": e.Open(w[0]); break; case "autosave": AutoSave.Now(e); break; case "recover": { var l = AutoSave.Orphans(); Console.WriteLine("ORPHANS " + l.Count); e.Recover(l[0], AutoSave.OrigOf(l[0])); break; } case "kill": System.Diagnostics.Process.GetCurrentProcess().Kill(); break;
                         case "rate": e.Do("r", () => e.SetRate(int.Parse(w[0]), int.Parse(w[1]))); break; case "export": { string o = w[0], m = w[1]; w.RemoveRange(0, 2); if (CliApp.Export(e, w, o, m) != 0) bad++; break; }
                         case "expect": { string got = Dump(e), want = string.Join(" ", w); bool ok = got == want; if (!ok) bad++; Console.WriteLine((ok ? "ok   " : "FAIL ") + ln + ": " + got + (ok ? "" : "   기대 " + want)); break; } case "why": Console.WriteLine("WHY " + (e.WhyNotLossless() ?? "-")); break;
@@ -161,7 +170,7 @@ namespace EditNow
                     using (var tm = new Timer { Interval = 900 }) { tm.Tick += (x, y) => { tm.Stop(); var sd = Application.OpenForms.Cast<Form>().LastOrDefault(q => q != f && q.Visible); if (sd != null) { Take(sd, Path.Combine(dir, "speech-" + th + suf + ".png")); sd.Close(); } }; tm.Start(); f.SpeechDlgX(); }
                     Sh("update", new UpdateForm(f, new ReleaseInfo { Ver = new Version(9, 9, 9), Tag = "v9.9.9", SetupSize = 90000000, PortableSize = 90000000, Notes = "### 예시\n\n- 달라진 점이 여기에 나옵니다." }));
                 }
-                if (all) { void Dlg(string n, Form d, Action pre = null) { d.StartPosition = FormStartPosition.Manual; d.Location = new Point(80, 60); d.Show(f); Pump(500); pre?.Invoke(); Pump(300); Take(d, Path.Combine(dir, n + "-" + th + suf + ".png")); d.Close(); d.Dispose(); } if (pj != null) { Dlg("export", new ExportDialog(Ed.I)); Dlg("export-enc", new ExportDialog(Ed.I, 2)); } var s = new SettingsForm(); s.StartPosition = FormStartPosition.Manual; s.Location = new Point(80, 60); s.Show(f); foreach (var k in s.NavKeys()) { s.ShowPage(k); Pump(350); Take(s, Path.Combine(dir, "set-" + k + "-" + th + suf + ".png")); } s.MarkRebuilding(); s.Close(); s.Dispose(); for (int i = 0; i < 3; i++) Dlg("setup" + i, new SetupWizard(i)); }
+                if (all) { void Dlg(string n, Form d, Action pre = null) { d.StartPosition = FormStartPosition.Manual; d.Location = new Point(80, 60); d.Show(f); Pump(500); pre?.Invoke(); Pump(300); Take(d, Path.Combine(dir, n + "-" + th + suf + ".png")); d.Close(); d.Dispose(); } if (pj != null) { Dlg("export", new ExportDialog(Ed.I)); Dlg("export-enc", new ExportDialog(Ed.I, 2)); var xp = new ExportDialog(Ed.I); Dlg("presets", xp, () => { var sp = ExPresets.Get("shorts"); xp.List.Sel = sp.Id; xp.Use(sp); Pump(1500); xp.ShowPath("D:\\영상\\저녁 산책 쇼츠 · 릴스 · 틱톡.mp4"); }); } var s = new SettingsForm(); s.StartPosition = FormStartPosition.Manual; s.Location = new Point(80, 60); s.Show(f); foreach (var k in s.NavKeys()) { s.ShowPage(k); Pump(350); Take(s, Path.Combine(dir, "set-" + k + "-" + th + suf + ".png")); } s.MarkRebuilding(); s.Close(); s.Dispose(); for (int i = 0; i < 2; i++) Dlg("setup" + i, new SetupWizard(i)); }
                 f.Close(); f.Dispose(); Pump(200);
             }
             Environment.Exit(0); return 0;

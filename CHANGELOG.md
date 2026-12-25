@@ -1,5 +1,51 @@
 # Changelog
 
+## 1.12.0 (2026-12-25) — 내보내기 프리셋 · 프레임 매치 · 처음 안내 · Export presets, frame match, welcome guide
+**내보내기 프리셋**
+- 내보내기 창에서 **어디에 쓸지**만 고르면 됩니다: 빠르게 자르기 · 유튜브 1080p/1440p/4K · 쇼츠/릴스/틱톡 · 인스타그램 피드 · 디스코드 · 메신저 · 보관용 · 편집용 · 투명 배경 · 소리만 · GIF · 정지 화면 묶음
+- 나올 크기 · 예상 용량 · 제한에 들어가는지 · 무엇이 달라지는지를 내보내기 전에 보여 줍니다. 용량 제한이 있으면 끝난 뒤 실제 크기를 재고, 넘으면 다시 만듭니다
+- 비율이 다르면 맞춤 · 채우기 · 피사체 따라가기 가운데 고르고 결과를 먼저 봅니다. 말없이 자르지 않습니다
+- 내 프리셋: 저장 · 이름 · 색 · 묶음 · 즐겨찾기 · 차례 · 되살리기 · 파일로 주고받기 · 프로젝트마다 기본 프리셋
+- 여러 프리셋을 한꺼번에 대기열로. 파일 이름은 `{프로젝트} {프리셋} {날짜}` 같은 규칙으로 정하고, 있는 파일은 덮어쓰지 않습니다
+- 바로 내보내기 `Ctrl+Alt+E`: 마지막에 쓴 프리셋으로 묻지 않고 대기열에 (다른 단축키 모음은 `Ctrl+Alt+Q`, Premiere 는 `Ctrl+Alt+Shift+Q`)
+- 명령줄: `CutSmith export 프로젝트.enow --preset "유튜브 1080p" -o 폴더`, `CutSmith presets`
+
+**프레임 매치**
+- 크기 · 비율 · 프레임 속도가 프로젝트와 다른 영상이 들어오면 **프로젝트를 영상에 / 영상을 프로젝트에 / 그대로** 가운데 고릅니다. 빈 프로젝트의 첫 영상은 묻지 않고 맞추고, 되돌릴 수 있습니다
+- 프레임 처리: 가까운 장면 · 섞기 · 움직임 보간 · 한 장도 버리지 않기
+- 맞지 않는 클립에 ≠ 표시가 붙고, 목록에서 모두 맞출 수 있습니다
+- 프로젝트의 프레임 속도를 바꿔도 이음매는 같은 시각에 남습니다. 한 프레임보다 적게 옮겨진 곳이 있으면 알려 줍니다
+
+**처음 안내**
+- 처음 켤 때 묻는 것을 두 화면으로 줄였습니다. 짧은 따라 하기 · 샘플 타임라인 · 내 영상 · 빈 화면 가운데 고릅니다. 쓰던 분에게는 나오지 않고, 설정 › 정보에서 열 수 있습니다
+- 샘플 영상과 음악은 이 PC 에서 직접 만듭니다. 받는 것이 없고 설치 파일도 커지지 않습니다
+
+**고친 것**
+- 휴대폰 · OBS 처럼 프레임 간격이 고르지 않은 영상에서 같은 장면이 두 번 나오던 것
+
+---
+**Export presets**
+- In the export window you only choose **what it is for**: fast cut, YouTube 1080p/1440p/4K, Shorts/Reels/TikTok, Instagram feed, Discord, messengers, archive, editing master, transparent, audio only, GIF, image sequence
+- See the resulting size, the estimated file size, whether it fits the limit and what changes before you export. With a size limit the finished file is measured, and made again if it is over
+- When the shape differs, choose fit, fill or follow the subject and see the result first. Nothing is cropped silently
+- Your own presets: save, name, colour, groups, favourites, order, bring back, share as a file, and a default per project
+- Queue several presets at once. File names follow a pattern such as `{project} {preset} {date}`, and existing files are not overwritten
+- Quick export `Ctrl+Alt+E` queues the last preset without asking (`Ctrl+Alt+Q` in other shortcut sets, `Ctrl+Alt+Shift+Q` in the Premiere set)
+- Command line: `CutSmith export project.enow --preset "YouTube 1080p" -o folder`, `CutSmith presets`
+
+**Frame match**
+- When a video with another size, shape or frame rate comes in, choose **project to video / video to project / leave as it is**. The first video in an empty project is matched without asking, and you can undo it
+- Frames: nearest, blend, interpolate motion, or keep every frame
+- Clips that do not match carry a ≠ sign, and a list matches them all
+- Changing the project's frame rate keeps cuts at the same time, and tells you if something moved by less than a frame
+
+**Welcome guide**
+- The first start now asks on two screens only. Choose a short tutorial, a sample timeline, your own video or an empty screen. Existing users do not see it, and can open it in Settings › Info
+- The sample videos and music are made on your PC. Nothing is downloaded and the installer does not grow
+
+**Fixed**
+- Videos with uneven frame timing, such as phone and OBS recordings, showed some frames twice
+
 ## 1.11.0 (2026-12-25) — 화면에서 바로 옮기고 키우기 · 내 마음대로 배치 · Move and zoom in the preview, your own layout
 **미리보기에서 바로** (Edits · Acts)
 - 클립을 고르면 화면에 손잡이가 보입니다. 끌면 옮기고, 모서리로 크기를, 바깥 손잡이로 회전을 바꿉니다. 두 번 누르면 원래대로입니다

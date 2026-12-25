@@ -62,7 +62,7 @@ namespace EditNow
         public void ToMain(Clip c, int at) { Do("본편으로", () => { TrackOf(c)?.Clips.Remove(c); InsertMain(new List<Clip> { c }, at); DropEmpty(); }); }
         public void MoveFree(Clip c, long at, Track to) { var from = TrackOf(c); Do("옮기기", () => { if (from == P.Main) { long len = c.Dur; RemoveMain(c); } else from.Clips.Remove(c); PutFree(c, at, to, from.Role); DropEmpty(); }); Select(c.Id); }
         /// <summary>미디어를 정한 시각의 덧붙임 트랙에 차례로</summary>
-        public void PutAt(List<Media> ms, long at, Track to) { var made = new List<long>(); Do("넣기", () => { foreach (var m in ms) { var c = NewClip(m); PutFree(c, at, to); at += c.Dur; made.Add(c.Id); } }); Select(made.ToArray()); }
+        public void PutAt(List<Media> ms, long at, Track to) { var made = new List<long>(); Do("넣기", () => { foreach (var m in ms) { var c = NewClip(m); PutFree(c, at, to); at += c.Dur; made.Add(c.Id); } Fresh.AddRange(made); }); Select(made.ToArray()); }
         public void RemoveTrack(Track t) { if (t == P.Main) return; Do("트랙 지우기", () => P.Tracks.Remove(t)); }
         /// <summary>겹치는 순서 바꾸기 (위로 = 더 앞에 보임)</summary>
         public void MoveTrack(Track t, int dir) { var l = P.Tracks.Where(x => x.Video == t.Video && x != P.Main).ToList(); int i = l.IndexOf(t), j = i + dir; if (i < 0 || j < 0 || j >= l.Count) return; int a = P.Tracks.IndexOf(t), b = P.Tracks.IndexOf(l[j]); Do("트랙 순서", () => { var x = P.Tracks[a]; P.Tracks[a] = P.Tracks[b]; P.Tracks[b] = x; }); }

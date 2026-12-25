@@ -1,6 +1,13 @@
 // 파일 정보 · 파형 · 키프레임 · 썸네일
 #include "en.h"
 static std::string num(double v) { char b[40]; snprintf(b, sizeof b, "%.10g", v); return b; }
+// 프레임 간격이 흔들리는가: 앞쪽 200장의 시각을 색인(없으면 패킷)에서 읽어 평균 간격과 견준다. MKV 의 1ms 반올림은 봐준다
+static bool shaky(AVFormatContext* f, int si)
+{
+    auto* s = f->streams[si]; std::vector<int64_t> t; int n = avformat_index_get_entries_count(s); if (n >= 60) for (int i = 0; i < std::min(n, 200); i++) t.push_back(avformat_index_get_entry(s, i)->timestamp); double gap = 0; if (n >= 60) for (size_t i = 1; i < t.size(); i++) gap = std::max(gap, (double)(t[i] - t[i - 1]) * av_q2d(s->time_base)); if (n < 60 || gap > 0.3)
+    { t.clear(); AVPacket* p = av_packet_alloc(); int all = 0; while (all++ < 900 && (int)t.size() < 200 && av_read_frame(f, p) >= 0) { if (p->stream_index == si && p->pts != AV_NOPTS_VALUE) t.push_back(p->pts); av_packet_unref(p); } av_packet_free(&p); std::sort(t.begin(), t.end()); if (t.size() > 40) t.resize(t.size() - 8); }
+    if (t.size() < 30) return false; double tb = av_q2d(s->time_base), mean = (t.back() - t.front()) * tb / (t.size() - 1); int off = 0; for (size_t i = 1; i < t.size(); i++) { double d = (t[i] - t[i - 1]) * tb; if (std::fabs(d - mean) > std::max(0.0021, mean * 0.12)) off++; } return off * 20 > (int)t.size();
+}
 std::string probeJson(const std::string& path)
 {
     AVFormatContext* f = nullptr; int r = avformat_open_input(&f, path.c_str(), nullptr, nullptr); if (r < 0) { setErr("%s", averr(r).c_str()); return ""; } if ((r = avformat_find_stream_info(f, nullptr)) < 0) { setErr("%s", averr(r).c_str()); avformat_close_input(&f); return ""; }
@@ -12,7 +19,7 @@ std::string probeJson(const std::string& path)
         {
             int rot = 0; for (int k = 0; k < c->nb_coded_side_data; k++) if (c->coded_side_data[k].type == AV_PKT_DATA_DISPLAYMATRIX) { double a = -av_display_rotation_get((int32_t*)c->coded_side_data[k].data); if (!std::isnan(a)) rot = ((int)std::lround(a / 90) * 90 % 360 + 360) % 360; }
             AVRational fr = av_guess_frame_rate(f, s, nullptr); double par = c->sample_aspect_ratio.num > 0 && c->sample_aspect_ratio.den > 0 ? av_q2d(c->sample_aspect_ratio) : 1; auto* pd = av_pix_fmt_desc_get((AVPixelFormat)c->format); vdur = sd ? sd + (s->start_time != AV_NOPTS_VALUE ? av_rescale_q(s->start_time, s->time_base, TB_TICK) - st0 : 0) : 0; double af = s->avg_frame_rate.den ? av_q2d(s->avg_frame_rate) : 0, rf = s->r_frame_rate.den ? av_q2d(s->r_frame_rate) : 0;
-            o = "\"video\":{\"codec\":\"" + std::string(avcodec_get_name(c->codec_id)) + "\",\"w\":" + num(c->width) + ",\"h\":" + num(c->height) + ",\"rot\":" + num(rot) + ",\"par\":" + num(par) + ",\"fn\":" + num(fr.num) + ",\"fd\":" + num(fr.den > 0 ? fr.den : 1) + ",\"avgFps\":" + num(af) + ",\"vfr\":" + (af > 0 && rf > 0 && std::fabs(af - rf) / rf > 0.02 ? "true" : "false") + ",\"pix\":\"" + (pd ? pd->name : "?") + "\",\"bits\":" + num(pd ? pd->comp[0].depth : 8) + ",\"hdr\":" + (c->color_trc == AVCOL_TRC_SMPTE2084 || c->color_trc == AVCOL_TRC_ARIB_STD_B67 ? "true" : "false") + ",\"kbps\":" + num((double)c->bit_rate / 1000) + ",\"start\":" + num(s->start_time != AV_NOPTS_VALUE ? (double)(av_rescale_q(s->start_time, s->time_base, TB_TICK) - st0) : 0) + ",\"frames\":" + num((double)s->nb_frames) + "}";
+            o = "\"video\":{\"codec\":\"" + std::string(avcodec_get_name(c->codec_id)) + "\",\"w\":" + num(c->width) + ",\"h\":" + num(c->height) + ",\"rot\":" + num(rot) + ",\"par\":" + num(par) + ",\"fn\":" + num(fr.num) + ",\"fd\":" + num(fr.den > 0 ? fr.den : 1) + ",\"avgFps\":" + num(af) + ",\"vfr\":" + (af > 0 && rf > 0 && (std::fabs(af - rf) / rf > 0.02 || !img && shaky(f, (int)i)) ? "true" : "false") + ",\"pix\":\"" + (pd ? pd->name : "?") + "\",\"bits\":" + num(pd ? pd->comp[0].depth : 8) + ",\"hdr\":" + (c->color_trc == AVCOL_TRC_SMPTE2084 || c->color_trc == AVCOL_TRC_ARIB_STD_B67 ? "true" : "false") + ",\"kbps\":" + num((double)c->bit_rate / 1000) + ",\"start\":" + num(s->start_time != AV_NOPTS_VALUE ? (double)(av_rescale_q(s->start_time, s->time_base, TB_TICK) - st0) : 0) + ",\"frames\":" + num((double)s->nb_frames) + "}";
         }
         else if (c->codec_type == AVMEDIA_TYPE_AUDIO) { if (na++) au += ","; au += "{\"codec\":\"" + std::string(avcodec_get_name(c->codec_id)) + "\",\"rate\":" + num(c->sample_rate) + ",\"ch\":" + num(c->ch_layout.nb_channels) + ",\"kbps\":" + num((double)c->bit_rate / 1000) + ",\"lang\":" + jesc(lang ? lang->value : "") + ",\"title\":" + jesc(ti ? ti->value : "") + "}"; }
     }
