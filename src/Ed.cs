@@ -224,7 +224,7 @@ namespace EditNow
         /// <summary>지금 타임라인을 다시 인코딩하지 않고 이을 수 있는가. 안 되면 까닭</summary>
         public string WhyNotLossless()
         {
-            if (P.Main.Clips.Count == 0) return "타임라인이 비어 있습니다."; if (P.Needs() > Edition.Cuts) return "트랙 · 효과 · 속도처럼 화면을 새로 그려야 하는 편집이 들어 있습니다."; var ms = P.Main.Clips.Select(c => P.MediaOf(c)).Distinct().ToList(); if (ms.Any(m => m == null || m.Missing)) return "원본 파일을 찾을 수 없습니다."; if (P.Main.Clips.Any(c => c.Mute)) return "소리를 끈 클립이 있습니다.";
+            if (P.Main.Clips.Count == 0) return "타임라인이 비어 있습니다."; if (P.Needs() > Edition.Cuts) return "트랙 · 효과 · 속도처럼 화면을 새로 그려야 하는 편집이 들어 있습니다."; var ms = P.Main.Clips.Select(c => P.MediaOf(c)).Distinct().ToList(); if (ms.Any(m => m == null || m.Missing)) return "원본 파일을 찾을 수 없습니다."; if (P.Main.Clips.Any(c => c.Mute)) return "소리를 끈 클립이 있습니다."; if (P.Main.Hide || P.Main.Mute || P.Main.Vol.V != 1 || P.Main.Vol.Animated || P.Main.Pan.V != 0 || P.Main.Pan.Animated || !P.Main.Solo && P.Tracks.Any(t => t.Solo)) return "트랙의 보이기 · 소리 · 음량을 바꿨습니다."; if (P.Master != 1) return "전체 음량을 바꿨습니다."; if (P.Main.Clips.Any(c => c.AStream > 0)) return "다른 소리 줄기를 고른 클립이 있습니다."; if (ms.Any(m => m.H > 0 && Math.Abs(m.W / (double)m.H / (P.W / (double)P.H) - 1) > .015)) return "프로젝트의 화면 비율이 원본과 다릅니다.";
             var a = ms[0]; foreach (var b in ms.Skip(1)) { if (b.VCodec != a.VCodec) return "영상 코덱이 서로 다른 파일이 섞여 있습니다."; if (b.W != a.W || b.H != a.H || b.Rot != a.Rot) return "해상도가 서로 다른 파일이 섞여 있습니다."; if (b.Pix != a.Pix) return "색 형식이 서로 다른 파일이 섞여 있습니다."; if (b.ACodec != a.ACodec || (b.Audio > 0) != (a.Audio > 0)) return "소리 형식이 서로 다른 파일이 섞여 있습니다."; } return null;
         }
         public List<object> LosslessSegs()

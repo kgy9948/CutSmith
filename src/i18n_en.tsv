@@ -1812,3 +1812,8 @@ Alt 를 누른 채 끌면 달라붙지 않고, 방향키로는 1점씩 옮겨집
 작업 기록…	History…
 작업 기록 열기	Open history
 가리기: 모자이크 (따라다님)	Cover: mosaic (follows)
+트랙의 보이기 · 소리 · 음량을 바꿨습니다.	The track is hidden, muted, or its volume or pan was changed.
+전체 음량을 바꿨습니다.	The master volume was changed.
+다른 소리 줄기를 고른 클립이 있습니다.	Some clips use another audio stream.
+프로젝트의 화면 비율이 원본과 다릅니다.	The project has a different shape than the source.
+이것 말고도 {0}개가 더 있습니다. 하나를 되살리면 나머지는 다음에 켤 때 다시 묻습니다.	There are {0} more. If you bring one back, CutSmith asks about the others the next time it starts.

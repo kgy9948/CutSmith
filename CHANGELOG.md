@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.13.1 (2026-12-25) — 편집을 잃거나 결과가 달라지던 것 · Lost edits and wrong files
+**급하게 고친 것**
+- Windows 를 끄거나 다시 시작할 때, 또는 작업 관리자가 창을 닫을 때 **저장하지 않은 편집이 사라지던 것**. 이제 다음에 켤 때 되살릴 수 있습니다
+- 창을 여러 개 쓰다가 함께 꺼졌을 때, 하나를 되살리면 **나머지 편집이 지워지던 것**. 하나씩 묻고, 고르지 않은 것은 남겨 둡니다
+- TS · M2TS 녹화 파일을 '빠르게 자르기' 로 내보내면 **화면이 없거나 앞이 잘리던 것**. MPG 는 자른 곳보다 뒤에서 시작하던 것
+- 키프레임이 드문 TS 파일이 중간부터 검게 보이던 것
+- 좌우로 뒤집거나, 트랙 소리를 끄거나, 음량을 바꾼 편집을 '빠르게 자르기' 로 내보내면 **바꾼 것이 빠진 채** 나오던 것. 이제 그대로 옮길 수 없는 까닭을 보여 주고 다른 프리셋을 고릅니다
+
+---
+**Urgent fixes**
+- Unsaved edits were **lost when Windows shut down or restarted**, or when Task Manager closed the window. They can now be brought back at the next start
+- When several windows went down together, bringing one back **deleted the others**. CutSmith now asks one by one and keeps what you did not choose
+- Fast cut of TS and M2TS recordings gave files **without a picture or with a missing start**. MPG files started later than the cut
+- TS files with few keyframes were black when you jumped into the middle
+- Fast cut ignored flips, a muted or hidden track and changed volume. It now says why the original cannot be kept and another preset is chosen
+
 ## 1.13.0 (2026-12-25) — 파일 다시 연결 · 영상 바꾸기 · 따라다니는 가리기 · Relink, replace, covers that follow
 **고친 것 (중요)**
 - 1.12 의 내보내기 창에서 **직접 친 숫자와 파일 이름이 무시되던 것**: 비트레이트, 용량 제한, 길이 제한, 저장할 파일 이름, 이름 규칙의 보기

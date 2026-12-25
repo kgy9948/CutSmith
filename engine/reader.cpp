@@ -32,6 +32,21 @@ bool isImagePath(const std::string& p)
     size_t d = p.rfind('.'); if (d == std::string::npos) return false; std::string e = p.substr(d + 1); for (auto& c : e) c = (char)tolower(c);
     static const char* k[] = {"png", "jpg", "jpeg", "bmp", "webp", "tif", "tiff", "tga", "jfif"}; for (auto* x : k) if (e == x) return true; return false;
 }
+/// MPEG-TS · PS 는 색인이 없어 시각으로 어림해 찾는다: 키프레임이 아닌 자리에 떨어진다
+bool seekGuess(const AVFormatContext* f) { return f->iformat && strstr(f->iformat->name, "mpeg"); }
+/// 어림해 찾는 형식에서는 ts 이하의 키프레임이 실제로 나올 때까지 앞으로 물러난다. 없으면 파일의 맨 앞
+int seekKey(AVFormatContext* f, int si, int64_t ts)
+{
+    auto* st = f->streams[si]; if (!seekGuess(f)) { int r = av_seek_frame(f, si, ts, AVSEEK_FLAG_BACKWARD); if (r < 0) r = avformat_seek_file(f, si, INT64_MIN, ts, INT64_MAX, 0); if (r < 0) r = av_seek_frame(f, -1, 0, AVSEEK_FLAG_BYTE); return r >= 0; }
+    int64_t one = std::max<int64_t>(1, av_rescale_q(1, {1, 1}, st->time_base)), s0 = f->start_time == AV_NOPTS_VALUE ? 0 : av_rescale_q(f->start_time, {1, AV_TIME_BASE}, st->time_base); AVPacket* p = av_packet_alloc(); int ok = 0;
+    for (int back : {0, 1, 3, 10, 30, 120, -1})
+    {
+        int64_t at = ts - back * one; bool head = back < 0 || at <= s0; auto go = [&] { return av_seek_frame(f, head ? -1 : si, head ? 0 : at, head ? AVSEEK_FLAG_BYTE : AVSEEK_FLAG_BACKWARD) >= 0; }; if (!go()) { if (head) break; continue; }
+        bool key = false; while (!key && av_read_frame(f, p) >= 0) { bool past = false; if (p->stream_index == si) { int64_t t = p->pts != AV_NOPTS_VALUE ? p->pts : p->dts; past = t != AV_NOPTS_VALUE && t > ts + one; key = p->flags & AV_PKT_FLAG_KEY && (t == AV_NOPTS_VALUE || t <= ts); } av_packet_unref(p); if (past) break; }
+        if (key || head) { ok = go() ? key ? 2 : 1 : 0; break; }
+    }
+    av_packet_free(&p); return ok;
+}
 bool VideoReader::ensure(GpuP g, const std::string& p) { std::lock_guard<std::mutex> l(mu); if (state == 0) state = open(g, p) ? 1 : 2; return state == 1; }
 bool VideoReader::open(GpuP g, const std::string& p, bool forceSw)
 {
@@ -47,7 +62,7 @@ bool VideoReader::open(GpuP g, const std::string& p, bool forceSw)
     AVRational fr = av_guess_frame_rate(fmt, st, nullptr); frameDur = fr.num > 0 && fr.den > 0 ? av_rescale(TPS, fr.den, fr.num) : TPS / 30;
     auto* cp = st->codecpar; par = cp->sample_aspect_ratio.num > 0 && cp->sample_aspect_ratio.den > 0 ? av_q2d(cp->sample_aspect_ratio) : 1;
     for (int i = 0; i < cp->nb_coded_side_data; i++) if (cp->coded_side_data[i].type == AV_PKT_DATA_DISPLAYMATRIX) { double a = -av_display_rotation_get((int32_t*)cp->coded_side_data[i].data); if (!std::isnan(a)) rot = ((int)std::lround(a / 90) * 90 % 360 + 360) % 360; }
-    pkt = av_packet_alloc(); frm = av_frame_alloc();
+    pkt = av_packet_alloc(); frm = av_frame_alloc(); if (seekGuess(fmt)) needKey = 600;   // 중간부터 녹화된 파일
     return openDec(forceSw || gOpts.decode == 1 || gpu->warp);
 }
 bool VideoReader::openDec(bool sw)
@@ -105,6 +120,7 @@ FrameP VideoReader::upload(AVFrame* f)
 /// 다음 프레임. want 보다 한참 앞의 프레임은 GPU 로 올리지 않고 넘긴다 (마지막에 넘긴 것은 skipped 에)
 FrameP VideoReader::decode(tick want)
 {
+    int errs = 0;
     for (;;)
     {
         int r = avcodec_receive_frame(dec, frm);
@@ -118,12 +134,13 @@ FrameP VideoReader::decode(tick want)
         }
         if (r == AVERROR_EOF) { eof = true; return nullptr; }
         if (r == AVERROR(ENOMEM) && hw && !fullPool) { logf("%s: 화면 버퍼를 늘려 다시 연다", path.c_str()); fullPool = true; if (!openDec(false) || !seek(std::max<tick>(want, 0))) return nullptr; continue; }
-        if (r != AVERROR(EAGAIN)) { logf("decode: %s", averr(r).c_str()); if (hw && !gotAny) { if (!openDec(true)) return nullptr; if (!seek(std::max<tick>(want, 0))) return nullptr; continue; } eof = true; return nullptr; }
+        if (r != AVERROR(EAGAIN)) { logf("decode: %s", averr(r).c_str()); if (hw && !gotAny) { if (!openDec(true)) return nullptr; if (!seek(std::max<tick>(want, 0))) return nullptr; continue; } if (r != AVERROR_INVALIDDATA || ++errs > 400) { eof = true; return nullptr; } }   // 깨진 조각 하나 때문에 화면이 거기서 멈추지 않게
         for (;;)
         {
             r = av_read_frame(fmt, pkt);
             if (r < 0) { if (r != AVERROR_EOF) logf("read: %s", averr(r).c_str()); if (draining) { eof = true; return nullptr; } avcodec_send_packet(dec, nullptr); draining = true; break; }
             if (pkt->stream_index != si) { av_packet_unref(pkt); continue; }
+            if (needKey > 0) { if (!(pkt->flags & AV_PKT_FLAG_KEY)) { needKey--; av_packet_unref(pkt); continue; } needKey = 0; }   // 키프레임 앞의 조각을 넣으면 하드웨어 디코더가 실패로 본다
             int64_t ts = pkt->pts != AV_NOPTS_VALUE ? pkt->pts : pkt->dts; bool far_ = ts != AV_NOPTS_VALUE && av_rescale_q(ts, st->time_base, TB_TICK) - startT + 3 * frameDur < want;
             dec->skip_frame = far_ ? AVDISCARD_NONREF : AVDISCARD_DEFAULT;
             r = avcodec_send_packet(dec, pkt); if (r == AVERROR(ENOMEM) && hw && !fullPool) { av_packet_unref(pkt); logf("%s: 화면 버퍼를 늘려 다시 연다", path.c_str()); fullPool = true; if (!openDec(false) || !seek(std::max<tick>(want, 0))) return nullptr; continue; } if (r < 0) logf("send: %s", averr(r).c_str()); av_packet_unref(pkt);
@@ -140,9 +157,8 @@ int64_t VideoReader::framesTo(tick t)
 bool VideoReader::seek(tick t)
 {
     gCnt.seeks++; int64_t ts = av_rescale_q(std::max<tick>(0, t) + startT, TB_TICK, st->time_base);
-    int r = av_seek_frame(fmt, si, ts, AVSEEK_FLAG_BACKWARD); if (r < 0) r = avformat_seek_file(fmt, si, INT64_MIN, ts, INT64_MAX, 0);
-    if (r < 0) r = av_seek_frame(fmt, -1, 0, AVSEEK_FLAG_BYTE);
-    avcodec_flush_buffers(dec); draining = eof = false; cur = next = nullptr; hist.clear(); histBytes = 0; if (skipped) av_frame_unref(skipped); genPts = 0; return r >= 0;
+    int k = seekKey(fmt, si, ts); needKey = k == 2 && seekGuess(fmt) ? 3000 : 0;
+    avcodec_flush_buffers(dec); draining = eof = false; cur = next = nullptr; hist.clear(); histBytes = 0; if (skipped) av_frame_unref(skipped); genPts = 0; return k > 0;
 }
 void VideoReader::keep(FrameP f, bool back)
 {

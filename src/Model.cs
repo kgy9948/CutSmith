@@ -245,9 +245,9 @@ namespace EditNow
         /// <summary>이 프로젝트를 다루는 데 필요한 가장 낮은 판</summary>
         public Edition Needs()
         {
-            var cs = Seqs.SelectMany(q => q.Clips).ToList(); if (cs.Any(c => c.Type == "seq") || Seqs.Count > 1) return cs.Any(c => c.AFx.Count > 0 || c.Fx.Any(f => f.Id != "color" && !Ed.IsCover(f)) || (c.Mask?.Type ?? 0) > 0 || (c.Blend > 0 || c.Matte > 0)) ? Edition.Acts : Edition.Edits;
-            if (cs.Any(c => c.Fx.Any(f => f.Id != "color" && !Ed.IsCover(f)) || c.AFx.Count > 0 || (c.Mask?.Type ?? 0) > 0 || (c.Blend > 0 || c.Matte > 0) || c.Type == "adjust" || c.Params.Except(c.Fx.Where(Ed.IsCover).SelectMany(f => f.Par.Values)).Any(p => p.Animated && p != c.Scale && p != c.SX && p != c.SY && p != c.X && p != c.Y && p != c.Rot && p != c.Opacity)) || Tracks.Any(t => t.Dsp.On)) return Edition.Acts;
-            if (Tracks.Count(t => t.Clips.Count > 0) > 1 || cs.Any(c => c.Type != "video" || c.Speed != 1 || c.Rev || c.TIn != "" || c.TOut != "" || c.Fx.Count > 0 || c.Vol.V != 1 || c.AIn + c.AOut + c.VIn + c.VOut > 0 || c.Scale.V != 1 || c.Stretched || c.Params.Any(p => p.Animated) || c.X.V != 0 || c.Y.V != 0 || c.Rot.V != 0 || c.Opacity.V != 1 || c.Crop.Any(v => v != 0))) return Edition.Edits; return Edition.Cuts;
+            var cs = Seqs.SelectMany(q => q.Clips).ToList();
+            if (cs.Any(c => c.Fx.Any(f => f.Id != "color" && !Ed.IsCover(f)) || c.AFx.Count > 0 || (c.Mask?.Type ?? 0) > 0 || (c.Blend > 0 || c.Matte > 0) || c.Type == "adjust" || c.Params.Except(c.Fx.Where(Ed.IsCover).SelectMany(f => f.Par.Values)).Any(p => p.Animated && p != c.Scale && p != c.SX && p != c.SY && p != c.X && p != c.Y && p != c.Rot && p != c.Opacity)) || Seqs.Any(q => q.Tracks.Any(t => t.Dsp.On))) return Edition.Acts;
+            if (Seqs.Count > 1 || cs.Any(c => c.Type == "seq") || Tracks.Count(t => t.Clips.Count > 0) > 1 || cs.Any(c => c.Type != "video" || c.FlipH || c.FlipV || c.Pan.V != 0 || c.Speed != 1 || c.Rev || c.TIn != "" || c.TOut != "" || c.Fx.Count > 0 || c.Vol.V != 1 || c.AIn + c.AOut + c.VIn + c.VOut > 0 || c.Scale.V != 1 || c.Stretched || c.Params.Any(p => p.Animated) || c.X.V != 0 || c.Y.V != 0 || c.Rot.V != 0 || c.Opacity.V != 1 || c.Crop.Any(v => v != 0))) return Edition.Edits; return Edition.Cuts;
         }
     }
 

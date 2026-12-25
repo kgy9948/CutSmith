@@ -83,6 +83,8 @@ namespace EditNow
             if (Prefs.ProxyAuto > 0) foreach (var m in E.P.Media.Where(m => m.Kind == "video" && m.H >= Prefs.ProxyAuto)) Cache.MakeProxy(m);
         }
         bool Special(List<string> l, int at) { bool r = false; SpecialX(l, at, ref r); return r; } partial void SpecialX(List<string> l, int at, ref bool done);
+        /// <summary>닫으면 사라질 편집이 있는지 (따라 하기는 빼고)</summary>
+        bool Unsaved => E.Guest != 2 && E.Dirty && (E.P.Media.Count > 0 || E.P.Dur > 0);
         new bool Leave() { if (E.Guest == 2 || E.Guest == 1 && !E.Dirty) return true; if (E.Guest == 1) { int k = Dialogs.Choose(this, "샘플을 고쳤습니다. 내 프로젝트로 남길까요?", "남기기", "버리기", "취소"); return k == 0 ? KeepGuest() : k == 1; } if (!E.Dirty || (E.P.Media.Count == 0 && E.P.Dur == 0)) return true; int c = Dialogs.Choose(this, "저장하지 않은 편집이 있습니다. 저장할까요?", "저장", "저장 안 함", "취소"); return c == 0 ? Save(false) : c == 1; }
         public void OpenFile(string p) { if (!Leave()) return; try { E.Open(p); _tl.Fit(); int n = E.P.Media.Count(m => m.Missing); if (n > 0) { Note(I18n.F("찾을 수 없는 파일이 {0}개 있습니다. 미디어 선반에서 다시 연결하세요.", n)); if (!DevShot.On) BeginInvoke(new Action(RelinkAll)); } } catch (Exception ex) { Dialogs.Error(this, ex.Message, "열 수 없음"); } }
         void OpenMenu()
@@ -104,7 +106,8 @@ namespace EditNow
         }
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
-            if (!_rebuild && e.CloseReason == CloseReason.UserClosing && !DevShot.On) { if (Queue.Running && !Dialogs.Confirm(this, "내보내기 대기열이 아직 끝나지 않았습니다. 닫으면 멈춥니다. 닫을까요?", "닫기")) { e.Cancel = true; return; } if (!Leave()) { e.Cancel = true; return; } } base.OnFormClosing(e); if (e.Cancel) return; _closing = true; if (_rebuild) return; _tick.Stop(); E.Pause(); AutoSave.Clear(); Cache.Quit(); if (E.Player != IntPtr.Zero) { En.en_close(E.Player); E.Player = IntPtr.Zero; } if (e.CloseReason == CloseReason.UserClosing && !Kit.Relaunching && Updater.Pending != null && Updater.AutoInstall && !DevShot.On) Updater.ApplyPending(false);
+            if (!_rebuild && e.CloseReason == CloseReason.UserClosing && !DevShot.On) { if (Queue.Running && !Dialogs.Confirm(this, "내보내기 대기열이 아직 끝나지 않았습니다. 닫으면 멈춥니다. 닫을까요?", "닫기")) { e.Cancel = true; return; } if (!Leave()) { e.Cancel = true; return; } } base.OnFormClosing(e); if (e.Cancel) return; if (e.CloseReason == CloseReason.WindowsShutDown && !_rebuild) { if (Unsaved) AutoSave.Now(E); return; }   // 다른 앱이 종료를 막으면 계속 써야 하므로 여기서는 담아 두기만
+            _closing = true; if (_rebuild) return; _tick.Stop(); E.Pause(); if (e.CloseReason != CloseReason.UserClosing && Unsaved && !DevShot.On) AutoSave.Now(E); else AutoSave.Clear(); Cache.Quit(); if (E.Player != IntPtr.Zero) { En.en_close(E.Player); E.Player = IntPtr.Zero; } if (e.CloseReason == CloseReason.UserClosing && !Kit.Relaunching && Updater.Pending != null && Updater.AutoInstall && !DevShot.On) Updater.ApplyPending(false);
         }
 
         // ── 메뉴 ──
@@ -153,8 +156,14 @@ namespace EditNow
         static bool _asked;
         public static void Offer(IWin32Window owner)
         {
-            if (_asked) return; _asked = true; var l = Orphans(); if (l.Count == 0) return; string f = l[0], o = OrigOf(f); int c = Dialogs.Choose(owner, I18n.F("지난번에 CutSmith 가 갑자기 꺼져 저장하지 못한 편집이 있습니다.\n\n{0} · {1}", o == null ? I18n.T("새 프로젝트") : Path.GetFileName(o), File.GetLastWriteTime(f).ToString("g")), "되살리기", "버리기"); if (c < 0) return;
-            if (c == 0) try { Ed.I.Recover(f, o); Now(Ed.I); } catch (Exception ex) { Dialogs.Error(owner, ex.Message); return; } foreach (var x in l) foreach (var y in new[] { x, x + ".path" }) try { File.Delete(y); } catch { }
+            if (_asked) return; _asked = true; if (Ed.I.Dirty && Ed.I.P.Media.Count > 0) return;   // 영상을 열며 켰다: 다음에 켤 때 묻는다
+            try { if (File.Exists(FileP)) foreach (var x in new[] { "", ".path" }) File.Move(FileP + x, Path.Combine(Dir, "x" + DateTime.UtcNow.Ticks + ".enow" + x)); } catch { }   // 번호가 같은 옛 프로세스의 것
+            // 창이 여러 개였으면 하나씩 묻는다. 고르지 않은 것은 지우지 않는다
+            var l = Orphans(); for (int i = 0; i < l.Count; i++)
+            {
+                string f = l[i], o = OrigOf(f); int left = l.Count - i - 1, c = Dialogs.Choose(owner, I18n.F("지난번에 CutSmith 가 갑자기 꺼져 저장하지 못한 편집이 있습니다.\n\n{0} · {1}", o == null ? I18n.T("새 프로젝트") : Path.GetFileName(o), File.GetLastWriteTime(f).ToString("g")) + (left > 0 ? "\n\n" + I18n.F("이것 말고도 {0}개가 더 있습니다. 하나를 되살리면 나머지는 다음에 켤 때 다시 묻습니다.", left) : ""), "되살리기", "버리기"); if (c < 0) return;
+                if (c == 0) try { Ed.I.Recover(f, o); Now(Ed.I); } catch (Exception ex) { Dialogs.Error(owner, ex.Message); continue; } foreach (var y in new[] { f, f + ".path" }) try { File.Delete(y); } catch { } if (c == 0) return;
+            }
         }
     }
 }

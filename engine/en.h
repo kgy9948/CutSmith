@@ -177,7 +177,7 @@ struct VideoReader
     bool ensure(GpuP g, const std::string& p);
 private:
     bool openDec(bool sw); FrameP decode(tick want); FrameP upload(AVFrame* f); bool seek(tick t); void keep(FrameP f, bool back); void closeDec(); FrameP step(tick want);
-    bool gotAny = false; int64_t genPts = 0;
+    bool gotAny = false; int64_t genPts = 0; int needKey = 0;   // needKey: 첫 키프레임까지 건너뛸 조각 수
 };
 struct ReaderPool
 {
@@ -187,6 +187,8 @@ struct ReaderPool
     void clear(); void drop(const std::string& path);
 };
 bool isImagePath(const std::string& p);
+int seekKey(AVFormatContext* f, int si, int64_t ts);   // ts 를 풀 수 있는 키프레임 앞으로. 2 = 키프레임을 확인함, 1 = 옮기기만 함, 0 = 실패
+bool seekGuess(const AVFormatContext* f);
 
 // ── 소리 읽기 ──
 struct AudioReader

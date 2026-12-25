@@ -41,7 +41,7 @@ static void cra2bla(uint8_t* d, int n) { for (int i = 0; i + 4 < n; i++) if (!d[
 static int reencode(const std::string& path, const Src& s, tick a, tick b, tick outAt, Out& o, std::string& err)
 {
     AVFormatContext* f = nullptr; if (avformat_open_input(&f, path.c_str(), nullptr, nullptr) < 0) return -1; avformat_find_stream_info(f, nullptr); for (unsigned i = 0; i < f->nb_streams; i++) if ((int)i != s.v) f->streams[i]->discard = AVDISCARD_ALL; auto* st = f->streams[s.v]; auto* cp = st->codecpar; bool hevc = cp->codec_id == AV_CODEC_ID_HEVC;
-    AVCodecContext* d = avcodec_alloc_context3(avcodec_find_decoder(cp->codec_id)); avcodec_parameters_to_context(d, cp); d->pkt_timebase = st->time_base; d->thread_count = std::min(8u, std::thread::hardware_concurrency()); int cnt = 0; AVCodecContext* e = nullptr; AVPacket *p = av_packet_alloc(), *ep = av_packet_alloc(); AVFrame* fr = av_frame_alloc(); int64_t ts = av_rescale_q(std::max<tick>(0, a) + s.s0, TB_TICK, st->time_base); bool bad = avcodec_open2(d, d->codec, nullptr) < 0; av_seek_frame(f, s.v, ts, AVSEEK_FLAG_BACKWARD); const tick eps = TPS / 1000;
+    AVCodecContext* d = avcodec_alloc_context3(avcodec_find_decoder(cp->codec_id)); avcodec_parameters_to_context(d, cp); d->pkt_timebase = st->time_base; d->thread_count = std::min(8u, std::thread::hardware_concurrency()); int cnt = 0; AVCodecContext* e = nullptr; AVPacket *p = av_packet_alloc(), *ep = av_packet_alloc(); AVFrame* fr = av_frame_alloc(); int64_t ts = av_rescale_q(std::max<tick>(0, a) + s.s0, TB_TICK, st->time_base); bool bad = avcodec_open2(d, d->codec, nullptr) < 0; seekKey(f, s.v, ts); const tick eps = TPS / 1000;
     auto rx = [&](AVFrame* x) { int r = avcodec_send_frame(e, x); if (r < 0) { bad = true; err = averr(r); return; } while (avcodec_receive_packet(e, ep) >= 0) { AVPacket* q = av_packet_clone(ep); q->pts = outAt + (ep->pts - a); q->duration = s.fdur; q->dts = AV_NOPTS_VALUE; if (!o.video(q)) { bad = true; err = o.err; } av_packet_unref(ep); } };
     bool done = false, eof = false; while (!done && !bad)
     {
@@ -80,12 +80,12 @@ int losslessCut(const J& job, ProgressFn cb, void* user)
     for (size_t gi = 0; gi < segs.size() && !fail && !cancel; gi++)
     {
         std::string path = segs[gi].str("src"); Src& s = *S[path]; tick in = segs[gi].tk("in"), end = segs[gi].tk("out"); if (end <= in) continue; tick copyFrom = in, segIn = in, segOut = end; bool allEnc = false;
-        auto seekTo = [&](tick t) { int si = s.v >= 0 ? s.v : s.a[0]; int64_t ts = av_rescale_q(std::max<tick>(0, t) + s.s0, TB_TICK, s.f->streams[si]->time_base); if (av_seek_frame(s.f, si, ts, AVSEEK_FLAG_BACKWARD) < 0) avformat_seek_file(s.f, -1, INT64_MIN, 0, INT64_MAX, 0); if (s.bsf) av_bsf_flush(s.bsf); };
+        auto seekTo = [&](tick t) { int si = s.v >= 0 ? s.v : s.a[0]; int64_t ts = av_rescale_q(std::max<tick>(0, t) + s.s0, TB_TICK, s.f->streams[si]->time_base); if (s.v >= 0 ? !seekKey(s.f, si, ts) : av_seek_frame(s.f, si, ts, AVSEEK_FLAG_BACKWARD) < 0) avformat_seek_file(s.f, -1, INT64_MIN, 0, INT64_MAX, 0); if (s.bsf) av_bsf_flush(s.bsf); };
         auto annex = [&](AVPacket* k) { if (!annexb) return true; if (av_bsf_send_packet(s.bsf, k) < 0) return false; return av_bsf_receive_packet(s.bsf, k) >= 0; };
         if (s.v >= 0)
         {
             // 시작 키프레임 찾기
-            tick k0 = INT64_MIN, k1 = INT64_MIN; seekTo(in); int guard = 0; while (av_read_frame(s.f, p) >= 0) { if (p->stream_index == s.v && p->flags & AV_PKT_FLAG_KEY && p->pts != AV_NOPTS_VALUE) { tick t = s.T(p->pts, s.v); bool ok = true; if (smart) { ok = annex(p); int n = nalType(p->data, p->size, hevc); ok = ok && (hevc ? n >= 16 && n <= 21 : n == 5); } if (t <= in + eps) { if (ok) k0 = t; } else if (ok) { k1 = t; av_packet_unref(p); break; } if (!ok && ++guard > 40) { av_packet_unref(p); break; } } bool past = p->stream_index == s.v && p->pts != AV_NOPTS_VALUE && s.T(p->pts, s.v) > end + 2 * TPS; bool stopKey = !smart && k0 != INT64_MIN && p->stream_index == s.v && !(p->flags & AV_PKT_FLAG_KEY); av_packet_unref(p); if (past || stopKey) break; }
+            tick k0 = INT64_MIN, k1 = INT64_MIN; seekTo(in); int guard = 0; while (av_read_frame(s.f, p) >= 0) { if (p->stream_index == s.v && p->flags & AV_PKT_FLAG_KEY && p->pts != AV_NOPTS_VALUE) { tick t = s.T(p->pts, s.v); bool ok = true; if (smart) { ok = annex(p); int n = nalType(p->data, p->size, hevc); ok = ok && (hevc ? n >= 16 && n <= 21 : n == 5); } if (t <= in + eps) { if (ok) k0 = t; } else if (ok) { k1 = t; av_packet_unref(p); break; } if (!ok && ++guard > 40) { av_packet_unref(p); break; } } bool past = p->stream_index == s.v && p->pts != AV_NOPTS_VALUE && s.T(p->pts, s.v) > end + 2 * TPS; bool stopKey = !smart && !seekGuess(s.f) && k0 != INT64_MIN && p->stream_index == s.v && !(p->flags & AV_PKT_FLAG_KEY); av_packet_unref(p); if (past || stopKey) break; }
             if (!smart) { if (k0 == INT64_MIN) k0 = k1 == INT64_MIN ? 0 : k1; copyFrom = segIn = k0; }
             else if (k0 != INT64_MIN && in - k0 <= eps) copyFrom = segIn = k0; else if (k1 == INT64_MIN || k1 >= end - eps) allEnc = true; else copyFrom = k1;
         }
@@ -111,6 +111,7 @@ int losslessCut(const J& job, ProgressFn cb, void* user)
         if (!fail) audioOut(segOut); for (auto& q : aq) for (auto* k : q) av_packet_free(&k); outT = base + (segOut - segIn); real.push_back({segIn, segOut}); doneT += end - in; if (cb && cb(sec(doneT) / std::max(0.001, sec(total)), "copy", user)) cancel = true;
     }
     av_packet_free(&p); if (!fail && !cancel && !o.flush()) { fail = true; err = o.err; } if (!fail && !cancel && (r = av_write_trailer(o.o)) < 0) { fail = true; err = averr(r); } avio_closep(&o.o->pb);
+    if (!fail && !cancel && s0.v >= 0 && copied + encoded == 0) { fail = true; err = "영상 프레임을 하나도 읽지 못함"; }
     if (fail || cancel) { DeleteFileW(wide(part).c_str()); if (fail) setErr("무손실 내보내기: %s", err.c_str()); return cancel ? 1 : -1; }
     gInfo = "{\"mode\":\"" + std::string(smart ? "smart" : "key") + "\",\"copied\":" + std::to_string(copied) + ",\"encoded\":" + std::to_string(encoded) + ",\"dur\":" + std::to_string(outT) + ",\"segs\":["; for (size_t i = 0; i < real.size(); i++) gInfo += (i ? ",[" : "[") + std::to_string(real[i].first) + "," + std::to_string(real[i].second) + "]"; gInfo += "]}"; return outDone(part, out) ? 0 : -1;
 }
