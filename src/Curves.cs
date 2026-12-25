@@ -27,7 +27,7 @@ namespace EditNow
         void Ease_() { var p = Par; int v = p?.K != null && G.Sel >= 0 && G.Sel < p.K.Count ? p.K[G.Sel].Ease : -1; if (_e.SelectedIndex != v) _e.SelectedIndex = v; } public void Picked() { _busy = true; Ease_(); _busy = false; }
         public void SetEase(int k) { var p = Par; if (p?.K == null || k < 0) return; E.Do("키프레임 빠르기", () => { for (int i = 0; i < p.K.Count; i++) if (G.Sel < 0 || i == G.Sel) { var q = p.K[i]; q.Ease = k; p.K[i] = q; } }); }
         public void DelKey() { var p = Par; if (p?.K == null || G.Sel < 0 || G.Sel >= p.K.Count) return; E.Do("키프레임 지우기", () => { double v = p.K[G.Sel].V; p.K.RemoveAt(G.Sel); if (p.K.Count == 0) { p.V = v; p.K = null; } }); G.Sel = -1; G.Refit(); }
-        protected override bool ProcessCmdKey(ref Message m, Keys k) { if (k == Keys.Delete) { DelKey(); return true; } if (k == Keys.Escape || k == Keys.F6) { Close(); return true; } if (k == (Keys.Control | Keys.Z)) { E.Undo(); return true; } if (k == (Keys.Control | Keys.Y)) { E.Redo(); return true; } return base.ProcessCmdKey(ref m, k); }
+        protected override bool ProcessCmdKey(ref Message m, Keys k) { if (k == Keys.Delete) { DelKey(); return true; } k = Keymap.Real(ref m, k); if (k == Keys.Escape || Keymap.Is("curve", k)) { Close(); return true; } if (Keymap.Is("undo", k)) { E.Undo(); return true; } if (Keymap.Is("redo", k)) { E.Redo(); return true; } return base.ProcessCmdKey(ref m, k); }
 
         public sealed class Graph : Control
         {

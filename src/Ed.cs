@@ -27,15 +27,15 @@ namespace EditNow
         public void Reopen() { Pause(); if (Player != IntPtr.Zero) { En.en_close(Player); Player = IntPtr.Zero; } En.Reinit(); OpenPlayer(); long t = _now; Fire(); Seek(t); Reopened?.Invoke(); }
         public event Action Reopened;
         public void ApplyPlayer() { if (Player == IntPtr.Zero) return; En.en_device(Player, Prefs.OutDev); En.en_set(Player, Prefs.Quality, Prefs.UseProxy ? 1 : 0, (float)Prefs.Volume, Prefs.Readers, Prefs.CacheMB); }
-        public void Push() { if (Player != IntPtr.Zero && En.en_timeline(Player, ViewJson()) != 0) Kit.Log("타임라인 전달 실패: " + En.Error); }
+        public void Push() { if (Player != IntPtr.Zero && En.en_timeline(Player, ViewJson()) != 0) Kit.Log("타임라인 전달 실패: " + En.Error); if (LoopOn) ApplyLoop(); }
         public void Seek(long t, bool snap = true) { t = Math.Max(0, Math.Min(snap ? P.Snap(t) : t, P.Dur)); if (P.Dur > 0 && t >= P.Dur && !Playing) t = P.Dur; Now = t; if (Player != IntPtr.Zero) En.en_seek(Player, t >= P.Dur && P.Dur > 0 ? P.Dur - P.Frame : t); }
-        public void Play(double rate = 1) { if (Player == IntPtr.Zero || P.Dur == 0) return; if (rate > 0 && _now >= P.Dur - P.Frame) { Now = 0; En.en_seek(Player, 0); } Rate = rate; Playing = true; En.en_play(Player, rate); NowChanged?.Invoke(); }
+        public void Play(double rate = 1) { if (Player == IntPtr.Zero || P.Dur == 0) return; if (rate > 0 && _now >= P.Dur - P.Frame) { Now = 0; En.en_seek(Player, 0); } _stopAt = -1; Rate = rate; Playing = true; En.en_play(Player, rate); NowChanged?.Invoke(); }
         public void Pause() { if (!Playing) return; Playing = false; if (Player != IntPtr.Zero) { En.en_pause(Player); En.en_state(Player, out var s); Now = P.Snap(s.Pos); } NowChanged?.Invoke(); }
         public void Toggle() { if (Playing) Pause(); else Play(); }
         /// <summary>화면 타이머가 부른다: 재생 위치를 따라간다</summary>
         /// <summary>엔진의 전체 소리 최고값은 읽는 순간 지워지므로 여기서만 읽어 모아 둔다</summary>
         public float PeakL, PeakR;
-        public void Poll() { if (!Playing || Player == IntPtr.Zero) return; En.en_state(Player, out var s); PeakL = Math.Max(PeakL, s.L); PeakR = Math.Max(PeakR, s.R); if (s.Playing == 0) { Playing = false; Now = s.Pos >= P.Dur - P.Frame * 3 / 2 && Rate > 0 ? P.Dur : s.Pos; NowChanged?.Invoke(); return; } Now = s.Pos; }
+        public void Poll() { if (!Playing || Player == IntPtr.Zero) return; En.en_state(Player, out var s); PeakL = Math.Max(PeakL, s.L); PeakR = Math.Max(PeakR, s.R); if (_stopAt > 0 && s.Pos >= _stopAt - P.Frame) { long to = _stopAt; _stopAt = -1; Pause(); Seek(to); return; } if (s.Playing == 0) { Playing = false; Now = s.Pos >= P.Dur - P.Frame * 3 / 2 && Rate > 0 ? P.Dur : s.Pos; NowChanged?.Invoke(); return; } Now = s.Pos; }
 
         // ── 바꾸기 틀 ──
         /// <summary>프로젝트를 바꾸고 되돌리기에 기록한다. what = 되돌리기 이름</summary>

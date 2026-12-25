@@ -24,7 +24,7 @@ namespace EditNow
         protected override void OnMouseDown(MouseEventArgs e) { Focus(); int i = At(e.Y); if (i < 0) return; var c = _l[i]; E.Pause(); if (ModifierKeys == Keys.Control) E.SelToggle(c.Id); else if (ModifierKeys == Keys.Shift && E.Sel.Count > 0) { int j = _l.FindIndex(x => E.Sel.Contains(x.Id)); if (j >= 0) E.Select(_l.Skip(Math.Min(i, j)).Take(Math.Abs(i - j) + 1).Select(x => x.Id).ToArray()); } else E.Select(c.Id); E.Seek(c.Start); if (e.Clicks == 2) Edit?.Invoke(); }
         protected override void OnPaint(PaintEventArgs e)
         {
-            var g = e.Graphics; var t = T.Cur; if (_l.Count == 0) { TextRenderer.DrawText(g, I18n.T("T 를 누르면 지금 선에 자막이 들어갑니다.\nSRT · ASS 파일은 창에 끌어다 놓으세요."), t.Font, new Rectangle(T.Dpi(14), T.Dpi(20), Width - T.Dpi(28), Height), t.SubText, TextFormatFlags.WordBreak); return; }
+            var g = e.Graphics; var t = T.Cur; if (_l.Count == 0) { TextRenderer.DrawText(g, (Keymap.Of("title") == "" ? "" : I18n.F("{0} 를 누르면 지금 선에 자막이 들어갑니다.", Keymap.Of("title")) + "\n") + I18n.T("SRT · ASS 파일은 창에 끌어다 놓으세요."), t.Font, new Rectangle(T.Dpi(14), T.Dpi(20), Width - T.Dpi(28), Height), t.SubText, TextFormatFlags.WordBreak); return; }
             for (int i = Math.Max(0, _sy / RowH); i < _l.Count && i * RowH - _sy < Height; i++)
             {
                 var c = _l[i]; var r = new Rectangle(T.Dpi(8), i * RowH - _sy, Width - T.Dpi(16), RowH - T.Dpi(3)); bool sel = E.Sel.Contains(c.Id); if (sel || i == _hot || c.Id == _cur) using (var p = Theme.RoundRect(r, T.Dpi(7))) using (var b = new SolidBrush(sel ? Kit.Mix(BackColor, t.Accent, .22) : c.Id == _cur ? Kit.Mix(BackColor, t.Accent, .10) : t.Hover)) { g.SmoothingMode = SmoothingMode.AntiAlias; g.FillPath(b, p); }

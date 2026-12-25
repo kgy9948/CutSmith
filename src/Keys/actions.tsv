@@ -1,0 +1,121 @@
+play	보기	Cuts	재생 · 멈춤	재생	Play	Space	Space
+rev	보기	Cuts	거꾸로 재생 (다시 누르면 더 빠르게)	거꾸로	Reverse	H	J
+stop	보기	Cuts	멈춤	멈춤	Stop	K	K
+ff	보기	Cuts	재생 (다시 누르면 더 빠르게)	재생+	Play+	L	L
+slowrev	보기	Cuts	천천히 거꾸로 재생	천천히◀	Slow ◀		Shift+J
+slow	보기	Cuts	천천히 재생	천천히▶	Slow ▶		Shift+L
+fastrev	보기	Cuts	빠르게 거꾸로 재생	빠르게◀	Fast ◀		
+fast	보기	Cuts	빠르게 재생	빠르게▶	Fast ▶		
+playrange	보기	Cuts	표시한 구간 재생	구간 재생	Play range		Shift+Space
+loop	보기	Cuts	되풀이 재생 켜기 · 끄기	되풀이	Loop		Ctrl+L
+back1	보기	Cuts	한 프레임 뒤로	◀ 1프레임	◀ 1 frame	Left	A / Left
+fwd1	보기	Cuts	한 프레임 앞으로	1프레임 ▶	1 frame ▶	Right	D / Right
+back5	보기	Cuts	5프레임 뒤로	◀ 5프레임	◀ 5 fr		
+fwd5	보기	Cuts	5프레임 앞으로	5프레임 ▶	5 fr ▶		
+back10f	보기	Cuts	10프레임 뒤로	◀ 10프레임	◀ 10 fr		
+fwd10f	보기	Cuts	10프레임 앞으로	10프레임 ▶	10 fr ▶		
+back10	보기	Cuts	1초 뒤로	◀ 1초	◀ 1 s	Shift+Left	Shift+A / Shift+Left
+fwd10	보기	Cuts	1초 앞으로	1초 ▶	1 s ▶	Shift+Right	Shift+D / Shift+Right
+prev	보기	Cuts	이전 이음매	◀ 이음매	◀ Cut	Up	Z / Up
+next	보기	Cuts	다음 이음매	이음매 ▶	Cut ▶	Down	C / Down
+home	보기	Cuts	맨 앞	맨 앞	Start	Home	Shift+Z / Home
+end	보기	Cuts	맨 끝	맨 끝	End	End	Shift+C / End
+full	보기	Cuts	전체 화면	전체 화면	Full screen	F11	F11
+split	자르기	Cuts	지금 선에서 나누기	나누기	Split	S / Ctrl+B	S / Ctrl+B
+splitall	자르기	Edits	모든 트랙 나누기	모두 나누기	Split all	Shift+S	Shift+S
+head	자르기	Cuts	지금 선 앞쪽 지우기	앞 지우기	Trim before	Q	Q
+tail	자르기	Cuts	지금 선 뒤쪽 지우기	뒤 지우기	Trim after	W	E
+headgap	자르기	Edits	지금 선 앞쪽 지우고 빈자리 남기기	앞 비우기	Clear before		Shift+Q
+tailgap	자르기	Edits	지금 선 뒤쪽 지우고 빈자리 남기기	뒤 비우기	Clear after		Shift+E
+del	자르기	Cuts	고른 클립 지우기	지우기	Delete	Delete / Backspace	X / Delete / Backspace
+lift	자르기	Edits	빈자리 남기고 지우기	비우기	Lift	Shift+Delete	Shift+X / Shift+Delete
+join	자르기	Cuts	이음매 합치기	합치기	Join	J	Shift+B
+rolltonow	자르기	Edits	가까운 이음매를 지금 선으로	이음매 당기기	Seam to Now		
+rolll	자르기	Edits	이음매 한 프레임 앞으로 (롤)	◀ 롤	◀ Roll	Ctrl+,	Alt+Q
+rollr	자르기	Edits	이음매 한 프레임 뒤로 (롤)	롤 ▶	Roll ▶	Ctrl+.	Alt+E
+slipl	자르기	Edits	내용 한 프레임 앞으로 (슬립)	◀ 슬립	◀ Slip	Alt+,	Alt+Shift+A
+slipr	자르기	Edits	내용 한 프레임 뒤로 (슬립)	슬립 ▶	Slip ▶	Alt+.	Alt+Shift+D
+slidel	자르기	Edits	자리 옮기기 한 프레임 앞으로 (슬라이드)	◀ 슬라이드	◀ Slide	Ctrl+Alt+,	
+slider	자르기	Edits	자리 옮기기 한 프레임 뒤로 (슬라이드)	슬라이드 ▶	Slide ▶	Ctrl+Alt+.	
+nudgel	자르기	Edits	고른 클립을 한 프레임 앞으로	◀ 밀기	◀ Nudge		Alt+A
+nudger	자르기	Edits	고른 클립을 한 프레임 뒤로	밀기 ▶	Nudge ▶		Alt+D
+nudgel5	자르기	Edits	고른 클립을 5프레임 앞으로	◀ 밀기 5	◀ Nudge 5		
+nudger5	자르기	Edits	고른 클립을 5프레임 뒤로	밀기 5 ▶	Nudge 5 ▶		
+nudgel10	자르기	Edits	고른 클립을 10프레임 앞으로	◀ 밀기 10	◀ Nudge 10		
+nudger10	자르기	Edits	고른 클립을 10프레임 뒤로	밀기 10 ▶	Nudge 10 ▶		
+mvl	자르기	Cuts	순서를 앞으로 옮기기	◀ 순서	◀ Move	Alt+Left	Alt+Z / Alt+Left
+mvr	자르기	Cuts	순서를 뒤로 옮기기	순서 ▶	Move ▶	Alt+Right	Alt+C / Alt+Right
+snap	자르기	Cuts	달라붙기 켜기 · 끄기	달라붙기	Snapping		N
+in	구간 · 표시	Edits	시작 표시	시작 표시	Mark in	I	I
+out	구간 · 표시	Edits	끝 표시	끝 표시	Mark out	O	O
+range	구간 · 표시	Edits	구간 표시 (처음엔 시작, 다시 누르면 끝)	구간 표시	Mark range		R
+markclip	구간 · 표시	Edits	지금 클립만큼 구간 표시	클립 구간	Mark clip		
+goin	구간 · 표시	Edits	시작 표시로 가기	시작으로	To in		Shift+I
+goout	구간 · 표시	Edits	끝 표시로 가기	끝으로	To out		Shift+O
+clearin	구간 · 표시	Edits	시작 표시 지우기	시작 해제	Clear in		
+clearout	구간 · 표시	Edits	끝 표시 지우기	끝 해제	Clear out		
+marks0	구간 · 표시	Edits	시작 · 끝 표시 지우기	구간 해제	Clear range	Shift+X	Shift+R
+rangedel	구간 · 표시	Edits	표시한 구간 지우고 당기기	구간 지우기	Cut range		Alt+X
+rangelift	구간 · 표시	Edits	표시한 구간 비우기	구간 비우기	Lift range		Alt+Shift+X
+mark	구간 · 표시	Cuts	표시 넣기 · 빼기	깃발	Marker	M	F / M
+nextmark	구간 · 표시	Cuts	다음 표시로	깃발 ▶	Marker ▶		Shift+F
+prevmark	구간 · 표시	Cuts	이전 표시로	◀ 깃발	◀ Marker		Alt+F
+srcins	원본에서 넣기	Edits	고른 원본을 지금 자리에 끼워 넣기	끼워 넣기	Insert		
+srcover	원본에서 넣기	Edits	고른 원본으로 덮어쓰기	덮어쓰기	Overwrite		
+srcend	원본에서 넣기	Edits	고른 원본을 끝에 잇기	끝에 잇기	Append		
+srcup	원본에서 넣기	Edits	고른 원본을 위에 겹치기	위에 겹치기	Overlay		
+still	장면 캡처	Cuts	지금 화면을 담아 타임라인에 넣기	장면 캡처	Capture	F	W
+stillover	장면 캡처	Edits	지금 화면을 담아 위에 겹치기	겹쳐 캡처	Capture over	Shift+F	Shift+W
+stillprev	장면 캡처	Edits	고른 장면을 앞 프레임으로 다시 찍기	◀ 다시 찍기	◀ Retake	Ctrl+Left	Ctrl+Left
+stillnext	장면 캡처	Edits	고른 장면을 뒤 프레임으로 다시 찍기	다시 찍기 ▶	Retake ▶	Ctrl+Right	Ctrl+Right
+stillcopy	장면 캡처	Cuts	지금 화면을 클립보드로 복사	화면 복사	Copy frame	Ctrl+Shift+C	Ctrl+Shift+C
+undo	편집	Cuts	되돌리기	되돌리기	Undo	Ctrl+Z	Ctrl+Z
+redo	편집	Cuts	다시 하기	다시 하기	Redo	Ctrl+Y / Ctrl+Shift+Z	Ctrl+Y / Ctrl+Shift+Z
+copy	편집	Cuts	복사	복사	Copy	Ctrl+C	Ctrl+C
+cut	편집	Cuts	잘라내기	잘라내기	Cut	Ctrl+X	Ctrl+X
+paste	편집	Cuts	지금 선에 붙여넣기	붙여넣기	Paste	Ctrl+V	Ctrl+V
+look	편집	Edits	꾸밈만 붙여넣기 (효과 · 색 · 위치)	꾸밈 붙여넣기	Paste look	Ctrl+Alt+V	Ctrl+Alt+V
+dup	편집	Cuts	복제	복제	Duplicate	Ctrl+D	Ctrl+D
+all	편집	Cuts	모두 고르기	모두 고르기	Select all	Ctrl+A	Ctrl+A
+selnone	편집	Cuts	고른 것 풀기	고르기 풀기	Deselect		Shift+V
+selnow	편집	Cuts	지금 선의 클립 고르기	클립 고르기	Select clip		V
+selprev	편집	Cuts	앞 클립 고르기	◀ 고르기	◀ Select		
+selnext	편집	Cuts	뒤 클립 고르기	고르기 ▶	Select ▶		
+title	Edits	Edits	지금 선에 자막 넣기	자막	Caption	T	T
+trans	Edits	Edits	가까운 이음매에 겹쳐 바꾸기	겹쳐 바꾸기	Dissolve	D	B
+words	Edits	Edits	글로 자르기	글로 자르기	Cut by text	F5	Shift+T / F5
+branch	Edits	Edits	갈래 (다른 컷 시험하기)	갈래	Branches	F4	F4
+hop	Edits	Edits	같은 장면에서 다른 갈래로 바꿔 보기	갈래 바꾸기	Other branch	Shift+F4	Shift+F4
+nest	Edits	Edits	하나로 묶기 (중첩)	중첩	Nest	Ctrl+Shift+N	Ctrl+Shift+N
+unnest	Edits	Edits	묶음 펼치기	중첩 풀기	Unnest		
+group	Edits	Edits	묶기	묶기	Group	Ctrl+G	G / Ctrl+G
+ungroup	Edits	Edits	묶음 풀기	묶음 풀기	Ungroup	Ctrl+Shift+G	Shift+G / Ctrl+Shift+G
+multi	Edits	Edits	멀티캠 창	멀티캠	Multicam	F8	F8
+take	Edits	Edits	다음 테이크	다음 테이크	Next take	Shift+T	Alt+T
+freeze	Edits	Edits	고른 클립만 멈추기 (정지 화면)	클립 멈추기	Freeze clip		Alt+W
+detach	Edits	Edits	소리 떼어 내기	소리 떼기	Detach audio		
+volup	Edits	Edits	고른 클립 소리 1dB 크게	소리 +1	Volume +1		
+voldn	Edits	Edits	고른 클립 소리 1dB 작게	소리 −1	Volume −1		
+curve	Edits	Edits	키프레임 곡선	곡선	Curves	F6	F6
+narr	Edits	Edits	내레이션 녹음	내레이션	Narrate	F7	F7
+rec	Edits	Edits	화면 · 웹캠 녹화	녹화	Record	Shift+F7	Shift+F7
+likewise	LABS	Edits	방금 한 것 따라 하기	따라 하기	Do the same	Ctrl+Shift+D	Ctrl+Shift+D
+tab1	화면	Edits	미디어 보기	미디어	Media	Ctrl+1	Ctrl+1
+tab2	화면	Edits	자막 보기	자막 탭	Captions	Ctrl+2	Ctrl+2
+tab3	화면	Edits	믹서 보기	믹서	Mixer	Ctrl+3	Ctrl+3
+tab4	화면	Acts	효과 보기	효과	Effects	Ctrl+4	Ctrl+4
+scope	화면	Cuts	스코프 (화면 분석)	스코프	Scopes	F9	F9
+zin	화면	Cuts	크게 보기	크게	Zoom in	= / Num+	= / Num+
+zout	화면	Cuts	작게 보기	작게	Zoom out	- / Num-	- / Num-
+fit	화면	Cuts	전체 보기	전체 보기	Fit	Shift+Z	`
+set	화면	Cuts	설정	설정	Settings	Ctrl+,	Ctrl+,
+keys	화면	Cuts	단축키 고르기와 바꾸기	단축키	Shortcuts		Ctrl+Alt+K
+sheet	화면	Cuts	단축키 그림 보기	키 그림	Key map		F1
+new	파일	Cuts	새 프로젝트	새로 만들기	New	Ctrl+N	Ctrl+N
+newseq	파일	Edits	새 타임라인	새 타임라인	New timeline		
+open	파일	Cuts	프로젝트 열기	열기	Open	Ctrl+O	Ctrl+O
+save	파일	Cuts	프로젝트 저장	저장	Save	Ctrl+S	Ctrl+S
+saveas	파일	Cuts	다른 이름으로 저장	다른 이름	Save as	Ctrl+Shift+S	Ctrl+Shift+S
+import	파일	Cuts	파일 가져오기	가져오기	Import	Ctrl+I	Ctrl+I
+export	파일	Cuts	내보내기	내보내기	Export	Ctrl+E	Ctrl+E
+shot	파일	Cuts	지금 화면을 사진으로 저장	사진 저장	Save frame	Ctrl+Shift+E	Ctrl+Shift+E

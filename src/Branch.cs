@@ -109,7 +109,7 @@ namespace EditNow
             _split.Enabled = Other > 0; if (E.ViewSeq > 0 && E.ViewSeq != Other) E.SetViewSeq(_split.Checked ? Other : 0); _split.Checked = E.ViewSeq > 0; _busy = false; var o = Oth(); var hs = o == null ? new List<Hunk>() : E.Diff(E.P.Cur, o, out _); _l.Set(o, hs, f.Count > 1);
             double d = o == null ? 0 : (E.P.Cur.Main.End - o.Main.End) / (double)En.TPS; _s.Text = o == null ? "" : I18n.F("'{0}' 과 다른 곳 {1}군데 · 길이 차이 {2}초", Names.Keep(E.BranchName(o)), hs.Count, (d > 0 ? "+" : "") + d.ToString("0.0")) + "\n" + I18n.T("본편과 겹친 화면 · 자막을 견줍니다. 소리 트랙만 다른 것은 나오지 않습니다.");
         }
-        protected override bool ProcessCmdKey(ref Message m, Keys k) { if (k == Keys.Escape || k == Keys.F4) { Close(); return true; } if (k == (Keys.Control | Keys.Z)) { E.Undo(); return true; } if (k == (Keys.Control | Keys.Y)) { E.Redo(); return true; } if (k == Keys.Space) { E.Toggle(); return true; } return base.ProcessCmdKey(ref m, k); }
+        protected override bool ProcessCmdKey(ref Message m, Keys k) { k = Keymap.Real(ref m, k); if (k == Keys.Escape || Keymap.Is("branch", k)) { Close(); return true; } if (Keymap.Is("undo", k)) { E.Undo(); return true; } if (Keymap.Is("redo", k)) { E.Redo(); return true; } if (Keymap.Is("hop", k)) { E.Hop(); return true; } if (Keymap.Is("play", k)) { E.Toggle(); return true; } return base.ProcessCmdKey(ref m, k); }
     }
     public sealed class HunkList : Control
     {

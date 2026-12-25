@@ -1169,3 +1169,152 @@ Edits 로 바꾸고 넣기	Switch to Edits and add
 사용하기	Use this
 클립 하나를 고친 뒤 다른 클립들을 고르고 {0} 를 누르면 효과 · 색 · 빠르기 · 자르기 같은 것을 똑같이 합니다. 나누기와 자리 옮기기는 따라 하지 않습니다.	Change one clip, select other clips and press {0}: effects, colour, speed, trims and the like are repeated on them. Splits and moves on the timeline are not repeated.
 클립을 오른쪽 클릭하면 나오는 메뉴에서, 지금 화면과 색과 구도가 닮은 장면을 넣어 둔 파일들에서 찾습니다. 무엇이 찍혔는지는 알지 못하고, 원본을 듬성듬성 살펴보므로 짧은 장면은 놓칠 수 있습니다.	Right-click a clip to search your imported files for scenes with similar colours and layout. It does not know what is in the picture, and it samples the files sparsely, so short scenes may be missed.
+표시한 구간을 되풀이해 재생합니다.	Looping the marked range.
+처음부터 끝까지 되풀이해 재생합니다.	Looping from start to end.
+되풀이 재생을 껐습니다.	Looping is off.
+시작 · 끝 표시로 구간을 먼저 정하세요.	Mark a range first, with a start and an end.
+앞 비우기	Clear before
+뒤 비우기	Clear after
+지금 선까지 옮길 수 있는 이음매가 없습니다.	No cut can be moved to the Now line.
+본편의 클립은 하나씩만 밀 수 있습니다.	Clips on the main track can only be nudged one at a time.
+옆 클립에 막혀 더 밀 수 없습니다.	The next clip is in the way.
+구간의 시작을 표시했습니다. 끝에서 한 번 더 누르세요.	Marked the start of the range. Press again at the end.
+구간 표시	Mark range
+그쪽에는 표시가 없습니다.	There are no markers that way.
+음량 {0}	Volume {0}
+가장자리에 달라붙습니다.	Snapping is on.
+달라붙기를 껐습니다.	Snapping is off.
+왼쪽 미디어에서 넣을 원본을 먼저 고르세요.	First select a source in the media list on the left.
+단축키 파일이 너무 큽니다.	The shortcut file is too large.
+빈 파일입니다.	The file is empty.
+CutSmith 단축키 파일이 아닙니다.	This is not a CutSmith shortcut file.
+읽을 수 있는 단축키 파일이 아닙니다. Premiere Pro 의 .kys, Final Cut Pro 의 .commandset, DaVinci Resolve 에서 내보낸 글 파일, Shotcut 의 설정 파일, CutSmith 의 단축키 파일을 열 수 있습니다.	This is not a shortcut file CutSmith can read. It opens Premiere Pro .kys, Final Cut Pro .commandset, text files exported from DaVinci Resolve, Shotcut settings files and CutSmith shortcut files.
+파일이 깨져 있어 읽을 수 없습니다.	The file is damaged and cannot be read.
+이 파일에는 가져올 단축키가 없습니다.	This file has no shortcuts to import.
+{0} 에는 있고 CutSmith 에는 없는 것	In {0} but not in CutSmith
+키를 누르세요…	Press a key…
+'{0}' 을 처음 키로 되돌렸습니다.	"{0}" is back to its first key.
+'{0}' 에서 {1} 를 뺐습니다.	Removed {1} from "{0}".
+'{0}' 에 쓸 키를 누르세요. Esc 는 그만두기입니다.	Press the key for "{0}". Esc cancels.
+{0} 는 Windows 나 창이 쓰는 키라 쓸 수 없습니다.	{0} belongs to Windows or the window itself and cannot be used.
+{0} 는 '{1}' 이(가) 쓰는 키입니다. 한 번 더 누르면 이쪽으로 가져오고, 다른 키를 누르면 바뀝니다.	{0} is used by "{1}". Press it again to take it over, or press another key.
+'{0}' 은 이제 {1} 입니다.	"{0}" is now {1}.
+'{0}' 에서는 뺐습니다.	Removed from "{0}".
+찾는 기능이나 키가 없습니다.	No command or key matches.
+CutSmith 에 없음	Not in CutSmith
+CutSmith 에서 더함	Added by CutSmith
+{0} 에서는 '{1}' 입니다. CutSmith 에는 없는 기능입니다.	In {0} this is "{1}". CutSmith does not have it.
+이 키를 쓰는 기능이 없습니다.	No command uses this key.
+아무 키나 눌러 보세요	Press any key
+이 키는 뭐지?  눌러서 키를 물어보세요	What does this key do?  Click, then press it
+한 프레임 앞	One frame back
+한 프레임 뒤	One frame on
+앞 이음매	Previous cut
+뒤 이음매	Next cut
+◀ 지금 선 앞	◀ Before Now
+지금 선 뒤 ▶	After Now ▶
+왼손 하나로 씁니다. Shift 는 같은 일을 더 크게, Alt 는 클립을 움직이고, Ctrl 은 저장 · 복사처럼 프로젝트 전체에 씁니다.	Made for the left hand alone. Shift does the same thing bigger, Alt moves the clip itself, and Ctrl is for the whole project, like save and copy.
+쓰던 편집기의 단축키를 그대로 고르거나, 내 것을 만들 수 있습니다. 메뉴와 풍선말도 고른 키로 바뀝니다.	Pick the shortcuts of the editor you know, or make your own. Menus and tips follow your choice.
+쓸 단축키	Shortcut set
+내 것	yours
+'{0}' 을 바탕으로 만든 내 단축키입니다.	Your own set, based on "{0}".
+내 단축키입니다.	Your own set.
+CutSmith 에 맞춰 새로 짠 단축키입니다.	Designed for CutSmith from scratch.
+1.9 까지의 단축키 그대로입니다.	Exactly the shortcuts used up to 1.9.
+{0} 의 기본 단축키를 하는 일에 맞춰 옮겼습니다. 기준: {1}.	The default shortcuts of {0}, matched by what they do. Based on: {1}.
+Mac 의 Command 는 Ctrl, Option 은 Alt 로 바꿨고, Control 은 겹치지 않을 때만 Ctrl 로 넣었습니다.	Command on the Mac became Ctrl and Option became Alt. Control became Ctrl only where that key was free.
+내 단축키	My shortcuts
+{0} (내가 바꿈)	{0} (my changes)
+복사해서 내 것 만들기	Copy to my own
+새 단축키의 이름	Name of the new set
+이름 바꾸기	Rename
+새 이름	New name
+모두 처음으로	Reset all
+바꾼 것을 모두 버리고 '{0}' 과 똑같이 되돌립니다.	Drops all your changes and makes it the same as "{0}" again.
+'{0}' 을 지웁니다.	Deletes "{0}".
+파일에서 가져오기…	Import from file…
+단축키 파일 가져오기	Import a shortcut file
+단축키 파일	Shortcut files
+가져오지 못했습니다	Could not import
+'{0}' 을 만들어 쓰고 있습니다.	Created "{0}" and switched to it.
+CutSmith 단축키	CutSmith shortcuts
+키보드 그림 · 인쇄…	Keyboard picture and print…
+기능과 키	Commands and keys
+기능 이름이나 키로 찾기 (예: 나누기, Ctrl+K)	Find by command or key (e.g. split, Ctrl+K)
+키를 누르면 바꾸고, ＋ 로 더하고, × 로 뺍니다. 글자 키는 자판에 적힌 글자를 따르고 한글이 켜져 있어도 듣습니다. 기호 키는 한국 · 미국 자판의 자리를 기준으로 합니다. 글을 적는 칸에서는 저장 · 열기 같은 파일 키만 듣습니다.	Click a key to change it, ＋ to add one and × to remove it. Letter keys follow the letters on your keyboard and work with Korean input on. Symbol keys follow the Korean and US layout. While you type in a text box, only file keys such as save and open respond.
+프로그램 이름은 각 회사의 상표입니다. CutSmith 는 그 회사들과 관계가 없습니다.	Program names are trademarks of their owners. CutSmith is not affiliated with them.
+단축키 가져오기	Import shortcuts
+새 단축키로 쓰기	Use as a new set
+{0} 에서 만든 파일	File from {0}
+가져올 키 {0}개 · 겹친 키 {1}개 · CutSmith 에 없는 기능 {2}개	Keys to import: {0} · conflicts: {1} · not in CutSmith: {2}
+읽지 못한 키 {0}개	unreadable: {0}
+Shotcut 은 바꾼 키만 적어 두므로 나머지는 Shotcut 의 기본 키로 채웠습니다.	Shotcut stores only changed keys, so the rest are its defaults.
+… 그 밖에 {0}개	… and {0} more
+겹친 키 (앞의 것을 씁니다)	Conflicts (the first one wins)
+가져올 키	Keys to import
+CutSmith 에 없는 기능	Not in CutSmith
+모두	All
+그냥	Plain
+PNG 로 저장…	Save as PNG…
+인쇄…	Print…
+키를 누르면 무엇을 하는지 알려 줍니다. Esc 로 닫습니다.	Press a key to see what it does. Esc closes.
+인쇄하지 못했습니다	Could not print
+지금까지 쓰던 것 (1.9)	As before (1.9)
+테이크 {0}개를 담았습니다. 도구 › 자르기 › 다음 테이크 (Shift+T) 로 바꿔 보세요.	Collected {0} takes. Switch with Tools › Cut › Next take (Shift+T).
+오른쪽 클릭 메뉴의 따라 하기	Do the same in the right-click menu
+쓰던 편집기가 있으면 그 단축키를 그대로 고르세요. 설정 › 단축키에서 언제든 바꿉니다	If you know another editor, pick its shortcuts. Change them any time in Settings › Shortcuts
+2. 가운데 '지금' 선에 자를 곳을 맞추고 {0} 를 누릅니다.	2. Line up the cut with the Now line and press {0}.
+가운데 '지금' 선에 자를 곳을 맞추고 {0} 키 또는 가위를 누르세요	Line up the cut with the Now line, then press {0} or the scissors
+{0} 를 누르면 지금 선에 자막이 들어갑니다.	Press {0} to add a caption at the Now line.
+SRT · ASS 파일은 창에 끌어다 놓으세요.	Drop SRT and ASS files on the window.
+천천히 거꾸로 재생	Play backwards slowly
+천천히 재생	Play slowly
+빠르게 거꾸로 재생	Play backwards fast
+빠르게 재생	Play fast
+표시한 구간 재생	Play the marked range
+되풀이 재생 켜기 · 끄기	Loop on / off
+5프레임 뒤로	5 frames back
+5프레임 앞으로	5 frames on
+10프레임 뒤로	10 frames back
+10프레임 앞으로	10 frames on
+지금 선 앞쪽 지우고 빈자리 남기기	Trim before the Now line, leave a gap
+지금 선 뒤쪽 지우고 빈자리 남기기	Trim after the Now line, leave a gap
+가까운 이음매를 지금 선으로	Move the nearest cut to the Now line
+고른 클립을 한 프레임 앞으로	Nudge selected clip one frame earlier
+고른 클립을 한 프레임 뒤로	Nudge selected clip one frame later
+고른 클립을 5프레임 앞으로	Nudge selected clip 5 frames earlier
+고른 클립을 5프레임 뒤로	Nudge selected clip 5 frames later
+고른 클립을 10프레임 앞으로	Nudge selected clip 10 frames earlier
+고른 클립을 10프레임 뒤로	Nudge selected clip 10 frames later
+순서를 앞으로 옮기기	Move earlier in order
+순서를 뒤로 옮기기	Move later in order
+달라붙기 켜기 · 끄기	Snapping on / off
+구간 · 표시	Range and markers
+구간 표시 (처음엔 시작, 다시 누르면 끝)	Mark range (first press start, second end)
+지금 클립만큼 구간 표시	Mark the range of this clip
+시작 표시로 가기	Go to mark in
+끝 표시로 가기	Go to mark out
+시작 표시 지우기	Clear mark in
+끝 표시 지우기	Clear mark out
+표시한 구간 지우고 당기기	Cut the marked range and close the gap
+표시한 구간 비우기	Lift the marked range
+다음 표시로	Next marker
+이전 표시로	Previous marker
+원본에서 넣기	Add from source
+고른 원본을 지금 자리에 끼워 넣기	Insert selected source here
+고른 원본으로 덮어쓰기	Overwrite with selected source
+고른 원본을 끝에 잇기	Append selected source
+고른 원본을 위에 겹치기	Overlay selected source
+고른 것 풀기	Deselect
+지금 선의 클립 고르기	Select the clip at the Now line
+앞 클립 고르기	Select previous clip
+뒤 클립 고르기	Select next clip
+고른 클립 소리 1dB 크게	Selected clip 1 dB louder
+고른 클립 소리 1dB 작게	Selected clip 1 dB quieter
+단축키 고르기와 바꾸기	Choose and change shortcuts
+단축키 그림 보기	Show the keyboard picture
+Adobe 도움말의 기본값 (2013년 CC), 2026년 목록과 견줌	Adobe help defaults (CC, 2013), compared with a 2026 list
+Apple 사용 설명서 13.0	Apple user guide 13.0
+Blackmagic 단축키 문서와 18.5 설명서, Resolve 21 목록과 견줌	Blackmagic shortcut document and 18.5 manual, compared with a Resolve 21 list
+shotcut.org 단축키 목록 (2026년 11월)	shotcut.org shortcut list (November 2026)
+VEGAS Pro 2026 도움말 (2026년 4월)	VEGAS Pro 2026 help (April 2026)

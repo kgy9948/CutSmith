@@ -20,7 +20,7 @@ namespace EditNow
         protected GlyphBar() { SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true); Font = T.Cur.Font; BackColor = T.Cur.Window; }
         protected override void Dispose(bool d) { if (d) _tip.Dispose(); base.Dispose(d); }
         Btn Hit(Point p) => Btns.FirstOrDefault(b => b.R.Contains(p) && (b.Enabled == null || b.Enabled()));
-        protected override void OnMouseMove(MouseEventArgs e) { var h = Btns.FirstOrDefault(b => b.R.Contains(e.Location)); if (h != _hot) { _hot = h; Cursor = h != null ? Cursors.Hand : Cursors.Default; _tip.SetToolTip(this, h == null ? null : I18n.T(h.Tip)); Invalidate(); } base.OnMouseMove(e); }
+        protected override void OnMouseMove(MouseEventArgs e) { var h = Btns.FirstOrDefault(b => b.R.Contains(e.Location)); if (h != _hot) { _hot = h; Cursor = h != null ? Cursors.Hand : Cursors.Default; _tip.SetToolTip(this, h == null ? null : Keymap.Fill(I18n.T(h.Tip))); Invalidate(); } base.OnMouseMove(e); }
         protected override void OnMouseLeave(EventArgs e) { _hot = _down = null; Invalidate(); base.OnMouseLeave(e); }
         protected override void OnMouseDown(MouseEventArgs e) { if (e.Button == MouseButtons.Left) { _down = Hit(e.Location); Invalidate(); } base.OnMouseDown(e); }
         protected override void OnMouseUp(MouseEventArgs e) { var h = Hit(e.Location); if (h != null && h == _down && e.Button == MouseButtons.Left) h.Act?.Invoke(); _down = null; Invalidate(); base.OnMouseUp(e); }

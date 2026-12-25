@@ -1,5 +1,35 @@
 # Changelog
 
+## 1.10.0 (2026-12-25) — 쓰던 편집기의 단축키 그대로 · Shortcuts from the editor you know
+**단축키 고르기** (설정 › 단축키)
+- **Final Cut Pro · Premiere Pro · DaVinci Resolve · Shotcut · VEGAS Pro** 의 기본 단축키를 그대로 고를 수 있습니다. 무엇을 근거로 했는지는 [docs/SHORTCUTS.md](docs/SHORTCUTS.md) 에 있습니다
+- **CutSmith 단축키**를 새로 짰습니다. 왼손 하나로, 왼쪽 줄(Q · A · Z)은 지금 선 앞, 가운데(W · S · X)는 지금, 오른쪽(E · D · C)은 뒤입니다
+- 지금까지 쓰던 사람은 1.9 의 단축키 그대로이고, 바꿔 쓰던 키는 '내 단축키' 로 옮겨집니다. 새로 쓰는 사람은 처음 설정에서 고릅니다
+- 다른 편집기에서 내보낸 파일(`.kys` · `.commandset` · Resolve 글 파일 · Shotcut 설정)을 열어, 가져올 것과 없는 것을 보고 내 것으로 만듭니다
+- 복사 · 이름 바꾸기 · 내보내기 · 하나씩 처음으로. 다른 기능이 쓰는 키를 누르면 먼저 알려 줍니다
+- **이 키는 뭐지?**: 키를 누르면 무엇을 하는지 나옵니다. 키보드 그림은 PNG 로 저장하거나 인쇄합니다
+- 메뉴와 풍선말이 고른 단축키를 보여 줍니다. 한글이 켜져 있어도 글자 키가 듣습니다
+
+**새로 더한 편집 기본기**
+- 지금 선 앞뒤를 지우고 빈자리 남기기, 가까운 이음매를 지금 선으로, 고른 클립 1 · 5 · 10프레임 밀기
+- 구간만 재생, 되풀이 재생, 느리게 · 빠르게 재생, 5 · 10프레임 이동, 달라붙기 켜고 끄기
+- 표시 사이 오가기, 지금 클립만큼 구간 표시, 지금 선의 클립 고르기, 앞뒤 클립 고르기, 고른 원본 바로 넣기, 소리 1dB 씩
+
+---
+**Choose your shortcuts** (Settings › Shortcuts)
+- Use the default shortcuts of **Final Cut Pro, Premiere Pro, DaVinci Resolve, Shotcut or VEGAS Pro**. Sources are listed in [docs/SHORTCUTS.md](docs/SHORTCUTS.md)
+- A new **CutSmith set** for the left hand alone: the left column (Q, A, Z) works before the Now line, the middle (W, S, X) at it and the right (E, D, C) after it
+- Existing users keep the 1.9 shortcuts, and keys you changed become "My shortcuts". New users choose during setup
+- Open a file exported from another editor (`.kys`, `.commandset`, Resolve text, Shotcut settings), see what fits and what does not, and use it as your own set
+- Copy, rename, export and reset one by one. CutSmith tells you first when a key is already taken
+- **What does this key do?** Press it and see. Save the keyboard picture as PNG or print it
+- Menus and tips show the set you chose. Letter keys work with Korean input on
+
+**New editing basics**
+- Trim before or after the Now line and leave a gap, move the nearest cut to the Now line, nudge a clip by 1, 5 or 10 frames
+- Play only the range, loop, play slower or faster, move by 5 or 10 frames, snapping on and off
+- Jump between markers, mark the range of a clip, select the clip at the Now line or its neighbours, add the selected source directly, 1 dB volume steps
+
 ## 1.9.0 (2026-12-25) — 장면 캡처 · 글로 자르기 · 갈래 · Capture a scene, cut by text, branches
 **장면 캡처**
 - 재생 단추 옆의 **장면 캡처** 또는 `F` 한 번이면 지금 선의 화면이 바로 타임라인에 들어갑니다. 멈춘 화면 뒤는 같은 프레임부터 그대로 이어지고, 되돌리기도 한 번입니다

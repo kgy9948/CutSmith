@@ -79,10 +79,10 @@ namespace EditNow
         void PickPlace(int i) { Prefs.StillAt = i; CaptureNow(i); }
         ContextMenuStrip StillMenu()
         {
-            var m = Menu_(); string key = Keymap.Text(Keymap.All.First(k => k.Id == "still").K), over = Keymap.Text(Keymap.All.First(k => k.Id == "stillover").K); string[] why = { " — 화면과 소리가 함께 멈춤", " — 화면만 멈추고 소리는 이어짐", "", "" }; for (int i = 0; i < 4; i++) { int q = i; Add(m, I18n.T(Ed.Places[i]) + (why[i] == "" ? "" : I18n.T(why[i])), () => PickPlace(q), Prefs.StillAt == i ? key : i == 1 ? over : null); }
+            var m = Menu_(); string key = "F", over = "Shift+F"; string[] why = { " — 화면과 소리가 함께 멈춤", " — 화면만 멈추고 소리는 이어짐", "", "" }; for (int i = 0; i < 4; i++) { int q = i; Add(m, I18n.T(Ed.Places[i]) + (why[i] == "" ? "" : I18n.T(why[i])), () => PickPlace(q), Prefs.StillAt == i ? key : i == 1 ? over : null); }
             m.Items.Add(new ToolStripSeparator()); for (int i = 0; i < 2; i++) { bool look = i == 0; Add(m, (Prefs.StillLook == look ? "● " : "    ") + I18n.T(look ? "보이는 그대로 (자막 · 효과까지)" : "원본 장면만 (효과 없이 원본 크기로)"), () => Prefs.StillLook = look); }
             m.Items.Add(new ToolStripSeparator()); var len = new ToolStripMenuItem(I18n.F("길이: {0}초", Prefs.StillSec.ToString("0.##"))); ((ToolStripDropDownMenu)len.DropDown).ShowImageMargin = false; len.DropDown.Renderer = m.Renderer; len.DropDown.Font = m.Font; foreach (double s in new[] { .5, 1, 2, 3, 5, 10 }) { double v = s; var it = new ToolStripMenuItem((Prefs.StillSec == s ? "● " : "    ") + I18n.F("{0}초", s.ToString("0.#"))); it.Click += (x, y) => Prefs.StillSec = v; len.DropDownItems.Add(it); } m.Items.Add(len); if (E.Edition != Edition.Cuts) { var mk = new ToolStripMenuItem(I18n.T("이 장면으로 만들기")); ((ToolStripDropDownMenu)mk.DropDown).ShowImageMargin = false; mk.DropDown.Renderer = m.Renderer; mk.DropDown.Font = m.Font; SceneTools(mk, SubItem); m.Items.Add(mk); }
-            m.Items.Add(new ToolStripSeparator()); Add(m, "지금 화면을 클립보드로 복사", () => CopyShot(), Keymap.Text(Keymap.All.First(k => k.Id == "stillcopy").K)); Add(m, "지금 화면을 사진으로 저장…", () => Snapshot(Prefs.StillLook), "Ctrl+Shift+E"); return m;
+            m.Items.Add(new ToolStripSeparator()); Add(m, "지금 화면을 클립보드로 복사", () => CopyShot(), "Ctrl+Shift+C"); Add(m, "지금 화면을 사진으로 저장…", () => Snapshot(Prefs.StillLook), "Ctrl+Shift+E"); return m;
         }
         ContextMenuStrip TrayMenu(List<Media> ms)
         {
@@ -91,7 +91,7 @@ namespace EditNow
             else if (ms.Count == 2 && E.Edition != Edition.Cuts) { for (int i = 0; i < Ed.Compares.Length; i++) { int q = i; Add(m, I18n.T("두 장면 비교") + ": " + I18n.T(Ed.Compares[i]), () => DoCompare(q)); } m.Items.Add(new ToolStripSeparator()); }
             Add(m, "프로젝트에서 빼기", () => DropStills(ms)); var un = E.P.Media.Where(x => x.Still != null && !E.Used(x)).ToList(); if (un.Count > 0) Add(m, I18n.F("타임라인에서 쓰지 않는 장면 {0}장 빼기", un.Count), () => DropStills(un)); return m;
         }
-        static void SubItem(ToolStripMenuItem p, string n, Action a, string k, bool en) { var i = new ToolStripMenuItem(I18n.T(n)) { Enabled = en, ShortcutKeyDisplayString = k }; i.Click += (s, e) => a(); p.DropDownItems.Add(i); }
+        static void SubItem(ToolStripMenuItem p, string n, Action a, string k, bool en) { var i = new ToolStripMenuItem(I18n.T(n)) { Enabled = en, ShortcutKeyDisplayString = Keymap.Shown(k) }; i.Click += (s, e) => a(); p.DropDownItems.Add(i); }
         void DropStills(List<Media> ms) { int n = E.P.Seqs.SelectMany(q => q.Clips).Count(c => ms.Any(x => x.Id == c.Media)); if (n == 0 || Dialogs.Confirm(this, I18n.F("타임라인에 넣은 장면 {0}개도 함께 사라집니다. 되돌리기로 되살릴 수 있습니다.", n), "빼기")) E.RemoveMedia(ms); }
         void SaveStill(Media a) { using (var d = new SaveFileDialog { Filter = "PNG|*.png", FileName = Ed.StillName(a).Replace(':', '-') + ".png", InitialDirectory = Kit.Get("shot.dir", "") }) if (d.ShowDialog(this) == DialogResult.OK) try { Kit.Set("shot.dir", Path.GetDirectoryName(d.FileName)); File.Copy(a.Path, d.FileName, true); Note(I18n.T("저장했습니다.")); } catch (Exception x) { Dialogs.Error(this, x.Message, "저장하지 못했습니다"); } }
         void GoShot(Still s) { if (!E.GoToShot(s)) Note(I18n.T("찍은 장면이 지금 타임라인에 없어 찍을 때의 시각으로 왔습니다.")); }
@@ -115,7 +115,7 @@ namespace EditNow
         void StillCard(FlowLayoutPanel f, long id)
         {
             var s0 = E.ShotOf(E.P.Find(id, out _)); if (s0 == null) return; Clip C() => E.P.Find(id, out _); var c = new TCard(I18n.T("캡처한 장면")); Val(c, null, () => E.ShotOf(C()) is Still s ? E.P.Tc(s.At) + "  ·  " + I18n.T(s.Look ? "보이는 그대로" : "원본 장면") + "\n" + s.W + "×" + s.H : ""); var bs = new FlowLayoutPanel { AutoSize = true, BackColor = Color.Transparent, WrapContents = true, MaximumSize = new Size(Width - T.Dpi(56), 0), Margin = new Padding(0, T.Dpi(4), 0, 0) };
-            void B(string n, Action a) { var b = new TButton(n) { Margin = new Padding(0, 0, T.Dpi(5), T.Dpi(5)) }; b.Click += (x, y) => { a(); FindForm()?.ActiveControl?.Focus(); }; bs.Controls.Add(b); } B("◀ 앞 프레임", () => E.Retake(C(), -1)); B("뒤 프레임 ▶", () => E.Retake(C(), 1)); B("찍은 자리로", () => { if (E.ShotOf(C()) is Still s) GoShot?.Invoke(s); }); KitForm.Full(c, bs); KitForm.Full(c, KitForm.Sub(I18n.F("{0} · {1} 로도 한 프레임씩 다시 찍습니다.", Keymap.Text(Keymap.All.First(k => k.Id == "stillprev").K), Keymap.Text(Keymap.All.First(k => k.Id == "stillnext").K)))); f.Controls.Add(c);
+            void B(string n, Action a) { var b = new TButton(n) { Margin = new Padding(0, 0, T.Dpi(5), T.Dpi(5)) }; b.Click += (x, y) => { a(); FindForm()?.ActiveControl?.Focus(); }; bs.Controls.Add(b); } B("◀ 앞 프레임", () => E.Retake(C(), -1)); B("뒤 프레임 ▶", () => E.Retake(C(), 1)); B("찍은 자리로", () => { if (E.ShotOf(C()) is Still s) GoShot?.Invoke(s); }); KitForm.Full(c, bs); if (Keymap.Of("stillprev") != "" && Keymap.Of("stillnext") != "") KitForm.Full(c, KitForm.Sub(I18n.F("{0} · {1} 로도 한 프레임씩 다시 찍습니다.", Keymap.Of("stillprev"), Keymap.Of("stillnext")))); f.Controls.Add(c);
         }
     }
     public sealed partial class Ed

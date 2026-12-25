@@ -64,7 +64,7 @@
 - **말소리**: 노래방 자막, 영어로 옮겨 적기, 군말 지우기
 - **보기**: 키프레임 곡선 `F6`, 안내선 · 얼룩말 무늬 · 초점 강조 · 노출 색 지도, 문제 화면 찾기, 방송 음량(LUFS)
 - **내보내기**: 투명 영상(ProRes 4444), 자막 트랙, 목표 용량, 클립 · 표시마다 따로, 여러 프로젝트, OpenTimelineIO
-- 단축키는 설정 › 단축키에서 바꿉니다. 저장할 때마다 앞의 프로젝트를 30개까지 남깁니다
+- 저장할 때마다 앞의 프로젝트를 30개까지 남깁니다
 
 ## 장면 캡처 · 글로 자르기 · 갈래 (1.9)
 ![장면 캡처](docs/img/capture-dark.png)
@@ -74,6 +74,13 @@
 - **글로 자르기** `F5`: 받아 적은 글에서 낱말을 지우면 영상도 잘립니다. 지운 낱말은 다시 살릴 수 있습니다. 받아 적기는 이 PC 안에서만 하고, 틀리게 들은 낱말이 있을 수 있습니다
 - **갈래** `F4`: 다른 컷을 시험하고, 다른 곳만 골라 가져옵니다. 묶음(중첩) 안을 고치면 두 갈래에 함께 바뀝니다
 - **LABS**: 방금 한 것 따라 하기 · 비슷한 장면 찾기. 설정에서 켤 때만 나옵니다
+
+## 단축키 (1.10)
+![CutSmith 단축키](docs/img/keys.png)
+
+- 설정 › 단축키에서 **Final Cut Pro · Premiere Pro · DaVinci Resolve · Shotcut · VEGAS Pro** 의 기본 단축키를 그대로 고르거나, CutSmith 에 맞춰 짠 것을 씁니다
+- 다른 편집기에서 내보낸 단축키 파일을 가져오고, 복사해서 고치고, 파일로 내보낼 수 있습니다
+- 어디서 가져왔고 무엇이 확실하지 않은지는 [docs/SHORTCUTS.md](docs/SHORTCUTS.md) 에 있습니다. 프로그램 이름은 각 회사의 상표입니다
 
 ## 하드웨어 가속
 말소리 알아듣기는 Vulkan 을 지원하는 GPU 를 쓰고, 없으면 CPU 로 합니다 (AMD 에서만 확인). 영상을 풀 때는 Direct3D 11(D3D11VA)로 Intel · AMD · NVIDIA GPU 를 모두 씁니다. 압축할 때는 실제로 한 장을 압축해 보고 되는 것만 고릅니다. 안 되면 다음 장치, 마지막에는 CPU 가 맡습니다.
@@ -141,7 +148,7 @@ CutSmith 는 **GPL-3.0-or-later** 입니다. x264 · x265 가 들어간 FFmpeg �
 ## English
 CutSmith keeps the cut point — the **Now line** — fixed in the middle of the screen while the film moves under it. Line it up and press `S` to split, `Q` to trim before, `W` to trim after. **Smart cut** exports at original quality, re-encoding only a few frames at each cut; **keyframe cut** re-encodes nothing. You can also re-encode to H.264, HEVC, AV1 or ProRes.
 
-One install and one project format cover three editions: **Cuts**, **Edits** (tracks, smooth zoom and pan, crop, captions, mixer, transitions, speed, colour) and **Acts** (chroma key, effects, masks, keyframes, sound FX, LUTs, extensions). All three are out. **Captions from speech** run on your PC only (whisper.cpp; the model is downloaded once), and there are multicam, nested and multiple timelines, and three-point editing. **Capture a scene** (`F`) puts the picture at the Now line on the timeline at once; **cut by text** (`F5`) cuts the video as you delete words; **branches** (`F4`) let you try another cut and take over the parts you like. Acts adds chroma key, 84 video effects, 43 audio effects, 20 blend modes, masks, adjustment layers and keyframes.
+One install and one project format cover three editions: **Cuts**, **Edits** (tracks, smooth zoom and pan, crop, captions, mixer, transitions, speed, colour) and **Acts** (chroma key, effects, masks, keyframes, sound FX, LUTs, extensions). All three are out. **Captions from speech** run on your PC only (whisper.cpp; the model is downloaded once), and there are multicam, nested and multiple timelines, and three-point editing. **Capture a scene** (`F`) puts the picture at the Now line on the timeline at once; **cut by text** (`F5`) cuts the video as you delete words; **branches** (`F4`) let you try another cut and take over the parts you like. **Shortcuts** can follow Final Cut Pro, Premiere Pro, DaVinci Resolve, Shotcut or VEGAS Pro, or a file you exported there. Acts adds chroma key, 84 video effects, 43 audio effects, 20 blend modes, masks, adjustment layers and keyframes.
 
 Decoding uses D3D11VA on any GPU; encoding tries NVENC, AMF or Quick Sync and falls back to the CPU. AMD was tested on an RX 6800. **NVIDIA and Intel paths are implemented but have not been tested on real hardware.**
 

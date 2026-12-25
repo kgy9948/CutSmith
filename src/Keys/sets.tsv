@@ -1,0 +1,489 @@
+@premiere	Premiere Pro	Adobe 도움말의 기본값 (2013년 CC), 2026년 목록과 견줌	0
+play	Space
+rev	J
+stop	K
+ff	L
+slowrev	Shift+J
+slow	Shift+L
+playrange	Ctrl+Shift+Space
+back1	Left
+fwd1	Right
+back5	Shift+Left
+fwd5	Shift+Right
+prev	Up
+next	Down
+home	Home
+end	End
+full	Ctrl+`
+split	Ctrl+K
+splitall	Ctrl+Shift+K
+head	Q
+tail	W
+headgap	Ctrl+Alt+Q
+tailgap	Ctrl+Alt+W
+rolltonow	E
+del	Shift+Delete / Alt+Backspace
+lift	Delete / Backspace
+nudgel	Alt+Left
+nudger	Alt+Right
+nudgel5	Alt+Shift+Left
+nudger5	Alt+Shift+Right
+slidel	Alt+,
+slider	Alt+.
+slipl	Ctrl+Alt+Left
+slipr	Ctrl+Alt+Right
+snap	S
+in	I
+out	O
+markclip	X
+goin	Shift+I
+goout	Shift+O
+clearin	Ctrl+Shift+I
+clearout	Ctrl+Shift+O
+marks0	Ctrl+Shift+X
+rangelift	;
+rangedel	'
+mark	M
+nextmark	Shift+M
+prevmark	Ctrl+Shift+M
+srcins	,
+srcover	.
+undo	Ctrl+Z
+redo	Ctrl+Shift+Z
+cut	Ctrl+X
+copy	Ctrl+C
+paste	Ctrl+V / Ctrl+Shift+V
+look	Ctrl+Alt+V
+dup	Ctrl+Shift+/
+all	Ctrl+A
+selnone	Ctrl+Shift+A
+selnow	D
+selprev	Ctrl+Up
+selnext	Ctrl+Down
+title	Ctrl+T
+trans	Ctrl+D
+group	Ctrl+G
+ungroup	Ctrl+Shift+G
+volup	]
+voldn	[
+tab1	Shift+1
+tab3	Shift+6
+tab4	Shift+7
+zin	=
+zout	-
+fit	\
+keys	Ctrl+Alt+K
+new	Ctrl+Alt+N
+newseq	Ctrl+N
+open	Ctrl+O
+save	Ctrl+S
+saveas	Ctrl+Shift+S
+import	Ctrl+I
+export	Ctrl+M
+shot	Ctrl+Shift+E
++still	Ctrl+Alt+C
++stillover	Ctrl+Alt+Shift+C
++words	Shift+F5
++branch	F4
++hop	Shift+F4
++curve	Shift+F6
++narr	F7
++rec	Shift+F7
++multi	F8
++scope	F9
++join	Ctrl+Alt+J
++nest	Ctrl+Alt+G
++sheet	F1
++set	Ctrl+,
+-	F	원본에서 같은 프레임 찾기	Match frame
+-	Shift+R	타임라인에서 같은 프레임 찾기	Reverse match frame
+-	Ctrl+R	속도 · 길이 창	Speed and duration dialog
+-	Shift+E	클립 끄기 · 켜기	Enable clip
+-	Ctrl+U	부분 클립 만들기	Make subclip
+-	Shift+G	소리 채널 창	Audio channels dialog
+-	Ctrl+L	화면과 소리 잇기	Link audio and video
+-	Shift+D	고른 곳에 기본 전환	Default transitions on selection
+-	Ctrl+Shift+D	소리 전환	Audio transition
+-	Enter	구간 미리 렌더링	Render in to out
+-	Shift+T	다듬기 방식 바꾸기	Trim edit
+-	Shift+Q / Shift+W	가까운 이음매 늘리기	Extend previous / next edit
+-	Shift+K	지금 자리 앞뒤 재생	Play around
+-	/	고른 것만큼 구간 표시	Mark selection
+-	Ctrl+Alt+M	이 표시 지우기	Clear marker
+-	Ctrl+Left / Ctrl+Right	다듬기 한 프레임	Trim by a frame
+-	Shift+; / Ctrl+Shift+;	빈자리로 가기	Go to gap
+-	V / A / B / N / R / C / Y / U / P / H / Z / T	마우스 도구 고르기	Mouse tools
+@finalcut	Final Cut Pro	Apple 사용 설명서 13.0	1
+play	Space
+rev	J
+stop	K
+ff	L
+slowrev	Alt+J
+slow	Alt+L
+playrange	/
+loop	Ctrl+L
+back1	Left
+fwd1	Right
+back10f	Shift+Left
+fwd10f	Shift+Right
+prev	; / Up
+next	' / Down
+home	Home
+end	End
+full	Ctrl+Shift+F
+split	Ctrl+B
+splitall	Ctrl+Shift+B
+head	Alt+[
+tail	Alt+]
+rolltonow	Shift+X
+del	Backspace
+lift	Shift+Backspace / Delete
+nudgel	,
+nudger	.
+nudgel10	Shift+,
+nudger10	Shift+.
+snap	N
+in	I
+out	O
+markclip	X
+goin	Shift+I
+goout	Shift+O
+clearin	Alt+I
+clearout	Alt+O
+marks0	Alt+X
+mark	M
+nextmark	Ctrl+'
+prevmark	Ctrl+;
+srcins	W
+srcover	D
+srcend	E
+srcup	Q
+still	Alt+F
+undo	Ctrl+Z
+redo	Ctrl+Shift+Z
+cut	Ctrl+X
+copy	Ctrl+C
+paste	Ctrl+V
+look	Ctrl+Alt+V / Ctrl+Shift+V
+dup	Ctrl+D
+all	Ctrl+A
+selnone	Ctrl+Shift+A
+selnow	C
+selprev	Ctrl+Left
+selnext	Ctrl+Right
+trans	Ctrl+T
+nest	Alt+G
+unnest	Ctrl+Shift+G
+multi	Ctrl+Shift+7
+detach	Ctrl+Shift+S
+narr	Alt+Shift+A
+tab1	Ctrl+1
+tab4	Ctrl+5
+scope	Ctrl+7
+zin	Ctrl+=
+zout	Ctrl+-
+fit	Shift+Z
+set	Ctrl+,
+keys	Ctrl+Alt+K
+new	Ctrl+N
+open	Ctrl+O
+import	Ctrl+I
+export	Ctrl+E
++stillover	Alt+Shift+F
++title	Ctrl+Alt+T
++words	F5
++branch	F4
++hop	Shift+F4
++curve	F6
++rec	Shift+F7
++group	Ctrl+Alt+J
++join	Ctrl+J
++save	Ctrl+S
++saveas	Ctrl+Alt+S
++shot	Ctrl+Alt+E
++sheet	F1
+-	Ctrl+R	속도 편집기	Retime editor
+-	Shift+N / Shift+H	구간 속도 · 멈춤	Normal speed segment / hold
+-	V	클립 끄기 · 켜기	Enable clip
+-	Alt+S	이 클립만 듣기	Solo clip
+-	S / Shift+S	훑어보기 켜기	Skimming
+-	Shift+R / Alt+R	클립 바꿔 넣기	Replace
+-	Alt+W	빈자리 넣기	Insert gap
+-	Ctrl+G	따로 이어 붙인 줄 만들기	Create storyline
+-	Ctrl+Y / Y	후보 묶음	Auditions
+-	F / U	좋아함 표시	Rate clips
+-	Ctrl+Alt+Up	위 트랙으로 올리기	Lift from storyline
+-	[ / ] / \	가장자리 고르기	Select edges
+-	Alt+T	소리 겹쳐 바꾸기	Crossfade
+-	A / B / P / R / T / Z / H	마우스 도구 고르기	Mouse tools
+@resolve	DaVinci Resolve	Blackmagic 단축키 문서와 18.5 설명서, Resolve 21 목록과 견줌	1
+play	Space
+rev	J
+stop	K
+ff	L
+fastrev	Shift+J
+fast	Shift+L
+playrange	Alt+/
+loop	Ctrl+/
+back1	Left
+fwd1	Right
+back10	Shift+Left
+fwd10	Shift+Right
+prev	Up
+next	Down
+home	Home
+end	End
+full	Ctrl+F / Shift+F
+split	Ctrl+\ / Ctrl+B
+join	Alt+\
+head	Ctrl+Shift+[
+tail	Ctrl+Shift+]
+headgap	Shift+[
+tailgap	Shift+]
+rolltonow	E
+del	Shift+Backspace / Shift+Delete
+lift	Backspace / Delete
+nudgel	,
+nudger	.
+nudgel5	Shift+,
+nudger5	Shift+.
+snap	N
+in	I
+out	O
+markclip	X
+goin	Shift+I
+goout	Shift+O
+clearin	Alt+I
+clearout	Alt+O
+marks0	Alt+X
+mark	M
+nextmark	Shift+Down
+prevmark	Shift+Up
+srcins	F9
+srcover	F10
+srcup	F12
+srcend	Shift+F12
+undo	Ctrl+Z
+redo	Ctrl+Shift+Z
+cut	Ctrl+X
+copy	Ctrl+C
+paste	Ctrl+V
+look	Alt+V
+all	Ctrl+A
+selnone	Ctrl+Shift+A
+selnow	Shift+V
+trans	Ctrl+T
+scope	Ctrl+Shift+W
+zin	Ctrl+=
+zout	Ctrl+-
+fit	Shift+Z
+set	Ctrl+,
+keys	Ctrl+Alt+K
+newseq	Ctrl+N
+save	Ctrl+S
+saveas	Ctrl+Shift+S
+import	Ctrl+I
++still	Ctrl+Alt+C
++stillover	Ctrl+Alt+Shift+C
++title	Ctrl+Alt+T
++dup	Ctrl+D
++group	Ctrl+Alt+J
++words	F5
++branch	F4
++hop	Shift+F4
++curve	F6
++narr	F7
++rec	Shift+F7
++multi	F8
++open	Ctrl+O
++export	Ctrl+Alt+E
++shot	Ctrl+Alt+Shift+E
++sheet	F1
+-	Ctrl+R / Ctrl+Alt+R	속도 조절 띠	Retime controls
+-	D	클립 끄기 · 켜기	Enable clip
+-	F	원본에서 같은 프레임 찾기	Match frame
+-	Q	원본 · 타임라인 화면 바꾸기	Source / timeline viewer
+-	F11 / Shift+F11	바꿔 넣기 · 길이 맞춰 넣기	Replace / fit to fill
+-	Shift+F10	덮어쓰며 당기기	Ripple overwrite
+-	Alt+, / Alt+.	소리만 밀기	Slip audio
+-	Ctrl+E	프로젝트 파일로 내보내기	Export project file
+-	G	깃발 넣기	Add flag
+-	/ / Alt+Space / Shift+Space	지금 자리 앞뒤 재생	Play around
+-	; / '	클립의 첫 · 마지막 프레임	First / last frame
+-	Shift+1 / Shift+2 / Shift+3 / Shift+4 / Shift+5 / Shift+6 / Shift+7 / Shift+8	페이지 바꾸기	Switch pages
+-	A / T / W / B / S	편집 방식 고르기	Edit modes
+@shotcut	Shotcut	shotcut.org 단축키 목록 (2026년 11월)	0
+play	Space
+rev	J
+stop	K
+ff	L
+loop	\
+back1	Left
+fwd1	Right
+back10	PageUp
+fwd10	PageDown
+prev	Alt+Left
+next	Alt+Right
+home	Home
+end	End
+full	F11 / Ctrl+Shift+F
+split	S
+splitall	Shift+S
+head	Shift+I
+tail	Shift+O
+headgap	I
+tailgap	O
+del	X / Shift+Delete / Shift+Backspace
+lift	Z / Delete / Backspace
+nudgel	,
+nudger	.
+snap	Ctrl+P
+mark	M
+nextmark	Shift+.
+prevmark	Shift+,
+srcins	V
+srcover	B
+srcend	A
+undo	Ctrl+Z
+redo	Ctrl+Y / Ctrl+Shift+Z
+cut	Ctrl+X
+copy	Ctrl+C / C
+paste	Ctrl+V
+all	Ctrl+A
+selnone	Ctrl+D
+selnow	Ctrl+Space
+selprev	Ctrl+Left
+selnext	Ctrl+Right
+group	Ctrl+G
+tab1	Ctrl+4
+tab4	Ctrl+6
+zin	=
+zout	-
+fit	0
+keys	Shift+/ / /
+new	Ctrl+N
+open	Ctrl+O
+save	Ctrl+S
+saveas	Ctrl+Shift+S
+export	Ctrl+E
+shot	Ctrl+Shift+E
++in	Alt+I
++out	Alt+O
++still	Ctrl+Shift+H
++stillover	Ctrl+Alt+H
++title	T
++trans	D
++dup	Ctrl+Alt+D
++import	Ctrl+Alt+O
++ungroup	Ctrl+Shift+G
++join	Shift+J
++words	Shift+F5
++branch	Shift+F4
++curve	Shift+F6
++narr	Shift+F7
++rec	Ctrl+Shift+F7
++multi	Shift+F8
++scope	Shift+F9
++sheet	Shift+F1
++set	Ctrl+,
+-	P	원본 · 프로젝트 화면 바꾸기	Switch source / project
+-	R	클립 바꿔 넣기	Replace
+-	Up / Down	위아래 트랙 고르기	Pick track above / below
+-	Ctrl+U / Ctrl+I	소리 · 영상 트랙 추가	Add audio / video track
+-	Ctrl+R / Ctrl+Alt+R / Ctrl+Shift+R	당기기 방식	Ripple modes
+-	Ctrl+M / Ctrl+H / Ctrl+L	트랙 음소거 · 숨김 · 잠금	Mute, hide, lock track
+-	Ctrl+Shift+M	표시 지우기	Delete marker
+-	Alt+M	고른 클립만큼 표시	Marker around selection
+-	F / Shift+F	필터 넣기 · 빼기	Add / remove filter
+-	F4	프록시 쓰기	Use proxy
+-	F5	다시 읽기	Reload
+-	F6 / F7 / F8 / F9	미리보기 크기	Preview scaling
+-	Ctrl+T	시각 적어 가기	Enter timecode
+@vegas	VEGAS Pro	VEGAS Pro 2026 도움말 (2026년 4월)	0
+play	Space / Enter
+rev	J
+stop	K / Esc
+ff	L
+loop	Q / Ctrl+Shift+L
+back1	Alt+Left
+fwd1	Alt+Right
+prev	Ctrl+Alt+Left
+next	Ctrl+Alt+Right
+home	Ctrl+Home / W
+end	Ctrl+End
+split	S
+headgap	Alt+[
+tailgap	Alt+]
+lift	Delete
+nudgel	Num1
+nudger	Num3
+slipl	Alt+Num1
+slipr	Alt+Num3
+slidel	Ctrl+Alt+Num1
+slider	Ctrl+Alt+Num3
+snap	F8
+in	I
+out	O
+goin	Home
+goout	End
+mark	M
+nextmark	Ctrl+Right
+prevmark	Ctrl+Left
+srcins	A
+undo	Ctrl+Z / Alt+Backspace
+redo	Ctrl+Shift+Z / Ctrl+Y
+cut	Ctrl+X / Shift+Delete
+copy	Ctrl+C / Ctrl+Insert
+paste	Ctrl+V / Ctrl+Shift+V / Shift+Insert
+all	Ctrl+A
+selnone	Ctrl+Shift+A
+nest	Alt+C
+group	G
+ungroup	U
+multi	Ctrl+Shift+D
+take	T
+narr	Ctrl+R
+tab1	Alt+5
+tab3	Ctrl+Alt+5
+tab4	Alt+8
+scope	Ctrl+Alt+2
+zin	Up
+zout	Down
+new	Ctrl+N
+open	Ctrl+O
+save	Ctrl+S
+saveas	Ctrl+Shift+S
++del	Ctrl+Delete
++still	Ctrl+Alt+C
++stillover	Ctrl+Alt+Shift+C
++title	Ctrl+Alt+T
++trans	Ctrl+Alt+F
++words	F5
++branch	F4
++hop	Shift+F4
++curve	Ctrl+Alt+K
++join	Ctrl+J
++rec	Ctrl+Alt+Shift+F7
++import	Ctrl+Alt+O
++export	Ctrl+Alt+E
++shot	Ctrl+Alt+Shift+E
++fit	Ctrl+0
++sheet	F2
++set	Ctrl+,
+-	Left / Right	한 픽셀 옮기기	Move by a pixel
+-	Alt+S	알아서 나누기	Smart split
+-	Ctrl+T	구간만 남기고 다듬기	Trim to selection
+-	Ctrl+B	여러 번 붙여넣기	Paste repeat
+-	Ctrl+M	새 트랙으로 렌더링	Render to new track
+-	Ctrl+L	자동으로 당기기	Auto ripple
+-	F / Ctrl+F	뒤를 당기기	Post-edit ripple
+-	V / P	음량 · 좌우 선	Volume and pan envelopes
+-	X / Z	트랙 혼자 듣기 · 음소거	Solo / mute track
+-	R / C	구간 · 명령 표시	Region / command marker
+-	D / Shift+D	편집 도구 바꾸기	Next / previous tool
+-	Shift+T	이전 테이크	Previous take
+-	B	소리 버스 트랙 보기	Audio bus tracks
+-	F11	아래 창 접기	Minimize docking area
+-	Shift+Space	처음부터 재생	Play from start
+-	Alt+Up / Ctrl+Up / Ctrl+Down	크게 · 작게 많이	Bigger zoom steps
+-	Ctrl+E	소리 편집기로 열기	Open in audio editor

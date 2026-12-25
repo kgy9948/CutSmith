@@ -87,6 +87,6 @@ namespace EditNow
     {
         void Likewise() { if (!Labs.Follow) return; int n = E.DoLikewise(); if (n > 0) Note(I18n.F("클립 {0}개에 똑같이 했습니다: {1}", n, E.Learned.Name)); }
         void FindAlike() { if (E.P.Dur == 0) return; E.Pause(); List<Ed.Like> l = null; if (!Busy("비슷한 장면 찾는 중", p => (l = E.Alike(p)) != null, out string er)) { if (er != null) Dialogs.Error(this, er); return; } if (l.Count == 0) { Note(I18n.T("닮은 장면을 찾지 못했습니다.")); return; } var f = new AlikeForm(E, this, l); f.Use = (m, t) => OpenSource(m, t); f.Show(this); }
-        void LabMenu(ContextMenuStrip m) { if (!Labs.Follow && !Labs.Alike) return; m.Items.Add(new ToolStripSeparator()); if (Labs.Follow) { E.Watch(); var l = E.Learned; Add(m, l == null ? I18n.T("방금 한 것 따라 하기") : I18n.F("따라 하기: {0}", l.Name.Length > 40 ? l.Name.Substring(0, 40) + "…" : l.Name), Likewise, Keymap.Text(Keymap.All.First(k => k.Id == "likewise").K), l != null && E.SelClips.Any(c => c.Id != l.From)); } if (Labs.Alike) Add(m, "비슷한 장면 찾기…", FindAlike); }
+        void LabMenu(ContextMenuStrip m) { if (!Labs.Follow && !Labs.Alike) return; m.Items.Add(new ToolStripSeparator()); if (Labs.Follow) { E.Watch(); var l = E.Learned; Add(m, l == null ? I18n.T("방금 한 것 따라 하기") : I18n.F("따라 하기: {0}", l.Name.Length > 40 ? l.Name.Substring(0, 40) + "…" : l.Name), Likewise, "Ctrl+Shift+D", l != null && E.SelClips.Any(c => c.Id != l.From)); } if (Labs.Alike) Add(m, "비슷한 장면 찾기…", FindAlike); }
     }
 }
