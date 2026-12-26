@@ -122,7 +122,7 @@ FrameP Compositor::frameOf(const Clip& c, tick t, int w, int h)
         const std::string& p = useProxy && !c.proxy.empty() ? c.proxy : c.src; tick s = std::max<tick>(0, srcTime(c, t) + c.vo);
         auto r = pool->get(c.id, p, s); if (!r) return nullptr; r->paceUs = 0; r->ready = -1; return r->at(s, c.rev != backHint);
     }
-    char k[64]; int md = std::min(8192, std::max(w, h) * 2); snprintf(k, sizeof k, "|%d|%d", w, h); TextStyle ts; if (c.type == Clip::TITLE) { ts = c.text; ts.text = clockText(ts.text, sec(t - c.start), sec(c.dur)); if (ts.anim == 2 && !ts.wt.empty()) { double q = sec(t - c.start); int v = 0; for (size_t i = 0; i < ts.wt.size(); i++) { double a = ts.wt[i].second, z = i + 1 < ts.wt.size() ? ts.wt[i + 1].second : std::max(a + 0.05, std::min(a + 0.6, sec(c.dur))); int n0 = i ? ts.wt[i - 1].first : 0; if (q >= a) v = n0 + (int)std::lround((ts.wt[i].first - n0) * std::min(1.0, (q - a) / std::max(0.02, (z - a) * 0.85))); } ts.vis = v; } else if (ts.anim) { int n = (int)wide(ts.text).size(); double T = ts.animT > 0 ? ts.animT : std::max(0.05, sec(c.dur) * (ts.anim == 2 ? 0.92 : 0.6)); ts.vis = std::max(0, std::min(n, (int)std::floor(sec(t - c.start) / T * n + 0.0001))); if (ts.anim == 1 && ts.vis >= n) { ts.anim = 0; ts.vis = -1; } } } std::string key = c.type == Clip::IMAGE ? "i" + c.src + k : "t" + ts.key() + k;
+    char k[64]; int md = std::min(8192, std::max(w, h) * 2); snprintf(k, sizeof k, "|%d|%d", w, h); TextStyle ts; if (c.type == Clip::TITLE) { ts = c.text; ts.text = clockText(ts.text, sec(t - c.start), sec(c.dur)); if (ts.anim == 2 && !ts.wt.empty()) { double q = sec(t - c.start); int v = 0; for (size_t i = 0; i < ts.wt.size(); i++) { double a = ts.wt[i].second, z = i + 1 < ts.wt.size() ? ts.wt[i + 1].second : std::max(a + 0.05, std::min(a + 0.6, sec(c.dur))); int n0 = i ? ts.wt[i - 1].first : 0; if (q >= a) v = n0 + (int)std::lround((ts.wt[i].first - n0) * std::min(1.0, (q - a) / std::max(0.02, (z - a) * 0.85))); } ts.vis = v; } else if (ts.anim >= 3) { double q = sec(t - c.start), D = sec(c.dur), T = ts.animT > 0 ? ts.animT : std::max(0.05, std::min(0.9, D * 0.35)), p = q / T; if (ts.animO > 0) p = std::min(p, (D - q) / std::min<double>(ts.animO, D * 0.4)); ts.prog = p >= 1 ? -1.f : (float)std::max(0.0, p); } else if (ts.anim) { int n = (int)wide(ts.text).size(); double T = ts.animT > 0 ? ts.animT : std::max(0.05, sec(c.dur) * (ts.anim == 2 ? 0.92 : 0.6)); ts.vis = std::max(0, std::min(n, (int)std::floor(sec(t - c.start) / T * n + 0.0001))); if (ts.anim == 1 && ts.vis >= n) { ts.anim = 0; ts.vis = -1; } } } std::string key = c.type == Clip::IMAGE ? "i" + c.src + k : "t" + ts.key() + k;
     for (auto it = stills.begin(); it != stills.end(); ++it) if (it->first == key) { stills.splice(stills.begin(), stills, it); return stills.front().second; }
     FrameP f = c.type == Clip::IMAGE ? loadImage(*gpu, c.src, md) : renderText(*gpu, ts, h, w);
     stills.emplace_front(key, f); if (f) stillBytes += f->g->bytes;
@@ -138,15 +138,31 @@ static void yuvMat(const GFrame& f, float m[3][4])
 }
 static bool plain(const Clip& c) { bool fx = false; for (auto& f : c.fx) fx |= f.on; return !fx && !c.blend && !c.mask.type && !c.matte; }
 static float easeOf(float p, int e) { p = std::max(0.f, std::min(1.f, p)); return e == 1 ? p * p * (3 - 2 * p) : e == 2 ? p * p * p : e == 3 ? 1 - (1 - p) * (1 - p) * (1 - p) : p; }
+/// 나타나고 사라지는 움직임. 자리에 있을 때를 기준으로 옮길 거리(화면 폭 · 높이의 배수) · 크기 · 각도 · 진하기
+struct Move { double x = 0, y = 0, s = 1, sx = 1, r = 0, o = 1; bool any = false; };
+static void moveBy(Move& m, int k, double u)   // u: 0 = 아직 안 보임, 1 = 제자리
+{
+    if (k <= 0 || u >= 1) return; u = std::max(0.0, u); m.any = true; double q = 1 - u, e = q * q * q, f = std::min(1.0, u * 1.6);
+    switch (k)
+    {
+    case 1: m.x -= e * 0.07; m.o *= f; break; case 2: m.x += e * 0.07; m.o *= f; break; case 3: m.y += e * 0.09; m.o *= f; break; case 4: m.y -= e * 0.09; m.o *= f; break;
+    case 5: m.x -= e; break; case 6: m.x += e; break; case 7: m.y += e; break; case 8: m.y -= e; break;
+    case 9: m.s *= 1 - 0.35 * e; m.o *= f; break; case 10: m.s *= 1 + 0.4 * e; m.o *= f; break;
+    case 11: { double w = u - 1; m.s *= std::max(0.001, 1 + 2.7 * w * w * w + 1.7 * w * w); m.o *= std::min(1.0, u * 4); break; }   // 조금 넘쳤다가 돌아온다
+    case 12: { double v = u, b; if (v < 1 / 2.75) b = 7.5625 * v * v; else if (v < 2 / 2.75) v -= 1.5 / 2.75, b = 7.5625 * v * v + 0.75; else if (v < 2.5 / 2.75) v -= 2.25 / 2.75, b = 7.5625 * v * v + 0.9375; else v -= 2.625 / 2.75, b = 7.5625 * v * v + 0.984375; m.y -= 1 - b; break; }
+    case 13: m.r -= 100 * e; m.s *= 1 - 0.7 * e; m.o *= f; break; case 14: m.sx *= std::max(0.001, 1 - e); break;
+    }
+}
+static Move moveOf(const Clip& c, tick l) { Move m; if (c.mIn && c.mInD > 0 && l < c.mInD) moveBy(m, c.mIn, (double)std::max<tick>(0, l) / c.mInD); if (c.mOut && c.mOutD > 0 && c.dur - l < c.mOutD) moveBy(m, c.mOut, (double)std::max<tick>(0, c.dur - l) / c.mOutD); return m; }
 static float opacityOf(const Clip& c, tick t)
 {
-    tick l = t - c.start; float o = std::max(0.f, std::min(1.f, c.opacity.at(l))); if (c.vIn > 0 && l < c.vIn) o *= (float)std::max(0.0, (double)l / c.vIn); if (c.vOut > 0 && c.dur - l < c.vOut) o *= (float)std::max(0.0, (double)(c.dur - l) / c.vOut); return o;
+    tick l = t - c.start; float o = std::max(0.f, std::min(1.f, c.opacity.at(l))); if (c.vIn > 0 && l < c.vIn) o *= (float)std::max(0.0, (double)l / c.vIn); if (c.vOut > 0 && c.dur - l < c.vOut) o *= (float)std::max(0.0, (double)(c.dur - l) / c.vOut); if (c.mIn || c.mOut) o *= (float)moveOf(c, l).o; return o;
 }
 /// 한 클립을 화면 크기 투명 층에 (불투명도 · 마스크 전)
 std::shared_ptr<GTex> Compositor::layer(const Timeline& tl, const Clip& c, tick t, int w, int h)
 {
     auto out = rt(w, h); if (!out) return nullptr; auto* cx = gpu->ctx.Get(); float z[4] = {0, 0, 0, 0}; tick l = t - c.start;
-    if (c.type == Clip::COLOR) { float a = (c.color >> 24) / 255.f, k[4] = {(c.color >> 16 & 255) / 255.f * a, (c.color >> 8 & 255) / 255.f * a, (c.color & 255) / 255.f * a, a}; float sc = c.scale.at(l); if (sc == 1 && c.sx.at(l) == 1 && c.sy.at(l) == 1 && c.x.at(l) == 0 && c.y.at(l) == 0 && c.rot.at(l) == 0) { cx->ClearRenderTargetView(out->rtv[0].Get(), k); return out; } }
+    if (c.type == Clip::COLOR) { float a = (c.color >> 24) / 255.f, k[4] = {(c.color >> 16 & 255) / 255.f * a, (c.color >> 8 & 255) / 255.f * a, (c.color & 255) / 255.f * a, a}; float sc = c.scale.at(l); if (sc == 1 && !moveOf(c, l).any && c.sx.at(l) == 1 && c.sy.at(l) == 1 && c.x.at(l) == 0 && c.y.at(l) == 0 && c.rot.at(l) == 0) { cx->ClearRenderTargetView(out->rtv[0].Get(), k); return out; } }
     cx->ClearRenderTargetView(out->rtv[0].Get(), z);
     FrameP f; int rot = 0; double par = 1;
     if (c.type == Clip::SEQ)
@@ -181,9 +197,9 @@ std::shared_ptr<GTex> Compositor::place(FrameP f, int rot, double par, const Cli
     double cwf = std::max(0.01, 1.0 - c.crop[0] - c.crop[2]), chf = std::max(0.01, 1.0 - c.crop[1] - c.crop[3]);
     double k = fit == 1 ? std::max(w / (sw * cwf), h / (sh * chf)) : fit == 3 ? (double)h / projH : fit == 4 ? 1 : std::min(w / (sw * cwf), h / (sh * chf));
     bw = sw * k; bh = sh * k; if (fit == 2) bw = w / cwf, bh = h / chf;
-    double s = std::max(0.0001f, c.scale.at(l)); bw *= s * std::max(0.0001f, c.sx.at(l)); bh *= s * std::max(0.0001f, c.sy.at(l)); double cx0 = w * (0.5 + c.x.at(l)), cy0 = h * (0.5 + c.y.at(l)), a = c.rot.at(l) * 3.14159265358979 / 180, ca = std::cos(a), sa = std::sin(a);
+    Move mv = moveOf(c, l); double s = std::max(0.0001f, c.scale.at(l)) * mv.s; bw *= mv.sx; bw *= s * std::max(0.0001f, c.sx.at(l)); bh *= s * std::max(0.0001f, c.sy.at(l)); double cx0 = w * (0.5 + c.x.at(l) + mv.x), cy0 = h * (0.5 + c.y.at(l) + mv.y), a = (c.rot.at(l) + mv.r) * 3.14159265358979 / 180, ca = std::cos(a), sa = std::sin(a);
     double ocx = (c.crop[0] - c.crop[2]) / 2 * bw, ocy = (c.crop[1] - c.crop[3]) / 2 * bh;   // 잘라 낸 뒤의 가운데
-    if (c.type == Clip::TITLE) ocy = c.text.valign == 0 ? -bh / 2 : c.text.valign == 2 ? bh / 2 : 0;
+    if (c.type == Clip::TITLE) { ocy = c.text.valign == 0 ? -bh / 2 : c.text.valign == 2 ? bh / 2 : 0; if (c.text.hold) ocx = c.text.align == 0 ? -bw / 2 : c.text.align == 2 ? bw / 2 : 0; }
     // 출력 uv → 화면 px → 가운데 기준 회전 취소 → 원본(회전 전 보이는 모양) uv
     double A = ca * w / bw, B = sa * h / bw, C = (-(cx0 * ca + cy0 * sa) + ocx) / bw + 0.5, D = -sa * w / bh, E = ca * h / bh, F = ((cx0 * sa - cy0 * ca) + ocy) / bh + 0.5;
     if (c.flipH) A = -A, B = -B, C = 1 - C; if (c.flipV) D = -D, E = -E, F = 1 - F;

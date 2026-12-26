@@ -1,5 +1,59 @@
 # Changelog
 
+## 1.14.0 (2026-12-26) — 움직이는 제목 틀 · 나타나는 움직임 · 박자에 맞춰 자르기 · Animated titles, motion in and out, cut to the beat
+**제목과 움직임** (왼쪽 '효과' 탭의 '글자' · '움직임')
+- **제목 · 이름표 틀 17가지 더**: 낱말마다 떠오르기, 줄마다 떠오르기, 상자가 열리며. 둘째 줄의 크기와 색, 장식 줄, 둥근 상자를 고칠 수 있고, 이름이 길어져도 시작 자리는 그대로입니다
+- **내 틀**: 고친 제목을 이름 붙여 저장하고 다른 프로젝트에서도 씁니다. 틀을 오른쪽 클릭하면 이미 있는 제목에 모양만 입힙니다
+- **나타나고 사라지는 움직임** 14가지씩. 누르면 바로 한 번 보여 줍니다. 클립을 자르거나 길이를 바꿔도 앞뒤에 붙어 있습니다
+- **글자 찾아 바꾸기** `Ctrl+H`: 제목과 자막 모두에서
+
+**편집**
+- **박자에 맞춰 자르기** `Ctrl+Alt+B`: 음악의 빠르기(BPM)를 재서 클립 길이를 박자에 맞추거나, 이음매만 가까운 박자로 옮기거나, 박자마다 나눕니다. 음악은 움직이지 않습니다
+- **다른 프로젝트에서 가져오기**: 타임라인을 풀어서 잇거나 묶음 하나로, 또는 파일만
+- 화면 속 화면 틀 8가지, 두 클립 서로 자리 바꾸기, 표시한 구간에 **빠르기를 맞춰 채우기**
+- 클립에 메모(`Alt+M`)와 색 붙이기, 메모 목록
+
+**소리 · 미리보기**
+- 클립마다 재서 **목표 음량(LUFS)** 에 맞추기. 고른 클립끼리 비슷하게도 됩니다
+- 안전 영역: 유튜브 쇼츠 · 인스타그램 릴스 · 틱톡 · TV. 앱 단추에 가려지는 곳을 미리보기에만 보여 줍니다
+
+**내보내기**
+- HEVC 를 '빠르게 자르기' 로 잘라도 이제 **iPhone · QuickTime 이 읽는 꼴(hvc1)** 을 지킵니다. 규격이 다른 파일을 이어 붙일 때만 예외입니다
+
+**고친 것**
+- 제목 틀을 넣으면 되돌리기를 세 번 해야 하던 것, 뒤의 자막과 겹칠 수 있던 것
+- 글자의 움직임 칸이 늘 비어 보이던 것
+- 묶음 클립을 골라 음량 맞추기를 하면 오류가 나던 것
+
+움직임이나 새 제목 틀을 쓴 프로젝트는 1.13 이하에서 열리지 않습니다. 쓰지 않은 프로젝트는 그대로 열립니다.
+
+---
+**Titles and motion** (Text and Motion in the Effects tab on the left)
+- **17 more title and name tag templates**: word by word, line by line, opening box. Change the size and colour of the second line, the decoration line and the rounded box. The start stays in place when a name gets longer
+- **My templates**: save a title you changed under a name and use it in other projects. Right-click a template to apply only its look to an existing title
+- **Motion in and out**, 14 each. Click one to see it at once. It stays at the start and end when you cut or trim the clip
+- **Find and replace text** `Ctrl+H` in all titles and captions
+
+**Editing**
+- **Cut to the beat** `Ctrl+Alt+B`: measures the tempo of your music, then fits clip lengths to the beat, moves only the cuts to the nearest beat, or splits on the beat. The music does not move
+- **Import from another project**: add a timeline clip by clip, as one nested clip, or only its files
+- 8 picture-in-picture layouts, swap two clips, **fill a marked range with matched speed**
+- Notes (`Alt+M`) and colours for clips, and a list of notes
+
+**Sound and preview**
+- Measures each clip and matches it to a **target loudness (LUFS)**, or makes the selected clips similar
+- Safe areas for YouTube Shorts, Instagram Reels, TikTok and TV show in the preview what the app's buttons will cover
+
+**Export**
+- Fast cut of HEVC now keeps the **form iPhones and QuickTime read (hvc1)**. The only exception is joining files of different settings
+
+**Fixed**
+- A title template took three undo steps, and could overlap the next caption
+- The motion field of a text always looked empty
+- Matching the volume of a nested clip gave an error
+
+Projects that use motion or the new title templates do not open in 1.13 and earlier. All others do.
+
 ## 1.13.3 (2026-12-25) — HEVC 빠르게 자르기, 깨진 프로젝트, 큰 배율 · HEVC fast cut, damaged projects, large scaling
 - **휴대폰이나 그래픽 카드로 찍은 HEVC 영상을 '빠르게 자르기' 로 자르면 앞뒤 화면이 깨지던 것**. 키프레임이 아닌 곳에서 잘랐을 때였습니다. 전에 그렇게 만든 파일이 있으면 다시 내보내 주세요. 이렇게 자른 파일은 아이폰 · QuickTime 에서는 열리지 않을 수 있으니, 거기서 볼 것은 다른 프리셋으로 내보내세요
 - HEVC 영상을 '빠르게 자르기' 로 자를 때 **끝의 몇 프레임이 빠질 수 있던 것**

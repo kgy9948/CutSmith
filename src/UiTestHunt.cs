@@ -63,6 +63,7 @@ namespace EditNow
             });
             Part("keys", () =>
             {
+                var twice = Keymap.All.GroupBy(i => i.Id).Where(g => g.Count() > 1).Select(g => g.Key).ToList(); Ok(twice.Count == 0, "기능 이름이 겹치지 않음 " + string.Join(" ", twice));
                 Renew(Edition.Acts, new[] { f[0] }); E.Select(E.P.Main.Clips[0].Id); E.Seek(T0(2)); var tl = Find<TimelineView>(F); var ml = Find<MediaList>(F); var fb = F.Find_.Box.Box; F.Find_.Visible = true; string got = null; MainForm.Ran = id => got = id; string set0 = Keymap.Cur.Id; try
                 {
                     foreach (var set in Keymap.Built.ToList())
@@ -106,6 +107,10 @@ namespace EditNow
                             else if (u < .42) { var l = E.P.Tracks.SelectMany(t => t.Clips).ToList(); if (l.Count == 0) continue; var c = l[r.Next(l.Count)]; op = "sel+ " + c.Id; E.SelToggle(c.Id); }
                             else if (u < .47) { op = r.Next(3) == 0 ? "redo" : "undo"; F.Run(op); }
                             else if (u < .51) { var l = E.P.Tracks.SelectMany(t => t.Clips).Where(c => !E.P.Main.Clips.Contains(c) || E.P.Main.Clips.Count > 1).ToList(); if (l.Count == 0) continue; var c = l[r.Next(l.Count)]; long to = (long)(r.NextDouble() * E.P.Dur); op = "free " + c.Id + " " + (to / (double)En.TPS).ToString("0.00"); E.MoveFree(c, to, null); }
+                            else if (u < .60)
+                            {
+                                var l = E.P.Tracks.SelectMany(t => t.Clips).ToList(); if (l.Count == 0) continue; var c = l[r.Next(l.Count)]; int kz = r.Next(7); op = "new14 " + kz + " " + c.Id; if (kz == 0) { E.Select(l.OrderBy(q => r.Next()).Take(2).Select(q => q.Id).ToArray()); E.SwapClips(); } else if (kz == 1) { E.Select(l.Where(q => q.Visual).OrderBy(q => r.Next()).Take(2).Select(q => q.Id).ToArray()); E.Pip(r.Next(6)); } else if (kz == 2) { var bm = new Ed.BeatMap(); for (long t = E.P.Frame * 9; t < E.P.Dur; t += E.P.Frame * 14) bm.At.Add(t); E.CutToBeat(bm, r.Next(3), 1 << r.Next(3)); } else if (kz == 3) { var m = E.P.Media[r.Next(E.P.Media.Count)]; E.Select(c.Id); E.FillIn(m, 0, m.Kind == "image" ? En.TPS : (long)(m.Dur * (.2 + r.NextDouble() * .8))); } else if (kz == 4) { E.Select(c.Id); E.SetMove(r.Next(2) == 0, r.Next(15)); } else if (kz == 5) E.AddTemplate(r.Next(Ed.Titles.Length + TitleLooks.All.Length)); else { E.Select(c.Id); E.SetNote("메모" + i); }
+                            }
                             else { op = ops[r.Next(ops.Length)]; F.Run(op); }
                             if (i % 20 == 0) Application.DoEvents();
                         }

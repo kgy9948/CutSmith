@@ -31,6 +31,7 @@ del	자르기	Cuts	고른 클립 지우기	지우기	Delete	Delete / Backspace	X
 lift	자르기	Edits	빈자리 남기고 지우기	비우기	Lift	Shift+Delete	Shift+X / Shift+Delete
 join	자르기	Cuts	이음매 합치기	합치기	Join	J	Shift+B
 rolltonow	자르기	Edits	가까운 이음매를 지금 선으로	이음매 당기기	Seam to Now		
+beatcut	자르기	Edits	박자에 맞춰 자르기	박자 맞춤	Cut to beat	Ctrl+Alt+B	Ctrl+Alt+B
 rolll	자르기	Edits	이음매 한 프레임 앞으로 (롤)	◀ 롤	◀ Roll	Ctrl+,	Alt+Q
 rollr	자르기	Edits	이음매 한 프레임 뒤로 (롤)	롤 ▶	Roll ▶	Ctrl+.	Alt+E
 slipl	자르기	Edits	내용 한 프레임 앞으로 (슬립)	◀ 슬립	◀ Slip	Alt+,	Alt+Shift+A
@@ -45,6 +46,7 @@ nudgel10	자르기	Edits	고른 클립을 10프레임 앞으로	◀ 밀기 10	�
 nudger10	자르기	Edits	고른 클립을 10프레임 뒤로	밀기 10 ▶	Nudge 10 ▶		
 mvl	자르기	Cuts	순서를 앞으로 옮기기	◀ 순서	◀ Move	Alt+Left	Alt+Z / Alt+Left
 mvr	자르기	Cuts	순서를 뒤로 옮기기	순서 ▶	Move ▶	Alt+Right	Alt+C / Alt+Right
+swap	자르기	Edits	두 클립 서로 자리 바꾸기	서로 바꾸기	Swap		
 gaps	자르기	Edits	본편 빈자리 모두 닫기	빈자리 닫기	Close gaps		
 snap	자르기	Cuts	달라붙기 켜기 · 끄기	달라붙기	Snapping		N
 in	구간 · 표시	Edits	시작 표시	시작 표시	Mark in	I	I
@@ -59,12 +61,14 @@ marks0	구간 · 표시	Edits	시작 · 끝 표시 지우기	구간 해제	Clear
 rangedel	구간 · 표시	Edits	표시한 구간 지우고 당기기	구간 지우기	Cut range		Alt+X
 rangelift	구간 · 표시	Edits	표시한 구간 비우기	구간 비우기	Lift range		Alt+Shift+X
 mark	구간 · 표시	Cuts	표시 넣기 · 빼기	깃발	Marker	M	F / M
+note	구간 · 표시	Cuts	고른 클립에 메모 붙이기	메모	Note	Alt+M	Alt+M
 nextmark	구간 · 표시	Cuts	다음 표시로	깃발 ▶	Marker ▶		Shift+F
 prevmark	구간 · 표시	Cuts	이전 표시로	◀ 깃발	◀ Marker		Alt+F
 srcins	원본에서 넣기	Edits	고른 원본을 지금 자리에 끼워 넣기	끼워 넣기	Insert		
 srcover	원본에서 넣기	Edits	고른 원본으로 덮어쓰기	덮어쓰기	Overwrite		
 srcend	원본에서 넣기	Edits	고른 원본을 끝에 잇기	끝에 잇기	Append		
 srcup	원본에서 넣기	Edits	고른 원본을 위에 겹치기	위에 겹치기	Overlay		
+srcfill	원본에서 넣기	Edits	고른 원본을 빠르기 맞춰 채워 넣기	채워 넣기	Fit to fill		
 still	장면 캡처	Cuts	지금 화면을 담아 타임라인에 넣기	장면 캡처	Capture	F	W
 stillover	장면 캡처	Edits	지금 화면을 담아 위에 겹치기	겹쳐 캡처	Capture over	Shift+F	Shift+W
 stillprev	장면 캡처	Edits	고른 장면을 앞 프레임으로 다시 찍기	◀ 다시 찍기	◀ Retake	Ctrl+Left	Ctrl+Left
@@ -84,6 +88,7 @@ selnow	편집	Cuts	지금 선의 클립 고르기	클립 고르기	Select clip		
 selprev	편집	Cuts	앞 클립 고르기	◀ 고르기	◀ Select		
 selnext	편집	Cuts	뒤 클립 고르기	고르기 ▶	Select ▶		
 title	Edits	Edits	지금 선에 자막 넣기	자막	Caption	T	T
+findtext	Edits	Edits	글자 찾아 바꾸기 (제목 · 자막)	글자 바꾸기	Find text	Ctrl+H	Ctrl+H
 trans	Edits	Edits	가까운 이음매에 겹쳐 바꾸기	겹쳐 바꾸기	Dissolve	D	B
 words	Edits	Edits	글로 자르기	글로 자르기	Cut by text	F5	Shift+T / F5
 branch	Edits	Edits	갈래 (다른 컷 시험하기)	갈래	Branches	F4	F4
@@ -97,6 +102,7 @@ take	Edits	Edits	다음 테이크	다음 테이크	Next take	Shift+T	Alt+T
 freeze	Edits	Edits	고른 클립만 멈추기 (정지 화면)	클립 멈추기	Freeze clip		Alt+W
 detach	Edits	Edits	소리 떼어 내기	소리 떼기	Detach audio		
 volup	Edits	Edits	고른 클립 소리 1dB 크게	소리 +1	Volume +1		
+loud	Edits	Edits	고른 클립 음량을 목표에 맞추기 (LUFS)	음량 목표	Loudness		
 voldn	Edits	Edits	고른 클립 소리 1dB 작게	소리 −1	Volume −1		
 curve	Edits	Edits	키프레임 곡선	곡선	Curves	F6	F6
 narr	Edits	Edits	내레이션 녹음	내레이션	Narrate	F7	F7
@@ -127,6 +133,7 @@ open	파일	Cuts	프로젝트 열기	열기	Open	Ctrl+O	Ctrl+O
 save	파일	Cuts	프로젝트 저장	저장	Save	Ctrl+S	Ctrl+S
 saveas	파일	Cuts	다른 이름으로 저장	다른 이름	Save as	Ctrl+Shift+S	Ctrl+Shift+S
 import	파일	Cuts	파일 가져오기	가져오기	Import	Ctrl+I	Ctrl+I
+getproj	파일	Cuts	다른 프로젝트에서 가져오기	프로젝트에서	From project		
 export	파일	Cuts	내보내기	내보내기	Export	Ctrl+E	Ctrl+E
 quick	파일	Cuts	바로 내보내기 (마지막 프리셋)	바로 내보내기	Quick export	Ctrl+Alt+Q	Ctrl+Alt+E
 shot	파일	Cuts	지금 화면을 사진으로 저장	사진 저장	Save frame	Ctrl+Shift+E	Ctrl+Shift+E

@@ -43,6 +43,7 @@ namespace EditNow
         [DllImport(D)] public static extern int en_keyframes([MarshalAs(U8)] string path, [Out] long[] buf, int cap, Progress cb, IntPtr u);
         [DllImport(D)] static extern int en_job([MarshalAs(U8)] string kind, [MarshalAs(U8)] string json, Progress cb, IntPtr u);
         [DllImport(D)] public static extern int en_measure([MarshalAs(U8)] string json, long a, long b, out float peak, out float rms);
+        [DllImport(D)] public static extern int en_text_size([MarshalAs(U8)] string json, int w, int h, int[] size);
         [DllImport(D)] public static extern int en_lufs([MarshalAs(U8)] string json, long a, long b, out double integ, out double shortMax, out double peak);
         [DllImport(D)] public static extern IntPtr en_thumb_open([MarshalAs(U8)] string path);
         [DllImport(D)] public static extern void en_thumb_close(IntPtr h);

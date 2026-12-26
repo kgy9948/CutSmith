@@ -45,7 +45,7 @@ namespace EditNow
         /// <summary>클립에서 [a, b) 에 드는 부분만. 이름 · 번호 · 묶음처럼 화면과 상관없는 것은 비운다</summary>
         Clip Piece(Clip c, long a, long b)
         {
-            var k = c.Copy(0); long h = Math.Max(0, a - c.Start), e = Math.Max(0, c.End - b); if (h > 0) { k.CutHead(h); k.TIn = ""; k.TInDur = 0; if (k.VIn > 0) k.VIn = Math.Max(0, k.VIn - h); if (k.AIn > 0) k.AIn = Math.Max(0, k.AIn - h); } if (e > 0) { k.CutTail(e); k.TOut = ""; k.TOutDur = 0; k.VOut = k.AOut = 0; } k.Start = Math.Max(0, c.Start - a); k.In = k.Timed ? (k.In + En.TPS / 400) / (En.TPS / 200) : 0; k.Name = ""; k.Group = k.Tint = 0; k.Takes = null; if (k.Mute) { k.Vol = new P(1); } foreach (var p in k.Params) if (p.Animated && p.K.All(x => Math.Abs(x.V - p.K[0].V) < 1e-9)) { p.V = p.K[0].V; p.K = null; } return k;
+            var k = c.Copy(0); long h = Math.Max(0, a - c.Start), e = Math.Max(0, c.End - b); if (h > 0) { k.MIn = 0; k.CutHead(h); k.TIn = ""; k.TInDur = 0; if (k.VIn > 0) k.VIn = Math.Max(0, k.VIn - h); if (k.AIn > 0) k.AIn = Math.Max(0, k.AIn - h); } if (e > 0) { k.MOut = 0; k.CutTail(e); k.TOut = ""; k.TOutDur = 0; k.VOut = k.AOut = 0; } k.Start = Math.Max(0, c.Start - a); k.In = k.Timed ? (k.In + En.TPS / 400) / (En.TPS / 200) : 0; k.Name = ""; k.Group = k.Tint = 0; k.Takes = null; if (k.Mute) { k.Vol = new P(1); } foreach (var p in k.Params) if (p.Animated && p.K.All(x => Math.Abs(x.V - p.K[0].V) < 1e-9)) { p.V = p.K[0].V; p.K = null; } return k;
         }
         /// <summary>두 타임라인이 다른 곳들. 같은 장면을 짝지은 표(pairs)도 함께: 이쪽 시작 · 저쪽 시작 · 길이</summary>
         public List<Hunk> Diff(Seq mine, Seq other, out List<long[]> pairs)

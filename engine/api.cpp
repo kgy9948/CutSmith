@@ -137,6 +137,8 @@ API int __stdcall en_probe(const char* path, char* out, int cap) { std::string s
 API int __stdcall en_detect(char* out, int cap) { return ret(detectHw(J()), out, cap); }
 API int __stdcall en_gpus(char* out, int cap) { return ret(gpuList(), out, cap); }
 API int __stdcall en_wave(const char* path, int stream, const char* out, ProgressFn cb, void* u) { return waveFile(path, stream, out, cb, u); }
+/// 꾸민 글자가 차지하는 크기(px)
+API int __stdcall en_text_size(const char* json, int w, int h, int* out) { J j; out[0] = out[1] = 0; if (!J::parse(json, j)) return -1; TextStyle s; readText(j, s); measureText(s, h, w, out); return out[0] > 0 ? 0 : -1; }
 API int __stdcall en_keyframes(const char* path, int64_t* out, int cap, ProgressFn cb, void* u) { std::vector<tick> v; int r = keyframes(path, v, cb, u); if (r) return r < 0 ? r : -9; int n = std::min(cap, (int)v.size()); if (n) memcpy(out, v.data(), (size_t)n * 8); return n; }
 API int __stdcall en_job(const char* kind, const char* json, ProgressFn cb, void* u)
 {

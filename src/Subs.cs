@@ -16,7 +16,7 @@ namespace EditNow
         public static readonly string[] Exts = { ".srt", ".vtt", ".ass", ".ssa" }; public static bool Is(string f) => Exts.Contains(Path.GetExtension(f).ToLowerInvariant());
         const double Cell = 1.33;   // ASS 의 글자 크기는 줄 높이 기준, EditNow 는 글자(em) 기준
         /// <summary>마지막으로 고른 자막 모양 (새 자막의 기본)</summary>
-        public static TextS Style { get { var s = Kit.Get("sub.style", ""); if (s != "") try { return TextS.Read(MiniJson.Parse(s)); } catch { } return new TextS { Size = 5.2, OutlineW = .35, Bold = true, VAlign = 2, Align = 1, MaxW = 88, Outline = 0xE6000000 }; } set { var c = value.Copy(); c.Text = ""; var b = new StringBuilder("["); c.Write(b); Kit.Set("sub.style", b.ToString(1, b.Length - 1)); } }
+        public static TextS Style { get { var s = Kit.Get("sub.style", ""); if (s != "") try { return TextS.Read(MiniJson.Parse(s)); } catch { } return new TextS { Size = 5.2, OutlineW = .35, Bold = true, VAlign = 2, Align = 1, MaxW = 88, Outline = 0xE6000000 }; } set { if (value.Fancy) return; var c = value.Copy(); c.Text = ""; var b = new StringBuilder("["); c.Write(b); Kit.Set("sub.style", b.ToString(1, b.Length - 1)); } }
         public static double StyleY { get => Kit.GetNum("sub.y", .43); set => Kit.Set("sub.y", Math.Round(value, 4)); }
         static string ReadText(string f)
         {
@@ -83,7 +83,7 @@ namespace EditNow
             var s = Subs.Style; s.Text = text ?? I18n.T("자막을 입력하세요"); var c = new Clip { Id = P.NextId++, Type = "title", Dur = P.Snap(En.TPS * 5 / 2), Text = s }; c.Y.V = s.VAlign == 0 ? -Math.Abs(Subs.StyleY) : s.VAlign == 1 ? 0 : Math.Abs(Subs.StyleY); long at = P.Snap(_now); var t = SubTrack; if (t != null) { var nx = t.Clips.FirstOrDefault(x => x.Start > at); if (nx != null && t.At(at) == null && nx.Start - at >= P.Frame * 8) c.Dur = Math.Min(c.Dur, nx.Start - at); } Do("자막 넣기", () => PutFree(c, at, t, "sub")); Select(c.Id); return c;
         }
         /// <summary>모양 · 위치를 모든 자막에</summary>
-        public void StyleAll(Clip from) => Do("모든 자막에 적용", () => { foreach (var c in P.Tracks.SelectMany(t => t.Clips).Where(c => c.Type == "title" && c != from)) { string x = c.Text.Text; var wt = c.Text.WT; c.Text = from.Text.Copy(); c.Text.Text = x; c.Text.WT = wt; c.X = from.X.Copy(); c.Y = from.Y.Copy(); } });
+        public void StyleAll(Clip from) => Do("모든 자막에 적용", () => { foreach (var c in P.Tracks.SelectMany(t => t.Clips).Where(c => c.Type == "title" && c != from)) { string x = c.Text.Text; var wt = c.Text.WT; c.Text = from.Text.Copy(); c.Text.Text = x; c.Text.WT = wt; c.X = from.X.Copy(); c.Y = from.Y.Copy(); c.MIn = from.MIn; c.MInD = from.MInD; c.MOut = from.MOut; c.MOutD = from.MOutD; } });
         // ── 속도 · 소리 떼기 · 전환 ──
         public void SetSpeed(Clip c, double speed)
         {

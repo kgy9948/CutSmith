@@ -78,7 +78,7 @@ class App:
         e=time.time()+t
         while time.time()<e and s.code() is None: time.sleep(.1)
         return s.code()
-    def kill(s): k.TerminateProcess(s.h,1); time.sleep(.3)
+    def kill(s): k.TerminateProcess(s.h,1); k.WaitForSingleObject(s.h,8000); time.sleep(.3)
     def ofcls(s,h,n): return [x for x in kids(h) if n in cls(x)]
 def ok(c,m): print(('ok   ' if c else 'FAIL ')+m,flush=True)
 FAIL=[]

@@ -32,8 +32,8 @@ q = P('mb.txt'); open(q, 'w', encoding='utf-8').write('edition Acts\nadd "%s"\ns
 for nm, preset in (('hvc1', 'ultrafast'), ('hvc1b', 'veryslow')): ff('-f', 'lavfi', '-i', 'testsrc2=s=640x360:r=30:d=6', '-f', 'lavfi', '-i', 'sine=d=6', '-c:v', 'libx265', '-preset', preset, '-x265-params', 'log-level=none:keyint=60:min-keyint=60:scenecut=0', '-tag:v', 'hvc1', '-c:a', 'aac', P(nm + '.mp4'))
 def hv(o): e = subprocess.run([FFM, '-v', 'error', '-i', o, '-f', 'null', '-'], capture_output=True, text=True, errors='replace').stderr; n = subprocess.run([FFM.replace('ffmpeg', 'ffprobe') if 'ffmpeg' in os.path.basename(FFM) and FFM.count('ffmpeg') == 1 else 'ffprobe', '-v', 'error', '-count_frames', '-select_streams', 'v', '-show_entries', 'stream=codec_tag_string,nb_read_frames', '-of', 'csv=p=0', o], capture_output=True, text=True).stdout.strip().split('\n')[-1]; return n, len(e.splitlines())
 for nm in ('hvc1', 'hvc1b'):
-    o = P(nm + '_cut.mp4'); app('cut', P(nm + '.mp4'), '--from', '1', '--to', '3.5', '-o', o, '--mode', 'smart'); r = hv(o); ok(r == ('hev1,75', 0), f'{nm} 키프레임이 아닌 곳에서 자르기 {r}')
-o = P('hvc1_key.mp4'); app('cut', P('hvc1.mp4'), '--from', '2', '--to', '4', '-o', o, '--mode', 'smart'); r = hv(o); ok(r == ('hev1,60', 0), f'열린 묶음 바로 앞에서 끝나도 마지막 프레임까지 {r}')
+    o = P(nm + '_cut.mp4'); app('cut', P(nm + '.mp4'), '--from', '1', '--to', '3.5', '-o', o, '--mode', 'smart'); r = hv(o); ok(r == ('hvc1,75', 0), f'{nm} 키프레임이 아닌 곳에서 자르기 {r}')
+o = P('hvc1_key.mp4'); app('cut', P('hvc1.mp4'), '--from', '2', '--to', '4', '-o', o, '--mode', 'smart'); r = hv(o); ok(r == ('hvc1,60', 0), f'열린 묶음 바로 앞에서 끝나도 마지막 프레임까지 {r}')
 o = P('hvc1_all.mp4'); app('cut', P('hvc1.mp4'), '--from', '0', '--to', '6', '-o', o, '--mode', 'smart'); r = hv(o); ok(r == ('hvc1,180', 0), f'다시 인코딩한 곳이 없으면 꼬리표 그대로 {r}')
 o = P('hvc1_k.mp4'); app('cut', P('hvc1.mp4'), '--from', '3.95', '--to', '4.5', '-o', o, '--mode', 'key'); r = hv(o); ok(int(r[0].split(',')[1]) >= 77, f'키프레임 모드는 늘 앞 키프레임부터 {r}')
 done()

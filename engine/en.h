@@ -92,8 +92,10 @@ struct TextStyle
 {
     std::string text, font; float size = 6; uint32_t color = 0xFFFFFFFF, outline = 0xFF000000, box = 0, shadow = 0; float outlineW = 0.4f, shadowD = 0, spacing = 0, lineH = 1.2f;
     bool bold = false, italic = false; int align = 1; float boxPad = 1; int valign = 1; float maxW = 90; int anim = 0; float animT = 0; uint32_t color2 = 0xFFFFD84A; int vis = -1; std::vector<std::pair<int, double>> wt;   // wt: 낱말마다 (그 낱말까지의 글자 수, 시작 초)
-      // anim: 1 타자기 · 2 노래방(색이 차오름). vis: 드러난 글자 수 (-1 = 모두)
-    std::string key() const;
+    // anim: 1 타자기 · 2 노래방(색이 차오름) · 3 낱말마다 · 4 줄마다 · 5 상자가 열리며. vis: 드러난 글자 수 (-1 = 모두), prog: 3~5 가 얼마나 나타났나 (-1 = 다)
+    float l2 = 0, prog = -1, animO = 0, barW = 0.7f, boxR = -1; uint32_t color3 = 0xFFFFFFFF, barC = 0xFFFFFFFF; int bar = 0; bool band = false, hold = false;   // l2: 둘째 줄부터의 크기(첫 줄의 몇 배, 0 = 같음), bar: 1 왼쪽 세로줄 · 2 밑줄, band: 상자를 화면 폭 끝까지, hold: 자리가 글자의 왼쪽(오른쪽) 끝을 가리킴 → 글이 길어져도 그쪽 끝은 그대로
+    bool fancy() const { return l2 > 0 || bar || band || boxR >= 0 || anim >= 3; }
+    std::string key() const; std::string fancyKey() const;
 };
 struct Timeline;
 struct Clip
@@ -103,7 +105,7 @@ struct Clip
     int astream = -1;
     Param opacity, x, y, scale, sx{1, {}}, sy{1, {}}, rot; float crop[4] = {0, 0, 0, 0}; int fit = 0, blend = 0, matte = 0; bool flipH = false, flipV = false;
     Param vol, pan; tick aIn = 0, aOut = 0, vIn = 0, vOut = 0;
-    Trans tin, tout;
+    Trans tin, tout; int mIn = 0, mOut = 0; tick mInD = 0, mOutD = 0;   // 나타나고 사라지는 움직임
     std::vector<Fx> fx; std::string afx; uint32_t color = 0xFF000000; TextStyle text; Mask mask;
     std::shared_ptr<Timeline> seq; int64_t seqId = 0; int angle = -1, aangle = -1; tick vo = 0;   // vo: 프레임 간격이 고르지 않은 녹화에서 가장 가까운 장면을 고르려고 영상만 더하는 시간. SEQ: 안에 든 타임라인. angle = 보여 줄 영상 트랙(-1 모두 · -2 격자), aangle = 들려줄 트랙(-1 모두)
     tick end() const { return start + dur; }
@@ -243,7 +245,7 @@ private:
     std::shared_ptr<FxDef> fxOf(const std::string& id, const char* kind); ID3D11ShaderResourceView* lutOf(const std::string& path, int& n);
     std::shared_ptr<GTex> rt(int w, int h);
 };
-FrameP renderText(Gpu& gpu, const TextStyle& s, int h, int w);
+FrameP renderText(Gpu& gpu, const TextStyle& s, int h, int w); void measureText(const TextStyle& s, int h, int w, int* size); void readText(const J& x, TextStyle& s);
 FrameP loadImage(Gpu& gpu, const std::string& path, int maxDim);
 FrameP loadRgba(Gpu& gpu, const uint8_t* p, int stride, int w, int h, bool premul);
 
