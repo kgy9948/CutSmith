@@ -102,6 +102,7 @@ static int cspOf(const AVFrame* f) { switch (f->colorspace) { case AVCOL_SPC_BT7
 FrameP VideoReader::upload(AVFrame* f)
 {
     auto o = std::make_shared<GFrame>(); o->w = f->width; o->h = f->height; o->csp = cspOf(f); o->full = f->color_range == AVCOL_RANGE_JPEG; o->trc = f->color_trc == AVCOL_TRC_SMPTE2084 ? 1 : f->color_trc == AVCOL_TRC_ARIB_STD_B67 ? 2 : 0;
+#ifndef __linux__
     if (f->format == AV_PIX_FMT_D3D11)
     {
         auto* t = (ID3D11Texture2D*)f->data[0]; UINT slice = (UINT)(intptr_t)f->data[1]; D3D11_TEXTURE2D_DESC d; t->GetDesc(&d);
@@ -109,6 +110,7 @@ FrameP VideoReader::upload(AVFrame* f)
         { std::lock_guard<std::recursive_mutex> l(gpu->mu); gpu->ctx->CopySubresourceRegion(o->g->tex[0].Get(), 0, 0, 0, 0, t, slice, nullptr); }
         o->layout = 1; o->scale = d.Format == DXGI_FORMAT_P010 ? 65535.f / (1023 * 64) : 1; o->cw = o->chh = 2; gCnt.hwFrames++; return o;
     }
+#endif
     auto* pd = av_pix_fmt_desc_get((AVPixelFormat)f->format); AVFrame* use = f; AVFrame* conv = nullptr;
     int bits = pd->comp[0].depth; bool yuv = !(pd->flags & (AV_PIX_FMT_FLAG_RGB | AV_PIX_FMT_FLAG_ALPHA | AV_PIX_FMT_FLAG_BE | AV_PIX_FMT_FLAG_PAL)) && pd->nb_components == 3 && pd->flags & AV_PIX_FMT_FLAG_PLANAR && (bits == 8 || pd->comp[0].step == 2);
     if (f->format == AV_PIX_FMT_YUVJ420P || f->format == AV_PIX_FMT_YUVJ422P || f->format == AV_PIX_FMT_YUVJ444P) o->full = true;

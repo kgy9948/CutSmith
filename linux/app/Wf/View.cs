@@ -1,0 +1,103 @@
+// 컨트롤 나무 하나를 Avalonia 안에 그리고, 마우스 · 키를 나눠 준다. 그림은 메모리의 한 장에 바뀐 곳만 다시 그려 두고, 256칸 타일로 화면에 올린다
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Linq;
+using Avalonia.Input;
+using Avalonia.Media;
+using Avalonia.Platform;
+using Avalonia.Rendering.SceneGraph;
+using Avalonia.Skia;
+using Avalonia.Threading;
+using SkiaSharp;
+using AC = Avalonia.Controls;
+
+namespace System.Windows.Forms
+{
+    /// <summary>그림을 담는 판. 컨트롤 나무(Top)는 창이나 뜨는 창의 맨 위</summary>
+    sealed class View : AC.Canvas
+    {
+        public readonly Control Top; internal SKBitmap Buf; internal readonly object L = new object(); readonly List<Tile> _tiles = new(); public Control Foc, Cap, Over; public bool Active = true; readonly List<(Control c, Rectangle r, bool k)> _dirty = new(); bool _posted; const int TS = 256; int _cols;
+        public double K => AC.TopLevel.GetTopLevel(this)?.RenderScaling ?? Txt.Dpi / 96.0; public Point ScreenOrigin { get { try { if (Avalonia.VisualTree.VisualExtensions.IsAttachedToVisualTree(this)) { var p = Avalonia.VisualExtensions.PointToScreen(this, new Avalonia.Point(0, 0)); return new Point(p.X, p.Y); } } catch { } return Top is Form f ? f.Location : Point.Empty; } }
+        public View(Control top) { Top = top; top.Root = this; Focusable = true; ClipToBounds = true; Background = Avalonia.Media.Brushes.Transparent; FocusAdorner = null; DragDrop.SetAllowDrop(this, true); AddHandler(DragDrop.DragOverEvent, (s, e) => Ext(e, 1)); AddHandler(DragDrop.DropEvent, (s, e) => Ext(e, 2)); AddHandler(DragDrop.DragLeaveEvent, (s, e) => Ext(null, 0)); _hover.Tick += (s, e) => { _hover.Stop(); Over?.MHover(); }; }
+        // ── 크기 · 타일 ──
+        public void Fit(int w, int h)
+        {
+            if (w < 1 || h < 1 || Buf != null && Buf.Width == w && Buf.Height == h) return; if (_in) { if (Dbg) Application.Log?.Invoke("그리는 중에 크기 바꿈 " + Environment.StackTrace); Dispatcher.UIThread.Post(() => Fit(Top.Width, Top.Height)); return; } double k = K; lock (L) { var o = Buf; Buf = new SKBitmap(new SKImageInfo(w, h, SKColorType.Bgra8888, SKAlphaType.Premul)); Buf.Erase(Top.BackColor.Sk()); if (o != null) { using var c = new SKCanvas(Buf); c.DrawBitmap(o, 0, 0); o.Dispose(); } }
+            foreach (var t in _tiles) Children.Remove(t); _tiles.Clear(); _cols = (w + TS - 1) / TS; int rows = (h + TS - 1) / TS, at = 0; for (int y = 0; y < rows; y++) for (int x = 0; x < _cols; x++) { var t = new Tile(this, new SKRectI(x * TS, y * TS, Math.Min(w, x * TS + TS), Math.Min(h, y * TS + TS)), k); _tiles.Add(t); Children.Insert(at++, t); } Width = w / k; Height = h / k; Dirty(Top, new Rectangle(0, 0, w, h), true);
+        }
+        sealed class Tile : AC.Control
+        {
+            readonly View _v; readonly SKRectI _r; public Tile(View v, SKRectI r, double k) { _v = v; _r = r; Width = r.Width / k; Height = r.Height / k; IsHitTestVisible = false; AC.Canvas.SetLeft(this, r.Left / k); AC.Canvas.SetTop(this, r.Top / k); } public override void Render(DrawingContext c) => c.Custom(new Op(_v, _r, new Avalonia.Rect(0, 0, Width, Height)));
+        }
+        sealed class Op : ICustomDrawOperation
+        {
+            readonly View _v; readonly SKRectI _r; public Avalonia.Rect Bounds { get; } public Op(View v, SKRectI r, Avalonia.Rect b) { _v = v; _r = r; Bounds = b; } public void Dispose() { } public bool HitTest(Avalonia.Point p) => false; public bool Equals(ICustomDrawOperation o) => false;
+            public void Render(ImmediateDrawingContext c) { if (!(c.TryGetFeature(typeof(ISkiaSharpApiLeaseFeature)) is ISkiaSharpApiLeaseFeature f)) return; using var l = f.Lease(); lock (_v.L) { var b = _v.Buf; if (b == null || _r.Right > b.Width || _r.Bottom > b.Height) return; using var im = SKImage.FromPixelCopy(b.Info.WithSize(_r.Width, _r.Height), b.GetPixels() + _r.Top * b.RowBytes + _r.Left * 4, b.RowBytes); l.SkCanvas.DrawImage(im, new SKRect(0, 0, _r.Width, _r.Height), new SKRect(0, 0, (float)Bounds.Width, (float)Bounds.Height), new SKSamplingOptions(SKFilterMode.Nearest)); } }
+        }
+        // ── 다시 그리기 ──
+        static readonly bool Dbg = Environment.GetEnvironmentVariable("CS_DEBUG") == "1"; static int _dn; public void Dirty(Control c, Rectangle r, bool kids) { if (Dbg && _dn++ > 3000 && _dn < 3012) Application.Log?.Invoke("dirty " + c.GetType().Name + " " + r + " in=" + _in + "\n" + Environment.StackTrace); if (Buf == null) return; r.Intersect(c.ClientRectangle); if (r.IsEmpty) return; if (!Dispatcher.UIThread.CheckAccess()) { Dispatcher.UIThread.Post(() => Dirty(c, r, kids)); return; } for (int i = 0; i < _dirty.Count; i++) { var d = _dirty[i]; if (d.c != c) continue; if (d.k == kids || d.k) { if (d.r.Contains(r)) return; _dirty[i] = (c, Rectangle.Union(d.r, r), d.k); Post(); return; } } _dirty.Add((c, r, kids)); Post(); }
+        void Post() { if (_posted) return; _posted = true; Dispatcher.UIThread.Post(Flush, DispatcherPriority.Render); } bool _in;
+        public void Flush()
+        {
+            _posted = false; if (Buf == null || _dirty.Count == 0 || _in) return; _in = true; var q = _dirty.ToArray(); _dirty.Clear(); var hit = new List<Rectangle>(); try { lock (L) { using var cv = new SKCanvas(Buf); foreach (var (c, r, k) in q) { var z = Paint1(cv, c, r, k); if (!z.IsEmpty) hit.Add(z); } cv.Flush(); Buf.NotifyPixelsChanged(); } } finally { _in = false; }
+            var seen = new HashSet<int>(); foreach (var r in hit) for (int y = r.Top / TS; y <= (r.Bottom - 1) / TS; y++) for (int x = r.Left / TS; x <= (r.Right - 1) / TS; x++) { int i = y * _cols + x; if (i >= 0 && i < _tiles.Count && seen.Add(i)) _tiles[i].InvalidateVisual(); } if (_dirty.Count > 0) Post();
+        }
+        static bool Solid(Control c) => c.BackColor.A == 255 && c.Region == null && !(c is TextBoxBase);
+        Rectangle Paint1(SKCanvas cv, Control c, Rectangle r, bool kids)
+        {
+            if (c.Host != this || !c.Visible) return Rectangle.Empty; while (!Solid(c) && c._parent != null) { r.Offset(c._b.Location); c = c._parent; r.Intersect(c.ClientRectangle); kids = true; } var o = c.Origin; var w = r; w.Offset(o); w.Intersect(new Rectangle(0, 0, Buf.Width, Buf.Height)); for (var p = c._parent; p != null; p = p._parent) w.Intersect(new Rectangle(p.Origin, p.ClientSize)); if (w.IsEmpty) return w; int s = cv.Save(); cv.ClipRect(w.Sk()); var again = new List<Control>();
+            for (var x = c; x._parent != null; x = x._parent) foreach (var b in x._parent.Controls.L) { if (b == x) break; if (!b._vis) continue; var br = new Rectangle(b.Origin, b.Size); if (!br.IntersectsWith(w)) continue; if (Solid(b)) cv.ClipRect(br.Sk(), SKClipOperation.Difference); else again.Add(b); }
+            r = w; r.Offset(-o.X, -o.Y); PaintTree(cv, c, o, r, kids); again.Reverse(); foreach (var b in again) { var bo = b.Origin; var br = w; br.Offset(-bo.X, -bo.Y); PaintTree(cv, b, bo, br, true); } cv.RestoreToCount(s); return w;
+        }
+        /// <summary>컨트롤과 그 안을 o 자리에. kids 가 아니면 불투명한 자식은 건드리지 않는다</summary>
+        internal static void PaintTree(SKCanvas cv, Control c, Point o, Rectangle r, bool kids)
+        {
+            r.Intersect(c.ClientRectangle); if (r.IsEmpty || !c._vis) return; int s = cv.Save(); cv.ClipRect(new SKRect(o.X + r.X, o.Y + r.Y, o.X + r.Right, o.Y + r.Bottom)); if (c.Region is { All: false } g) { var p = new SKPath(g.P); p.Transform(SKMatrix.CreateTranslation(o.X, o.Y)); cv.ClipPath(p, SKClipOperation.Intersect, true); }
+            int s2 = cv.Save(); foreach (var k in c.Controls.L) if (k._vis && Solid(k)) cv.ClipRect(new SKRect(o.X + k._b.X, o.Y + k._b.Y, o.X + k._b.Right, o.Y + k._b.Bottom), SKClipOperation.Difference); cv.Translate(o.X, o.Y);
+            try { using (var gr = new Graphics(cv, false, c.ClientRectangle)) c.DoPaintBackground(new PaintEventArgs(gr, r)); using (var gr = new Graphics(cv, false, c.ClientRectangle)) c.DoPaint(new PaintEventArgs(gr, r)); c.Picture?.Paint(cv, c.ClientSize); } catch (Exception ex) { Application.Threw(ex, true); } cv.RestoreToCount(s2);
+            var ks = c.Controls.L; for (int i = ks.Count - 1; i >= 0; i--) { if (i >= ks.Count) continue; var k = ks[i]; if (!k._vis || !kids && Solid(k)) continue; var kr = r; kr.Offset(-k._b.X, -k._b.Y); int s3 = cv.Save(); for (int j = 0; j < i; j++) if (ks[j]._vis && Solid(ks[j]) && ks[j]._b.IntersectsWith(k._b)) cv.ClipRect(new SKRect(o.X + ks[j]._b.X, o.Y + ks[j]._b.Y, o.X + ks[j]._b.Right, o.Y + ks[j]._b.Bottom), SKClipOperation.Difference); PaintTree(cv, k, new Point(o.X + k._b.X, o.Y + k._b.Y), kr, kids || !Solid(k)); cv.RestoreToCount(s3); } cv.RestoreToCount(s);
+        }
+        // ── 글상자 겹치기 · 없어진 컨트롤 ──
+        public void Moved(Control c) { if (_boxes.Count > 0) Order(); } bool _ord; readonly List<TextBoxBase> _boxes = new(); public void Join(TextBoxBase b) { if (!_boxes.Contains(b)) { _boxes.Add(b); Children.Add(b.Box); } Order(); } public void Drop_(TextBoxBase b) { if (_boxes.Remove(b)) Children.Remove(b.Box); }
+        public void Order() { if (_ord || _boxes.Count == 0) return; _ord = true; Dispatcher.UIThread.Post(() => { _ord = false; foreach (var b in _boxes.ToArray()) if (b.Host != this) Drop_(b); else b.Place(this); }, DispatcherPriority.Render); }
+        public void Gone(Control c) { Hidden(c); foreach (var b in _boxes.ToArray()) if (b == c || c.Contains(b)) Drop_(b); } static bool In(Control a, Control c) => a != null && (a == c || c.Contains(a)); public void Hidden(Control c) { if (In(Cap, c)) { var k = Cap; Cap = null; k.MLost(); } if (In(Over, c)) { var k = Over; Over = null; k.MLeave(); } if (In(Foc, c)) { var p = c._parent; while (p != null && !(p.CanSelect && p.GetType() != typeof(Panel))) p = p._parent; SetFocus(p ?? Top); } Order(); }
+        // ── 초점 · 키 ──
+        public void SetFocus(Control c) { if (c == Foc) { if (c is TextBoxBase t0) t0.Box.Focus(); else if (!IsFocused) Focus(); return; } var o = Foc; Foc = c; if (o != null && !o.IsDisposed) o.Foc(false); if (Foc != c) return; if (c is TextBoxBase t) t.Box.Focus(); else Focus(); c?.Foc(true); }
+        Control Target => Foc is { IsDisposed: false } f && f.Host == this ? f : Top; internal bool NoText;
+        protected override void OnTextInput(TextInputEventArgs e) { base.OnTextInput(e); if (NoText || e.Handled || string.IsNullOrEmpty(e.Text) || Foc is TextBoxBase) return; foreach (char ch in e.Text) if (Control.CharTo(Target, ch)) e.Handled = true; }
+        internal void Down(Avalonia.Input.KeyEventArgs e) { Timer.Awake(); Mods(e.KeyModifiers); var k = KeyMap.Of(e.Key, e.PhysicalKey); if (k == Keys.None) return; Native.Key(k, true); Tip.Hide(); if (Dbg && k == Keys.F12) { var sb = new System.Text.StringBuilder(); void Go(Control c, int d) { sb.Append(' ', d).Append(c.GetType().Name).Append(' ').Append(c._b).Append(" spec=").Append(c._spec).Append(" max=").Append(c.MaximumSize).Append(c._vis ? "" : " HIDDEN").Append(" \"").Append(c.Text).Append("\"\n"); foreach (var q in c.Controls.L) Go(q, d + 1); } Go(Top, 0); Application.Log?.Invoke(sb.ToString()); } if (Control.KeyDownTo(Target, k | Control.ModifierKeys, out NoText)) e.Handled = true; if (Drags.On && k == Keys.Escape) Drags.Cancel(); } internal void Up(Avalonia.Input.KeyEventArgs e) { Mods(e.KeyModifiers); var k = KeyMap.Of(e.Key, e.PhysicalKey); if (k == Keys.None) return; Native.Key(k, false); if (Control.KeyUpTo(Target, k | Control.ModifierKeys)) e.Handled = true; NoText = false; }
+        internal static void Mods(KeyModifiers m) => Control.ModifierKeys = ((m & KeyModifiers.Shift) != 0 ? Keys.Shift : 0) | ((m & KeyModifiers.Control) != 0 ? Keys.Control : 0) | ((m & KeyModifiers.Alt) != 0 ? Keys.Alt : 0);
+        // ── 마우스 ──
+        readonly DispatcherTimer _hover = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) }; Point Px(PointerEventArgs e) { var p = e.GetPosition(this); double k = K; return new Point((int)Math.Floor(p.X * k), (int)Math.Floor(p.Y * k)); }
+        public Control Hit(Point p) { var c = Top; if (!c._en) return Top; for (;;) { Control n = null; foreach (var k in c.Controls.L) if (k._vis && k._b.Contains(p) && (k.Region == null || k.Region.IsVisible(new Point(p.X - k._b.X, p.Y - k._b.Y)))) { n = k; break; } if (n == null || !n._en) return c; p.Offset(-n._b.X, -n._b.Y); c = n; } }
+        Point In(Control c, Point p) { var o = c.Origin; return new Point(p.X - o.X, p.Y - o.Y); } static MouseButtons Btn(PointerUpdateKind k) => k switch { PointerUpdateKind.LeftButtonPressed or PointerUpdateKind.LeftButtonReleased => MouseButtons.Left, PointerUpdateKind.RightButtonPressed or PointerUpdateKind.RightButtonReleased => MouseButtons.Right, PointerUpdateKind.MiddleButtonPressed or PointerUpdateKind.MiddleButtonReleased => MouseButtons.Middle, PointerUpdateKind.XButton1Pressed or PointerUpdateKind.XButton1Released => MouseButtons.XButton1, PointerUpdateKind.XButton2Pressed or PointerUpdateKind.XButton2Released => MouseButtons.XButton2, _ => MouseButtons.None }; static MouseButtons Held(PointerPointProperties p) => (p.IsLeftButtonPressed ? MouseButtons.Left : 0) | (p.IsRightButtonPressed ? MouseButtons.Right : 0) | (p.IsMiddleButtonPressed ? MouseButtons.Middle : 0) | (p.IsXButton1Pressed ? MouseButtons.XButton1 : 0) | (p.IsXButton2Pressed ? MouseButtons.XButton2 : 0);
+        void Spot(PointerEventArgs e, Point p) { Timer.Awake(); Mods(e.KeyModifiers); var o = ScreenOrigin; System.Windows.Forms.Cursor.Pos = new Point(p.X + o.X, p.Y + o.Y); } bool FromBox(PointerEventArgs e) { for (var v = e.Source as Avalonia.Visual; v != null && v != this; v = Avalonia.VisualTree.VisualExtensions.GetVisualParent(v)) if (v is AC.TextBox) return true; return false; } int _clicks; PointerPressedEventArgs _press; internal PointerPressedEventArgs LastPress => _press; Point? _title;   // 제목 표시줄을 누른 자리: 조금 끌었을 때부터 창을 옮긴다 (두 번 누르기를 창 관리자가 가로채지 않게)
+       
+        void SetOver(Control c) { if (c == Over) return; var o = Over; Over = c; Tip.Leave(); if (o != null && !o.IsDisposed) o.MLeave(); if (Over != c) return; c?.MEnter(); _hover.Stop(); if (c != null) { _hover.Start(); Tip.Enter(c); } CursorOf(null); } public void CursorOf(Control c) { var k = Cap ?? Over ?? Top; if (c != null && c != k && !c.Contains(k)) return; if (Drags.On) return; if (Cap == null && Top is Form f && f.FormBorderStyle == FormBorderStyle.Sizable && f.WindowState == FormWindowState.Normal) { var o = ScreenOrigin; int b = Math.Max(4, (int)(5 * Txt.Dpi / 96)), x = System.Windows.Forms.Cursor.Pos.X - o.X, y = System.Windows.Forms.Cursor.Pos.Y - o.Y; bool l = x < b, r = x >= f.Width - b, t = y < b, d = y >= f.Height - b; if ((l || r || t || d) && x >= 0 && y >= 0) { base.Cursor = (l && t || r && d ? Cursors.SizeNWSE : r && t || l && d ? Cursors.SizeNESW : l || r ? Cursors.SizeWE : Cursors.SizeNS).Av; return; } } base.Cursor = k.Cursor.Av; } internal void DragCursor(Cursor c) => base.Cursor = c.Av;
+        protected override void OnPointerPressed(PointerPressedEventArgs e)
+        {
+            base.OnPointerPressed(e); var p = Px(e); Spot(e, p); if (FromBox(e)) { var tb = Hit(p); if (tb is TextBoxBase t1 && Foc != t1) SetFocus(t1); return; } _press = e; Tip.Hide(); Menus.CloseAll(); var b = Btn(e.GetCurrentPoint(this).Properties.PointerUpdateKind); Control.MouseButtons = Held(e.GetCurrentPoint(this).Properties); var c = Cap ?? Hit(p); SetOver(c); _clicks = e.ClickCount % 2 == 0 ? 2 : 1; if (b == MouseButtons.Left && Top is Form fz && Cap == null) { int z = fz.Zone(p); if (z >= 10 || z == 2 && c == Top) { e.Handled = true; if (z == 2 && _clicks == 2 && fz.MaximizeBox) { fz.WindowState = fz.WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized; _title = null; return; } if (z == 2) { _title = p; e.Pointer.Capture(this); } else fz.ZoneDrag(z); return; } } if (!c.Enabled) return; Cap = c; e.Pointer.Capture(this); if (c.GetStyle_(ControlStyles.UserMouse) && c.CanSelect) SetFocus(c); var q = In(c, p); c._dn = q; c.MDown(new MouseEventArgs(b, _clicks, q.X, q.Y, 0)); if (Foc is TextBoxBase t2 && t2.Host == this) t2.Box.Focus(); e.Handled = true;
+        }
+        protected override void OnPointerMoved(PointerEventArgs e) { base.OnPointerMoved(e); var p = Px(e); Spot(e, p); Control.MouseButtons = Held(e.GetCurrentPoint(this).Properties); if (_title is { } tp) { if (Control.MouseButtons != MouseButtons.Left) _title = null; else if (Math.Abs(p.X - tp.X) + Math.Abs(p.Y - tp.Y) > 5) { _title = null; e.Pointer.Capture(null); (Top as Form)?.ZoneDrag(2); } return; } if (Drags.On) { Drags.Move(); return; } if (FromBox(e) && Cap == null) { SetOver(Hit(p)); return; } var c = Cap; if (c == null) { c = Hit(p); SetOver(c); if (!c.Enabled) return; } var q = In(c, p); c.MMove(new MouseEventArgs(Control.MouseButtons, 0, q.X, q.Y, 0)); CursorOf(null); }
+        protected override void OnPointerReleased(PointerReleasedEventArgs e)
+        {
+            base.OnPointerReleased(e); var p = Px(e); Spot(e, p); var b = Btn(e.GetCurrentPoint(this).Properties.PointerUpdateKind); Control.MouseButtons = Held(e.GetCurrentPoint(this).Properties); if (_title != null) { _title = null; e.Pointer.Capture(null); return; } if (Drags.On) { Drags.Drop(); Cap = null; e.Pointer.Capture(null); return; } var c = Cap; if (c == null) return; if (Control.MouseButtons == MouseButtons.None) { Cap = null; e.Pointer.Capture(null); } var q = In(c, p); if (!c.IsDisposed) c.MUp(new MouseEventArgs(b, _clicks, q.X, q.Y, 0), c.ClientRectangle.Contains(q) && Hit(p) == c); if (Cap == null) SetOver(Hit(p)); e.Handled = true;
+        }
+        internal void LoseCapture() { var c = Cap; Cap = null; c?.MLost(); } protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e) { base.OnPointerCaptureLost(e); if (Cap != null && Control.MouseButtons != MouseButtons.None) { Control.MouseButtons = MouseButtons.None; LoseCapture(); } } protected override void OnPointerExited(PointerEventArgs e) { base.OnPointerExited(e); if (Cap == null) SetOver(null); } double _wx, _wy;
+        protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
+        {
+            base.OnPointerWheelChanged(e); var p = Px(e); Spot(e, p); Tip.Hide(); var m = Control.ModifierKeys; double dx = e.Delta.X, dy = e.Delta.Y; bool side = Math.Abs(dx) > Math.Abs(dy); if (side && (m & Keys.Shift) == 0) { Control.ModifierKeys |= Keys.Shift; dy = dx; } _wy += dy * 120; int d = (int)_wy; _wy -= d; if (d == 0) return; for (var c = Cap ?? Hit(p); c != null; c = c._parent) { if (!c.Enabled) continue; var q = In(c, p); var a = new HandledMouseEventArgs(MouseButtons.None, 0, q.X, q.Y, d); c.MWheel(a); if (a.Handled) break; } Control.ModifierKeys = m; e.Handled = true;
+        }
+        // ── 화면 시험 ──
+        internal void FakeWheel(Control c, Point q, int d) { for (; c != null; c = c._parent) { var a = new HandledMouseEventArgs(MouseButtons.None, 0, q.X, q.Y, d); c.MWheel(a); if (a.Handled) break; q.Offset(c._b.Location); } }
+        internal void FakeMouse(Control c, int m, Point q, int w)
+        {
+            Timer.Awake();
+            var b = m is 0x201 or 0x202 or 0x203 ? MouseButtons.Left : m is 0x204 or 0x205 or 0x206 ? MouseButtons.Right : MouseButtons.None; if (m is 0x201 or 0x203 or 0x204) { Menus.CloseAll(); SetOver(c); _clicks = m == 0x203 ? 2 : 1; if (!c.Enabled) return; Control.MouseButtons = b; Cap = c; c._dn = q; c.MDown(new MouseEventArgs(b, _clicks, q.X, q.Y, 0)); return; }
+            if (m == 0x200) { if (Drags.On) { Drags.Move(); return; } c = Cap ?? c; if (Cap == null) { SetOver(c); Control.MouseButtons = MouseButtons.None; } c.MMove(new MouseEventArgs((w & 1) != 0 ? MouseButtons.Left : MouseButtons.None, 0, q.X, q.Y, 0)); return; } if (m is 0x202 or 0x205) { Control.MouseButtons = MouseButtons.None; if (Drags.On) { Drags.Drop(); Cap = null; return; } var k = Cap ?? c; Cap = null; if (!k.IsDisposed) k.MUp(new MouseEventArgs(b, _clicks, q.X, q.Y, 0), k.ClientRectangle.Contains(q)); }
+        }
+        // ── 파일 관리자에서 끌어온 것 ──
+        void Ext(Avalonia.Input.DragEventArgs e, int st) { if (st == 0) { Drags.ExtLeave(); return; } var l = e.DataTransfer.TryGetFiles()?.Select(f => Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath(f)).Where(x => x != null).ToArray(); if (l == null || l.Length == 0) { e.DragEffects = Avalonia.Input.DragDropEffects.None; return; } var p = e.GetPosition(this); double k = K; var q = new Point((int)(p.X * k), (int)(p.Y * k)); var o = ScreenOrigin; System.Windows.Forms.Cursor.Pos = new Point(o.X + q.X, o.Y + q.Y); var r = Drags.Ext(this, q, l, st == 2); e.DragEffects = r == DragDropEffects.None ? Avalonia.Input.DragDropEffects.None : Avalonia.Input.DragDropEffects.Copy; e.Handled = true; }
+    }
+}

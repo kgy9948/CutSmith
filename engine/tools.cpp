@@ -35,7 +35,7 @@ std::string probeJson(const std::string& path)
 }
 int waveFile(const std::string& path, int stream, const std::string& out, ProgressFn cb, void* user)
 {
-    AudioReader a; if (!a.open(path, stream)) { setErr("소리 없음"); return -1; } std::wstring part = wide(out) + L".part"; FILE* f = _wfopen(part.c_str(), L"wb"); if (!f) { setErr("캐시를 쓸 수 없음"); return -1; }
+    AudioReader a; if (!a.open(path, stream)) { setErr("소리 없음"); return -1; } wpath part = wide(out) + WL(".part"); FILE* f = _wfopen(part.c_str(), WL("wb")); if (!f) { setErr("캐시를 쓸 수 없음"); return -1; }
     int hdr[4] = {0x57564E45, 1, 100, 0}; fwrite(hdr, 16, 1, f); double total = a.fmt->duration > 0 ? (double)a.fmt->duration / AV_TIME_BASE : 1; std::vector<float> b(480 * 100 * 2); std::vector<int8_t> o; int64_t n = 0; int ret = 0; a.config(1, true, "");
     for (int64_t k = 0;; k++)
     {
@@ -78,7 +78,7 @@ extern "C" __declspec(dllexport) int __stdcall en_thumb_get(void* hh, int64_t t,
     int W = 0; if (got)
     {
         double sw = keep->width * T.par, sh = keep->height; bool turn = T.rot % 180 != 0; int iw = turn ? h : std::max(2, (int)std::lround(sw * h / sh)), ih = turn ? std::max(2, (int)std::lround(sw == 0 ? h : h * sw / sh)) : h; if (turn) { iw = std::max(2, (int)std::lround((double)h)); ih = std::max(2, (int)std::lround(h * sh / sw)); }   // 돌리기 전 크기 iw x ih
-        W = turn ? ih : iw; if (W * h * 4 <= cap) { AVPixelFormat pf = (AVPixelFormat)keep->format; T.s = sws_getCachedContext(T.s, keep->width, keep->height, pf, iw, ih, AV_PIX_FMT_BGRA, SWS_AREA, nullptr, nullptr, nullptr); sws_setColorspaceDetails(T.s, sws_getCoefficients(keep->colorspace == AVCOL_SPC_BT709 || (keep->colorspace == AVCOL_SPC_UNSPECIFIED && keep->height >= 720) ? SWS_CS_ITU709 : SWS_CS_ITU601), keep->color_range == AVCOL_RANGE_JPEG, sws_getCoefficients(SWS_CS_ITU709), 1, 0, 1 << 16, 1 << 16);
+        W = turn ? ih : iw; if (W * h * 4 <= cap) { AVPixelFormat pf = (AVPixelFormat)keep->format; T.s = sws_getCachedContext(T.s, keep->width, keep->height, pf, iw, ih, AV_PIX_FMT_BGRA, SWS_AREA, nullptr, nullptr, nullptr); if (!T.s) { logf("작은 그림: 크기를 바꿀 수 없음 %dx%d fmt %d → %dx%d", keep->width, keep->height, keep->format, iw, ih); av_frame_free(&keep); return 0; } sws_setColorspaceDetails(T.s, sws_getCoefficients(keep->colorspace == AVCOL_SPC_BT709 || (keep->colorspace == AVCOL_SPC_UNSPECIFIED && keep->height >= 720) ? SWS_CS_ITU709 : SWS_CS_ITU601), keep->color_range == AVCOL_RANGE_JPEG, sws_getCoefficients(SWS_CS_ITU709), 1, 0, 1 << 16, 1 << 16);
             std::vector<uint8_t> tmp; uint8_t* dp[4] = {out}; int ls[4] = {iw * 4}; if (T.rot) { tmp.resize((size_t)iw * ih * 4 + 64); dp[0] = tmp.data(); } sws_scale(T.s, keep->data, keep->linesize, 0, keep->height, dp, ls);
             if (T.rot) { auto* a = (uint32_t*)tmp.data(); auto* b = (uint32_t*)out; int nw = turn ? ih : iw; for (int y = 0; y < ih; y++) for (int x = 0; x < iw; x++) { int X = T.rot == 90 ? ih - 1 - y : T.rot == 180 ? iw - 1 - x : y, Y = T.rot == 90 ? x : T.rot == 180 ? ih - 1 - y : iw - 1 - x; b[(size_t)Y * nw + X] = a[(size_t)y * iw + x]; } } }
         else W = 0;

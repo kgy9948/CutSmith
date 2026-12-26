@@ -35,7 +35,11 @@ namespace EditNow
         static partial void Later(string[] f);
         // ── 메모리 측정: 봉우리를 0.1초마다 잰다 (전용 메모리 · GPU 전용 메모리) ──
         static long _ram, _gpu; static volatile bool _stop; static string _inst;
+#if LINUX
+        static long GpuNow() => 0;
+#else
         static long GpuNow() { try { if (_inst == null) { var cat = new System.Diagnostics.PerformanceCounterCategory("GPU Process Memory"); _inst = cat.GetInstanceNames().Where(n => n.StartsWith("pid_" + System.Diagnostics.Process.GetCurrentProcess().Id + "_")).OrderByDescending(n => new System.Diagnostics.PerformanceCounter("GPU Process Memory", "Dedicated Usage", n, true).RawValue).FirstOrDefault(); } return _inst == null ? 0 : new System.Diagnostics.PerformanceCounter("GPU Process Memory", "Dedicated Usage", _inst, true).RawValue; } catch { return 0; } }
+#endif
         static void Sampler() { new System.Threading.Thread(() => { while (!_stop) { using (var p = System.Diagnostics.Process.GetCurrentProcess()) _ram = Math.Max(_ram, p.PrivateMemorySize64); _gpu = Math.Max(_gpu, GpuNow()); System.Threading.Thread.Sleep(250); } }) { IsBackground = true }.Start(); }
         static void Step(string n, Action a) { _ram = _gpu = 0; var sw = System.Diagnostics.Stopwatch.StartNew(); a(); double ms = sw.Elapsed.TotalMilliseconds; Shot.Pump(300); long ram; using (var p = System.Diagnostics.Process.GetCurrentProcess()) ram = p.PrivateMemorySize64; if (E.Player == IntPtr.Zero) { Log.AppendLine(n + ": 재생기가 닫혀 있음 (창 " + F.IsDisposed + ")"); Environment.Exit(3); } En.en_state(E.Player, out var st); Log.AppendLine($"{n}: 최고 {_ram >> 20} MB · 지금 {ram >> 20} MB · GPU 최고 {_gpu >> 20} MB (텍스처 {st.Vram >> 20}) · 디코더 {st.Readers} · {ms:0}ms"); }
         static long T0(double s) => E.P.Snap((long)(s * En.TPS));

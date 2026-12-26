@@ -5,6 +5,8 @@
 **'지금' 선 하나로 자르고 잇는 영상 편집기 — 원본 화질 그대로, GPU 로 빠르게, 메모리는 적게.**
 **A video editor built around the Now line — original quality, GPU-fast, light on memory.**
 
+Windows 10 · 11, 리눅스 · Linux ([linux/README.md](linux/README.md))
+
 **[🌐 웹사이트 · Website](https://kgy9948.github.io/CutSmith/)** · [다운로드 · Download](../../releases/latest)
 
 ![CutSmith](docs/img/main-dark.png)

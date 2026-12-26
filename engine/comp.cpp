@@ -233,7 +233,7 @@ std::shared_ptr<FxDef> Compositor::fxOf(const std::string& id, const char* kind)
     auto it = fxs.find(id); if (it != fxs.end()) return it->second; auto d = std::make_shared<FxDef>(); fxs[id] = d; d->id = id;
     for (char c : id) if (!isalnum((unsigned char)c) && c != '-' && c != '_' && c != '.') { d->err = "id"; return d; }
     std::vector<std::string> dirs; { std::stringstream s(fxDir); std::string x; while (std::getline(s, x, '|')) dirs.push_back(x); }
-    for (auto& dir : dirs) { std::ifstream f(wide(dir + "\\" + id + ".enfx"), std::ios::binary); if (!f) continue; std::stringstream b; b << f.rdbuf(); d->body = b.str(); d->file = dir; break; }
+    for (auto& dir : dirs) { std::ifstream f(wide(dir + SEP + id + ".enfx"), std::ios::binary); if (!f) continue; std::stringstream b; b << f.rdbuf(); d->body = b.str(); d->file = dir; break; }
     if (d->body.empty()) { d->err = "효과 파일 없음: " + id; logf("%s", d->err.c_str()); return d; }
     if (d->body.size() > 3 && (unsigned char)d->body[0] == 0xEF) d->body.erase(0, 3);
     std::stringstream s(d->body); std::string ln, defs;
@@ -246,9 +246,9 @@ std::shared_ptr<FxDef> Compositor::fxOf(const std::string& id, const char* kind)
     d->passes = std::max(1, std::min(8, d->passes)); (void)kind;
     ComPtr<ID3DBlob> bl; std::string code = std::string(FX_HEAD) + defs + "#line 1\n" + d->body + "\nfloat4 main(float4 p:SV_Position,float2 uv:TEXCOORD0):SV_Target{return effect(uv);}";
     // 컴파일한 셰이더는 디스크에 두고 다음부터 바로 쓴다 (코드가 바뀌면 이름도 바뀐다)
-    std::wstring cf; if (!cacheDir.empty()) { uint64_t h = 1469598103934665603ull; for (unsigned char c : code) h = (h ^ c) * 1099511628211ull; char nm[40]; snprintf(nm, sizeof nm, "\\fx-%016llx.cso", (unsigned long long)h); cf = wide(cacheDir + nm); std::ifstream f(cf, std::ios::binary); if (f) { std::stringstream b; b << f.rdbuf(); std::string q = b.str(); if (q.size() > 32 && !memcmp(q.data(), "DXBC", 4) && SUCCEEDED(gpu->dev->CreatePixelShader(q.data(), q.size(), nullptr, &d->sh[0].ps))) return d; } }
+    wpath cf; if (!cacheDir.empty()) { uint64_t h = 1469598103934665603ull; for (unsigned char c : code) h = (h ^ c) * 1099511628211ull; char nm[40]; snprintf(nm, sizeof nm, SEP "fx-%016llx.cso", (unsigned long long)h); cf = wide(cacheDir + nm); std::ifstream f(cf, std::ios::binary); if (f) { std::stringstream b; b << f.rdbuf(); std::string q = b.str(); if (q.size() > 32 && !memcmp(q.data(), "DXBC", 4) && SUCCEEDED(gpu->dev->CreatePixelShader(q.data(), q.size(), nullptr, &d->sh[0].ps))) return d; } }
     if (!compile(gpu->dev.Get(), code, "ps_5_0", bl, d->err)) { logf("효과 %s: %s", id.c_str(), d->err.c_str()); return d; }
-    if (!cf.empty()) { std::wstring t = cf + L"." + std::to_wstring(GetCurrentProcessId()) + L".tmp"; { std::ofstream f(t, std::ios::binary); f.write((char*)bl->GetBufferPointer(), bl->GetBufferSize()); } MoveFileExW(t.c_str(), cf.c_str(), MOVEFILE_REPLACE_EXISTING); }
+    if (!cf.empty()) { wpath t = cf + WL(".") + wide(std::to_string(GetCurrentProcessId())) + WL(".tmp"); { std::ofstream f(t, std::ios::binary); f.write((char*)bl->GetBufferPointer(), bl->GetBufferSize()); } MoveFileExW(t.c_str(), cf.c_str(), MOVEFILE_REPLACE_EXISTING); }
     gpu->dev->CreatePixelShader(bl->GetBufferPointer(), bl->GetBufferSize(), nullptr, &d->sh[0].ps); return d;
 }
 ID3D11ShaderResourceView* Compositor::lutOf(const std::string& path, int& n)

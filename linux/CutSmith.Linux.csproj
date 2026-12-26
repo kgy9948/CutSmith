@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 리눅스 판 (x64 · arm64). 화면과 편집은 ../src 그대로(app/App.csproj), 엔진은 ../engine 을 OpenGL 위에서(engine/), 시작 · 업데이트 · 꾸러미는 킷. 만들기: README.md -->
+  <PropertyGroup><NowApp>CutSmith</NowApp><NowCmd>cutsmith</NowCmd><NowWin>../CutSmith.csproj</NowWin><NowNotices>THIRD-PARTY.txt</NowNotices></PropertyGroup>
+  <Import Project="Kit/NowKit.props" />
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks><ConcurrentGarbageCollection>false</ConcurrentGarbageCollection><TieredPGO>false</TieredPGO><UseSystemResourceKeys>false</UseSystemResourceKeys><NoWarn>$(NoWarn);CS0436;IL2026;IL2104;IL2075;IL3000</NoWarn><SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings><TrimmerSingleWarn>true</TrimmerSingleWarn>
+    <DefineConstants Condition="'$(NowUiTest)'=='true'">$(DefineConstants);NOWUITEST</DefineConstants>
+    <EngineDir>$(MSBuildProjectDirectory)/engine/out/$(RuntimeIdentifier)</EngineDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="Kit/Core/**;app/**;engine/**;build/**" />
+    <Compile Include="Kit/Core/Support.cs" LinkBase="Kit" /><!-- 화면 쪽 절반(UI/SupportUi.cs)이 여기 있으므로 -->
+    <Compile Include="../src/BootScene.cs" LinkBase="Shared" />
+    <ProjectReference Include="app/App.csproj" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishTrimmed;PublishReadyToRun" />
+    <TrimmerRootAssembly Include="CutSmith.App" />
+    <None Include="$(EngineDir)/*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="engine/%(Filename)%(Extension)" Condition="'$(RuntimeIdentifier)'!=''" />
+    <None Include="$(MSBuildProjectDirectory)/engine/out/whisper-$(RuntimeIdentifier)/*;../whisper/vad.bin;../docs/licenses/LICENSE-silero-vad.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="whisper/%(Filename)%(Extension)" Condition="'$(RuntimeIdentifier)'!=''" />
+    <None Include="engine/shaders.pack" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="engine/shaders.pack" />
+    <None Include="../effects/**/*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="effects/%(RecursiveDir)%(Filename)%(Extension)" />
+    <None Include="sample/*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="sample/%(Filename)%(Extension)" />
+    <None Include="../LICENSE" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="LICENSE.txt" />
+  </ItemGroup>
+</Project>

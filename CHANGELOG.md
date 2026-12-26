@@ -1,6 +1,9 @@
 # Changelog
 
 ## 1.14.0 (2026-12-26) — 움직이는 제목 틀 · 나타나는 움직임 · 박자에 맞춰 자르기 · Animated titles, motion in and out, cut to the beat
+**리눅스**
+- **리눅스 판이 나왔습니다 (첫 버전).** 화면 · 편집 · 프로젝트 파일 · 내보내기가 Windows 판과 같은 코드라, 만든 프로젝트를 서로 그대로 열고 같은 결과를 내보냅니다. AppImage · deb · rpm · pacman · tar.gz, x64 와 arm64. 그래픽 카드가 없어도 됩니다. 아직 없는 것: 화면 · 웹캠 · 내레이션 녹음, GPU 로 영상 풀기, AMD · Intel 하드웨어 압축, 직접 만든 `.enfx` 효과. 자세한 것은 [linux/README.md](linux/README.md)
+
 **제목과 움직임** (왼쪽 '효과' 탭의 '글자' · '움직임')
 - **제목 · 이름표 틀 17가지 더**: 낱말마다 떠오르기, 줄마다 떠오르기, 상자가 열리며. 둘째 줄의 크기와 색, 장식 줄, 둥근 상자를 고칠 수 있고, 이름이 길어져도 시작 자리는 그대로입니다
 - **내 틀**: 고친 제목을 이름 붙여 저장하고 다른 프로젝트에서도 씁니다. 틀을 오른쪽 클릭하면 이미 있는 제목에 모양만 입힙니다
@@ -28,6 +31,9 @@
 움직임이나 새 제목 틀을 쓴 프로젝트는 1.13 이하에서 열리지 않습니다. 쓰지 않은 프로젝트는 그대로 열립니다.
 
 ---
+**Linux**
+- **There is a Linux version now (first release).** The interface, editing, project files and export share their code with the Windows version, so projects open on both and export to the same result. AppImage, deb, rpm, pacman and tar.gz, for x64 and arm64. No graphics card needed. Not there yet: screen, webcam and voice recording, GPU decoding, AMD and Intel hardware encoding, and your own `.enfx` effects. Details in [linux/README.md](linux/README.md)
+
 **Titles and motion** (Text and Motion in the Effects tab on the left)
 - **17 more title and name tag templates**: word by word, line by line, opening box. Change the size and colour of the second line, the decoration line and the rounded box. The start stays in place when a name gets longer
 - **My templates**: save a title you changed under a name and use it in other projects. Right-click a template to apply only its look to an existing title

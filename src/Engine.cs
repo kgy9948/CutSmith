@@ -20,8 +20,14 @@ namespace EditNow
         [DllImport(D)] static extern IntPtr en_error();
         [DllImport(D)] static extern IntPtr en_info();
         [DllImport(D)] public static extern IntPtr en_open([MarshalAs(U8)] string opts);
+#if LINUX
+        [DllImport(D, EntryPoint = "en_attach")] static extern void en_attach0(IntPtr h, IntPtr hwnd, int w, int hh, uint back); [DllImport(D, EntryPoint = "en_close")] static extern void en_close0(IntPtr h);
+        /// <summary>리눅스: 엔진은 메모리에 그리고, 컨트롤이 그것을 제 자리에 얹는다</summary>
+        public static void en_attach(IntPtr h, IntPtr hwnd, int w, int hh, uint back) { System.Windows.Forms.Video.Bind(h, hwnd, w, hh); en_attach0(h, hwnd, w, hh, back); } public static void en_close(IntPtr h) { System.Windows.Forms.Video.Drop(h); en_close0(h); }
+#else
         [DllImport(D)] public static extern void en_close(IntPtr h);
         [DllImport(D)] public static extern void en_attach(IntPtr h, IntPtr hwnd, int w, int hh, uint back);
+#endif
         [DllImport(D)] public static extern int en_timeline(IntPtr h, [MarshalAs(U8)] string json);
         [DllImport(D)] public static extern void en_seek(IntPtr h, long t);
         [DllImport(D)] public static extern void en_play(IntPtr h, double rate);
@@ -60,6 +66,10 @@ namespace EditNow
             Environment.SetEnvironmentVariable("SVT_LOG", "1"); string p = Path.Combine(EngineDir, D);
             if (LoadLibraryEx(p, IntPtr.Zero, 8) == IntPtr.Zero) { LoadError = "engine\\" + D + " (" + new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error()).Message + ")"; Kit.Log("엔진: " + LoadError); return false; }
             Directory.CreateDirectory(Kit.DataDir); Reinit();
+#if LINUX
+            TextDraw.Start();
+#endif
+            
             return _ok = true;
         }
         /// <summary>가속 · 캐시 설정을 엔진에 다시 알린다 (재생기는 다시 열어야 적용)</summary>
@@ -97,7 +107,13 @@ namespace EditNow
         public static int Match { get => Math.Max(0, Math.Min(3, (int)Kit.GetNum("match", 0))); set => Kit.Set("match", value); } public static int MatchFit { get => (int)Kit.GetNum("match.fit", 0); set => Kit.Set("match.fit", value); } public static int MatchHow { get => (int)Kit.GetNum("match.how", 1); set => Kit.Set("match.how", value); }
         public static int Adapter { get => (int)Kit.GetNum("adapter", -1); set => Kit.Set("adapter", value); }
         public static string Encoder { get => Kit.Get("encoder", "auto"); set => Kit.Set("encoder", value); }
-        static double RamGB { get { try { return new Microsoft.VisualBasic.Devices.ComputerInfo().TotalPhysicalMemory / 1073741824.0; } catch { return 8; } } }
+        static double RamGB { get { try { return 
+#if LINUX
+            GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 1073741824.0;
+#else
+            new Microsoft.VisualBasic.Devices.ComputerInfo().TotalPhysicalMemory / 1073741824.0;
+#endif
+         } catch { return 8; } } }
         /// <summary>프레임 캐시 상한(MB). 기본은 PC 메모리에 맞춰 128~384</summary>
         public static int CacheMB { get => (int)Kit.GetNum("cache.mb", RamGB < 7 ? 128 : RamGB < 15 ? 256 : 384); set => Kit.Set("cache.mb", value); }
         public static int Readers { get => (int)Kit.GetNum("cache.readers", RamGB < 7 ? 3 : 5); set => Kit.Set("cache.readers", value); }

@@ -6,6 +6,9 @@ bool outDone(const std::string& p, const std::string& o) { if (MoveFileExW(wide(
 std::vector<std::string> encoderOrder(const std::string& codec, const std::string& want, UINT vendor)
 {
     std::vector<std::string> r; auto hw = [&](const char* s) { std::string n = codec + "_" + s; if (std::find(r.begin(), r.end(), n) == r.end()) r.push_back(n); }; std::string sw = codec == "h264" ? "libx264" : codec == "hevc" ? "libx265" : codec == "av1" ? "libsvtav1" : codec == "prores" ? "prores_ks" : codec;
+#ifdef __linux__
+    if (codec != "prores" && (want == "auto" || want.empty() || want == "nvenc")) hw("nvenc"); (void)vendor; r.push_back(sw); return r;   // 리눅스: NVENC 아니면 소프트웨어 (VAAPI 는 아직)
+#endif
     if (codec == "prores") return {sw}; if (want == "nvenc" || want == "amf" || want == "qsv") hw(want.c_str());
     if (want == "auto" || want.empty()) { if (vendor == 0x10DE) hw("nvenc"); if (vendor == 0x1002) hw("amf"); if (vendor == 0x8086) hw("qsv"); hw("nvenc"); hw("qsv"); hw("amf"); }
     r.push_back(sw); return r;
@@ -130,16 +133,25 @@ static bool tryDec(const char* name, const std::vector<AVPacket*>& pk, const AVC
 }
 std::string detectHw(const J&)
 {
-    std::string r = "{\"gpus\":" + gpuList() + ",\"enc\":{"; const char* codecs[] = {"h264", "hevc", "av1"}; const char* v[] = {"nvenc", "amf", "qsv"}; bool first = true; std::map<std::string, std::vector<AVPacket*>> streams; std::map<std::string, AVCodecParameters*> pars; std::mutex mu; std::map<std::string, bool> res; std::vector<std::thread> th;
+    std::string r = "{\"gpus\":" + gpuList() + ",\"enc\":{"; const char* codecs[] = {"h264", "hevc", "av1"}; 
+#ifdef __linux__
+    const char* v[] = {"nvenc"};
+#else
+    const char* v[] = {"nvenc", "amf", "qsv"};
+#endif
+    bool first = true; std::map<std::string, std::vector<AVPacket*>> streams; std::map<std::string, AVCodecParameters*> pars; std::mutex mu; std::map<std::string, bool> res; std::vector<std::thread> th;
     for (auto* x : v) for (auto* c : codecs) th.emplace_back([&, x, c] { { std::string n = std::string(c) + "_" + x; bool ok = tryEnc(n, false, nullptr, nullptr); bool t10 = ok && c[0] != 'h' ? tryEnc(n, true, nullptr, nullptr) : ok && !strcmp(c, "hevc") && tryEnc(n, true, nullptr, nullptr); std::lock_guard<std::mutex> l(mu); res[n] = ok; res[n + "_10"] = t10; } });
     for (auto& t : th) t.join(); for (auto& k : res) { r += (first ? "\"" : ",\"") + k.first + "\":" + (k.second ? "true" : "false"); first = false; } r += "},\"dec\":{"; first = true;
     std::map<std::string, bool> dr; th.clear();
-    for (auto* c : codecs) th.emplace_back([&, c] { auto* p = avcodec_parameters_alloc(); std::vector<AVPacket*> k; bool ok = tryEnc(encoderOrder(c, "sw", 0).back(), false, &k, p); for (auto* s : {"cuvid", "amf", "qsv"}) { std::string n = std::string(c) + "_" + s; bool d = ok && tryDec(n.c_str(), k, p); std::lock_guard<std::mutex> l(mu); dr[n] = d; } for (auto*& q : k) av_packet_free(&q); avcodec_parameters_free(&p); });
+    for (auto* c : codecs) th.emplace_back([&, c] { auto* p = avcodec_parameters_alloc(); std::vector<AVPacket*> k; bool ok = tryEnc(encoderOrder(c, "sw", 0).back(), false, &k, p); for (auto* s : v[0] == v[sizeof v / sizeof *v - 1] ? std::vector<const char*>{"cuvid"} : std::vector<const char*>{"cuvid", "amf", "qsv"}) { std::string n = std::string(c) + "_" + s; bool d = ok && tryDec(n.c_str(), k, p); std::lock_guard<std::mutex> l(mu); dr[n] = d; } for (auto*& q : k) av_packet_free(&q); avcodec_parameters_free(&p); });
     for (auto& t : th) t.join(); for (auto& k : dr) { r += (first ? "\"" : ",\"") + k.first + "\":" + (k.second ? "true" : "false"); first = false; }
-    r += "},\"d3d11va\":{"; first = true; auto g = Gpu::create(gOpts.adapter, false); ComPtr<ID3D11VideoDevice> vd; if (g && !g->warp && SUCCEEDED(g->dev.As(&vd)))
+    r += "},\"d3d11va\":{"; first = true;
+#ifndef __linux__
+    auto g = Gpu::create(gOpts.adapter, false); ComPtr<ID3D11VideoDevice> vd; if (g && !g->warp && SUCCEEDED(g->dev.As(&vd)))
     {
         struct { const char* n; GUID g; DXGI_FORMAT f; } P[] = {{"h264", {0x1b81be68, 0xa0c7, 0x11d3, {0xb9, 0x84, 0, 0xc0, 0x4f, 0x2e, 0x73, 0xc5}}, DXGI_FORMAT_NV12}, {"hevc", {0x5b11d51b, 0x2f4c, 0x4452, {0xbc, 0xc3, 0x09, 0xf2, 0xa1, 0x16, 0x0c, 0xc0}}, DXGI_FORMAT_NV12}, {"hevc_10", {0x107af0e0, 0xef1a, 0x4d19, {0xab, 0xa8, 0x67, 0xa1, 0x63, 0x07, 0x3d, 0x13}}, DXGI_FORMAT_P010}, {"vp9", {0x463707f8, 0xa1d0, 0x4585, {0x87, 0x6d, 0x83, 0xaa, 0x6d, 0x60, 0xb8, 0x9e}}, DXGI_FORMAT_NV12}, {"av1", {0xb8be4ccb, 0xcf53, 0x46ba, {0x8d, 0x59, 0xd6, 0xb8, 0xa6, 0xda, 0x5d, 0x2a}}, DXGI_FORMAT_NV12}};
         for (auto& p : P) { BOOL ok = FALSE; vd->CheckVideoDecoderFormat(&p.g, p.f, &ok); r += (first ? "\"" : ",\"") + std::string(p.n) + "\":" + (ok ? "true" : "false"); first = false; }
     }
+#endif
     return r + "}}";
 }

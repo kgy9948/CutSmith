@@ -24,7 +24,11 @@ namespace EditNow
         public static bool Enc(string codec, string vendor, bool ten = false) => MiniJson.Bool(Info, false, "enc", codec + "_" + vendor + (ten ? "_10" : ""));
         public static bool Dec(string codec, string kind) => MiniJson.Bool(Info, false, "dec", codec + "_" + kind);
         public static bool Va(string codec) => MiniJson.Bool(Info, false, "d3d11va", codec);
+#if LINUX
+        public static readonly string[] Vendors = { "nvenc" };
+#else
         public static readonly string[] Vendors = { "nvenc", "amf", "qsv" };
+#endif
         public static string Name(string v) => v == "nvenc" ? "NVIDIA NVENC" : v == "amf" ? "AMD AMF (Radeon)" : v == "qsv" ? "Intel Quick Sync" : v == "sw" ? "소프트웨어 (CPU)" : "자동";
         public static List<string> For(string codec, bool ten = false) => Vendors.Where(v => Enc(codec, v, ten)).ToList();
         public static List<KeyValuePair<int, string>> Gpus() => (MiniJson.Arr(MiniJson.Get(Info ?? En.Gpus(), "gpus")) ?? MiniJson.Arr(En.Gpus()) ?? new List<object>()).Select(g => new KeyValuePair<int, string>((int)MiniJson.Num(g, 0, "index"), MiniJson.Str(g, "name"))).ToList();

@@ -34,7 +34,12 @@ namespace EditNow
         /// <summary>처음 쓸 때 한 번 만든다 (몇 초). 멈추면 만들다 만 것을 지운다</summary>
         public static bool Make(Func<double, string, bool> prog, out string err)
         {
-            err = null; if (Have) return true; Directory.CreateDirectory(Dir); var tmp = new List<string>(); string W(string n) { string f = Path.Combine(Dir, n); tmp.Add(f); return f; } const double S = 7; try
+            err = null; if (Have) return true; Directory.CreateDirectory(Dir);
+#if LINUX
+            // 그래픽 카드가 없는 노트북에서는 만드는 데 1분 가까이 걸리므로, 같은 것을 미리 만들어 넣어 두었다
+            string ready = Path.Combine(AppContext.BaseDirectory, "sample"); try { if (Files.All(f => File.Exists(Path.Combine(ready, f)))) { foreach (var f in Files) File.Copy(Path.Combine(ready, f), Path.Combine(Dir, f), true); File.WriteAllText(Path.Combine(Dir, "ok-" + Ver), ""); return true; } } catch (IOException x) { err = x.Message; return false; }
+#endif
+            var tmp = new List<string>(); string W(string n) { string f = Path.Combine(Dir, n); tmp.Add(f); return f; } const double S = 7; try
             {
                 var n1 = new Noise(); var n2 = new Noise(); string[] w = { W("a.wav"), W("b.wav"), W("c.wav"), W("m.wav") }; Wav(w[0], S, (t, c) => { double v = .05 * n1.Low(.08) * 3; for (int i = 0; i < 9; i++) { double q = t - (.5 + i * .72 + i % 3 * .11); if (q > 0 && q < .11) v += .12 * Math.Sin(2 * Math.PI * (2600 + 9000 * q - 30000 * q * q) * q) * Math.Sin(Math.PI * q / .11); } return v; }); Wav(w[1], S, (t, c) => n2.Low(.05) * (1.2 + 1.1 * Math.Sin(2 * Math.PI * t / 3.5 - 1.2 + c * .4))); Wav(w[2], S, (t, c) => .045 * Math.Sin(2 * Math.PI * 4300 * t) * Math.Max(0, Math.Sin(2 * Math.PI * 14 * t)) * (t * 1.4 % 1 < .5 ? 1 : 0) * (c == 0 ? 1 : .6)); if (!prog(.08, "")) return false; Wav(w[3], 20.48, Tune);
                 for (int i = 0; i < 3; i++) { var p = Scene(i, S, w[i]); var o = new ExportOpt { Pj = p, Out = Of(i), Encoder = "auto", Q = 72, AKbps = 128, Speed = 0 }; int z = i; int r = o.Run(null, (q, s) => prog(.12 + (z + q) * .28, s), out var info); if (r != 0) { err = r < 0 ? info as string : null; return false; } } var mp = new Project { Auto = false }; var mm = Media.Probe(w[3]); mm.Id = 1; mp.Media.Add(mm); var tk = new Track { Id = 9, Video = false }; tk.Clips.Add(new Clip { Id = 8, Type = "audio", Media = 1, Dur = mm.Dur }); mp.Tracks.Add(tk); if (En.Job("export", Outs.AudioJob(mp, Of(3), "aac", 128), prog, out var i2) != 0) { err = i2 as string; return false; } File.WriteAllText(Path.Combine(Dir, "ok-" + Ver), ""); return true;

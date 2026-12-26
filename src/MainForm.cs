@@ -53,7 +53,11 @@ namespace EditNow
             _list = new MediaList(E) { Import = ImportDlg, FilesDropped = f => Files(f, -2) }; _left = new Panel { Dock = DockStyle.Left, Width = T.Dpi(248), BackColor = t.Window }; BuildLeft();
             _note = new Label { AutoSize = true, BackColor = Kit.Mix(t.Surface, t.Text, .12), ForeColor = t.Text, Padding = new Padding(T.Dpi(12), T.Dpi(7), T.Dpi(12), T.Dpi(7)), Visible = false };
             var mid = new Panel { Dock = DockStyle.Fill, BackColor = t.Window }; mid.Controls.Add(_pv); mid.Controls.Add(_note); _note.BringToFront(); Controls.Add(mid); Controls.Add(_ins); Controls.Add(_left); Controls.Add(_bar); Controls.Add(_tl); MakeLay(mid); MakeCoach();
-            _top = new TopBar(); _top.Add("open", "\uE8E5", "프로젝트 열기 (Ctrl+O)", OpenMenu); _top.Add("save", "\uE74E", "프로젝트 저장 (Ctrl+S)", () => Save(false)); _top.Add("rec", "\uE7C8", "화면 · 웹캠 녹화 (Shift+F7)", Record); _top.Add("tools", "\uE90F", "도구", () => ToolsMenu().Show(_top, new Point(0, _top.Height))); _top.Add("export", "\uEDE1", "내보내기 (Ctrl+E)", ExportDlg, () => E.P.Dur > 0); _top.Add("layout", "\uE90D", "배치 바꾸기 (판 크기 · 자리 · 미리보기 따로 띄우기)", () => LayMenu(_top, new Point(_top.Width - T.Dpi(68), _top.Height))); _top.Add("set", "\uE713", "설정", SettingsDlg); Controls.Add(_top); _sw = new EditionSwitch(E) { Pick = SetEdition, Visible = EditionInfo.Max > Edition.Cuts }; Controls.Add(_sw); _top.BringToFront(); _sw.BringToFront();
+            _top = new TopBar(); _top.Add("open", "\uE8E5", "프로젝트 열기 (Ctrl+O)", OpenMenu); _top.Add("save", "\uE74E", "프로젝트 저장 (Ctrl+S)", () => Save(false));
+#if !LINUX
+            _top.Add("rec", "\uE7C8", "화면 · 웹캠 녹화 (Shift+F7)", Record);
+#endif
+            _top.Add("tools", "\uE90F", "도구", () => ToolsMenu().Show(_top, new Point(0, _top.Height))); _top.Add("export", "\uEDE1", "내보내기 (Ctrl+E)", ExportDlg, () => E.P.Dur > 0); _top.Add("layout", "\uE90D", "배치 바꾸기 (판 크기 · 자리 · 미리보기 따로 띄우기)", () => LayMenu(_top, new Point(_top.Width - T.Dpi(68), _top.Height))); _top.Add("set", "\uE713", "설정", SettingsDlg); Controls.Add(_top); _sw = new EditionSwitch(E) { Pick = SetEdition, Visible = EditionInfo.Max > Edition.Cuts }; Controls.Add(_sw); _top.BringToFront(); _sw.BringToFront();
         }
         void OnRebuild() { }
         partial void BuildLeft();

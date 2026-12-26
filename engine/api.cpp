@@ -1,5 +1,9 @@
 // 미리보기 재생기와 C API
 #include "en.h"
+#ifdef __linux__
+#include <dlfcn.h>
+#include <time.h>
+#else
 #include <audioclient.h>
 #include <mmdeviceapi.h>
 #include <timeapi.h>
@@ -11,12 +15,22 @@
 #pragma comment(lib, "avfilter.lib")
 #pragma comment(lib, "swresample.lib")
 #pragma comment(lib, "swscale.lib")
+#endif
 #define API extern "C" __declspec(dllexport)
+#ifdef __linux__
+static double qpc() { timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + t.tv_nsec / 1e9; }
+#else
 static double qpc() { static LARGE_INTEGER f = [] { LARGE_INTEGER x; QueryPerformanceFrequency(&x); return x; }(); LARGE_INTEGER c; QueryPerformanceCounter(&c); return (double)c.QuadPart / f.QuadPart; }
+#endif
+#ifndef __linux__
+typedef ComPtr<IDXGISwapChain1> SwapP;
+#else
+struct SwapP {};
+#endif
 struct State { int playing, hw, warp, renderW, renderH, dropped; int64_t pos; float fps, l, r; int64_t vram; int readers; };
 struct Player
 {
-    GpuP gpu; Compositor comp; Mixer mix; ComPtr<IDXGISwapChain1> sc; HWND hwnd = nullptr; std::atomic<int> winW{0}, winH{0}; int scW = 0, scH = 0; std::atomic<uint32_t> back{0xFF101014};
+    GpuP gpu; Compositor comp; Mixer mix; SwapP sc; HWND hwnd = nullptr; std::atomic<int> winW{0}, winH{0}; int scW = 0, scH = 0; std::atomic<uint32_t> back{0xFF101014};
     std::mutex mu; std::condition_variable cv; TLP tl = std::make_shared<Timeline>(); std::atomic<bool> quit{false}, playing{false}, dirty{false}, aRun{false}, aFlush{false}; std::atomic<int64_t> pos{0}; double rate = 1, quality = 1; tick loopA = 0, loopB = 0; float outVol = 1; bool backDir = false; std::atomic<int> epoch{0};
     std::atomic<double> clkBase{0}; std::atomic<int64_t> clkTick{0}; std::atomic<bool> clkOn{false}; std::thread thR, thA, thP; std::atomic<int> dropped{0}, rw{0}, rh{0}; std::atomic<float> fps{0}; std::atomic<int64_t> prepAt{-1}; std::condition_variable cvP; std::mutex muP; std::string devId; std::atomic<bool> devDirty{false};
     std::mutex muComp;   // comp 는 렌더 스레드와 스냅샷이 나눠 쓴다
@@ -27,6 +41,9 @@ struct Player
     ~Player() { quit = true; cv.notify_all(); cvP.notify_all(); if (thR.joinable()) thR.join(); if (thA.joinable()) thA.join(); if (thP.joinable()) thP.join(); }
     tick clock() { if (!clkOn) return clkTick; return clkTick + (tick)((qpc() - clkBase) * rate * TPS); }
     void prepLoop() { while (!quit) { std::unique_lock<std::mutex> l(muP); cvP.wait_for(l, std::chrono::milliseconds(300), [&] { return quit || prepAt >= 0; }); if (quit) break; tick t = prepAt.exchange(-1); l.unlock(); if (t < 0) continue; TLP cur; { std::lock_guard<std::mutex> g(mu); cur = tl; } comp.prepare(*cur, t); } }
+#ifdef __linux__
+#include "../linux/engine/player.h"
+#else
     void ensureSc()
     {
         int w = winW, h = winH; if (!hwnd || w < 2 || h < 2) return; if (sc && w == scW && h == scH) return; std::lock_guard<std::recursive_mutex> g(gpu->mu); gpu->ctx->ClearState(); HRESULT hr;
@@ -40,9 +57,14 @@ struct Player
         std::shared_ptr<GTex> g; { std::lock_guard<std::mutex> l(muComp); comp.backHint = backDir; g = comp.render(t, at, w, h); } rw = w; rh = h; ComPtr<ID3D11Texture2D> bb; { std::lock_guard<std::recursive_mutex> l(gpu->mu); if (FAILED(sc->GetBuffer(0, IID_PPV_ARGS(&bb)))) return; } ComPtr<ID3D11RenderTargetView> rt; gpu->dev->CreateRenderTargetView(bb.Get(), nullptr, &rt); RECT r{(scW - vw) / 2, (scH - vh) / 2, (scW - vw) / 2 + vw, (scH - vh) / 2 + vh}; if (g) comp.copyTo(*g, rt.Get(), scW, scH, r, back);
         std::lock_guard<std::recursive_mutex> l(gpu->mu); HRESULT hr = sc->Present(0, 0); if (hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET) logf("GPU 장치가 사라짐 %s", hrStr(gpu->dev->GetDeviceRemovedReason()).c_str());
     }
+#endif
     void renderLoop()
     {
+#ifdef __linux__
+        int64_t last = -1; double fT = qpc(); int fN = 0; bool was = false;
+#else
         CoInitializeEx(nullptr, COINIT_MULTITHREADED); timeBeginPeriod(1); SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL); int64_t last = -1; double fT = qpc(); int fN = 0; bool was = false;
+#endif
         while (!quit)
         {
             TLP t; { std::unique_lock<std::mutex> l(mu); if (!playing && !dirty) { was = false; fps = 0; cv.wait(l, [&] { return quit || playing || dirty; }); } if (quit) break; t = tl; }
@@ -55,10 +77,13 @@ struct Player
             }
             else { dirty = false; draw(*t, pos); prepAt = pos.load(); cvP.notify_one(); }
         }
+#ifndef __linux__
         timeEndPeriod(1); CoUninitialize();
+#endif
     }
     void seekPlay(tick t) { clkTick = t; pos = t; clkOn = false; aFlush = true; epoch++; if (std::fabs(rate - 1) > 1e-6 || !aRun) { clkBase = qpc(); clkOn = true; } }
     // ── 소리 출력. 재생 시계는 소리 장치의 시계를 따른다 ──
+#ifndef __linux__
     void audioLoop()
     {
         CoInitializeEx(nullptr, COINIT_MULTITHREADED); std::vector<float> buf(4800 * 2);
@@ -82,21 +107,36 @@ struct Player
         }
         CoUninitialize();
     }
+#endif
     void play(double r) { std::lock_guard<std::mutex> l(mu); if (playing) stopLocked(); rate = r; tick p = pos; if (r > 0 && p >= tl->dur - tl->frameT(1)) p = 0; if (r < 0 && p <= 0) return; if (tl->dur <= 0) return; clkTick = p; pos = p; clkOn = false; epoch++; if (std::fabs(r - 1) < 1e-6) aRun = true; else { clkBase = qpc(); clkOn = true; } playing = true; cv.notify_all(); }
     void stopLocked() { if (!playing) return; playing = false; aRun = false; clkOn = false; clkTick = pos.load(); mix.mL = mix.mR = 0; }
     void pause() { std::lock_guard<std::mutex> l(mu); stopLocked(); }
     void seek(tick t) { std::lock_guard<std::mutex> l(mu); t = std::max<tick>(0, std::min(t, tl->dur)); if (playing) { seekPlay(t); } else { backDir = t < pos && pos - t < TPS * 2; pos = t; clkTick = t; dirty = true; } cv.notify_all(); }
 };
+#ifdef __linux__
+API int en_init(const char16_t* log, const char* opts)
+{
+    if (log) { std::string p; for (; *log; log++) { uint32_t c = *log; if (c >= 0xD800 && c < 0xDC00 && log[1]) c = 0x10000 + ((c - 0xD800) << 10) + (*++log - 0xDC00); if (c < 0x80) p += (char)c; else if (c < 0x800) { p += (char)(0xC0 | c >> 6); p += (char)(0x80 | (c & 63)); } else if (c < 0x10000) { p += (char)(0xE0 | c >> 12); p += (char)(0x80 | (c >> 6 & 63)); p += (char)(0x80 | (c & 63)); } else { p += (char)(0xF0 | c >> 18); p += (char)(0x80 | (c >> 12 & 63)); p += (char)(0x80 | (c >> 6 & 63)); p += (char)(0x80 | (c & 63)); } } gLogPath = p; } setenv("SVT_LOG", "1", 1); av_log_set_level(AV_LOG_QUIET); J o; if (opts && J::parse(opts, o)) { gOpts.maxReaders = std::max(2, (int)o.num("readers", 6)); gOpts.frameCache = (size_t)std::max(64.0, o.num("cacheMB", 256)) << 20; gOpts.threads = (int)o.num("threads", 0); if (o.b("cpu")) setenv("CS_CPU", "1", 1); } return avcodec_version() >> 16;
+}
+#else
 API int __stdcall en_init(const wchar_t* log, const char* opts)
 {
     if (log) gLogPath = log; if (HMODULE c = LoadLibraryW(L"msvcrt.dll")) if (auto pe = (int(__cdecl*)(const char*))GetProcAddress(c, "_putenv")) pe("SVT_LOG=1");   // SVT-AV1 의 안내 글을 끈다 (FFmpeg 이 쓰는 CRT 의 환경 변수)
     av_log_set_level(AV_LOG_QUIET); J o; if (opts && J::parse(opts, o)) { gOpts.decode = (int)o.num("decode", 0); gOpts.adapter = (int)o.num("adapter", -1); gOpts.maxReaders = std::max(2, (int)o.num("readers", 6)); gOpts.frameCache = (size_t)std::max(64.0, o.num("cacheMB", 256)) << 20; gOpts.threads = (int)o.num("threads", 0); } return avcodec_version() >> 16;
 }
+#endif
 API const char* __stdcall en_error() { return lastErr().c_str(); }
 API const char* __stdcall en_info() { return gInfo.c_str(); }
 API void* __stdcall en_open(const char* opts) { J o; J::parse(opts ? opts : "{}", o); auto p = std::make_unique<Player>(); if (!p->init(o)) return nullptr; return p.release(); }
 API void __stdcall en_close(void* h) { delete (Player*)h; }
+#ifdef __linux__
+/// 보여 줄 자리의 크기(px). 새 그림이 생기면 en_onframe 의 fn(user) 를 부르고(아무 스레드), en_take 로 가져간다
+API void en_attach(void* h, void*, int cx, int cy, uint32_t) { auto& p = *(Player*)h; { std::lock_guard<std::mutex> l(p.mu); p.winW = cx; p.winH = cy; p.dirty = true; } p.cv.notify_all(); }
+API void en_onframe(void* h, void (*fn)(void*), void* user) { auto& p = *(Player*)h; std::lock_guard<std::mutex> l(p.muF); p.onUser = user; p.onFrame = fn; }
+API int en_take(void* h, uint8_t* out, int cap, int* w, int* hh, int64_t* pos) { auto& p = *(Player*)h; std::lock_guard<std::mutex> l(p.muF); *w = p.fw; *hh = p.fh; *pos = p.fpos; int n = p.fw * p.fh * 4; if (n == 0 || n > cap) return -n; memcpy(out, p.front.data(), n); return n; }
+#else
 API void __stdcall en_attach(void* h, HWND w, int cx, int cy, uint32_t back) { auto& p = *(Player*)h; { std::lock_guard<std::mutex> l(p.mu); if (p.hwnd != w) { std::lock_guard<std::recursive_mutex> g(p.gpu->mu); p.sc.Reset(); p.scW = p.scH = 0; p.hwnd = w; } p.winW = cx; p.winH = cy; p.back = back; p.dirty = true; } p.cv.notify_all(); }
+#endif
 API int __stdcall en_timeline(void* h, const char* json) { auto& p = *(Player*)h; auto t = Timeline::parse(json); if (!t) return -1; { std::lock_guard<std::mutex> l(p.mu); p.tl = t; if (!p.playing && p.pos > t->dur) p.pos = t->dur; p.dirty = true; } p.cv.notify_all(); return 0; }
 API void __stdcall en_seek(void* h, int64_t t) { if (h) ((Player*)h)->seek(t); }
 API void __stdcall en_play(void* h, double rate) { if (!h) return; ((Player*)h)->play(rate); }
@@ -154,4 +194,6 @@ API int __stdcall en_lufs(const char* json, int64_t a, int64_t b, double* integ,
     std::vector<float> f(4800 * 2); std::vector<double> bl; double pk = 0, p1[2] = {}, p2[2] = {}, p3[2] = {}; for (int64_t x = a / TPSMP; x + 4800 <= b / TPSMP; x += 4800) { m.render(*t, x, 4800, f.data()); double e = 0; for (int i = 0; i < 4800; i++) for (int c = 0; c < 2; c++) { double v = f[i * 2 + c]; for (int k = 1; k < 4; k++) { double u = k / 4.0, A = p3[c], B = p2[c], C = p1[c], D = v, w = B + 0.5 * u * (C - A + u * (2 * A - 5 * B + 4 * C - D + u * (3 * (B - C) + D - A))); pk = std::max(pk, std::fabs(w)); } p3[c] = p2[c]; p2[c] = p1[c]; p1[c] = v; pk = std::max(pk, std::fabs(v)); double y = s2[c].run(s1[c].run(v)); e += y * y; } bl.push_back(e / 4800); }
     auto L = [](double z) { return z > 1e-12 ? -0.691 + 10 * std::log10(z) : -120.0; }; std::vector<double> g; for (size_t i = 0; i + 4 <= bl.size(); i++) g.push_back((bl[i] + bl[i + 1] + bl[i + 2] + bl[i + 3]) / 4); auto mean = [&](double gate) { double s = 0; int n = 0; for (double z : g) if (L(z) > gate) { s += z; n++; } return n ? s / n : 0; }; double z1 = mean(-70); *integ = z1 > 0 ? L(mean(std::max(-70.0, L(z1) - 10))) : -120; *shortMax = -120; double w = 0; for (size_t i = 0; i < bl.size(); i++) { w += bl[i]; if (i >= 30) w -= bl[i - 30]; if (i >= 29) *shortMax = std::max(*shortMax, L(w / 30)); } *peak = pk > 0 ? 20 * std::log10(pk) : -120; return 0;
 }
+#ifndef __linux__
 BOOL APIENTRY DllMain(HMODULE m, DWORD r, LPVOID) { if (r == DLL_PROCESS_ATTACH) DisableThreadLibraryCalls(m); return TRUE; }
+#endif

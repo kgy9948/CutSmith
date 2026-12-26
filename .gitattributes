@@ -1,0 +1,3 @@
+linux/engine/shaders.pack -text
+*.sh text eol=lf
+linux/build/*.py text eol=lf

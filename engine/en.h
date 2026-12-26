@@ -60,7 +60,17 @@ const std::string& lastErr();
 void logf(const char* fmt, ...);
 std::string averr(int e);
 std::string hrStr(HRESULT hr);
-std::wstring wide(const std::string& s);
+// 파일 이름: Windows 는 UTF-16, 리눅스는 UTF-8 그대로 (리눅스판은 linux/engine 의 윗부분 위에서 이 소스를 그대로 쓴다)
+#ifdef __linux__
+typedef std::string wpath;
+#define WL(x) x
+#define SEP "/"
+#else
+typedef std::wstring wpath;
+#define WL(x) L##x
+#define SEP "\\"
+#endif
+wpath wide(const std::string& s);
 std::string utf8(const wchar_t* s);
 
 // ── 작은 JSON (읽기 전용) ──
@@ -160,7 +170,7 @@ struct Opts
 };
 extern Opts gOpts;
 struct Counters { std::atomic<int> readers{0}; std::atomic<int64_t> decoded{0}, dropped{0}, seeks{0}, hwFrames{0}; std::atomic<int64_t> vram{0}; };
-extern Counters gCnt; extern std::wstring gLogPath;
+extern Counters gCnt; extern wpath gLogPath;
 
 // ── 영상 읽기 ──
 struct VideoReader

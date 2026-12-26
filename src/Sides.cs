@@ -52,7 +52,11 @@ namespace EditNow
         /// <summary>아무것도 고르지 않았을 때: 다음에 해 볼 것</summary>
         void NextCard(FlowLayoutPanel f)
         {
-            var c = new TCard(I18n.T("다음에 할 일")); bool ed = E.Edition != Edition.Cuts; void B(string s, string ic, string id) { var b = new TButton(s, BtnKind.Normal, ic) { AutoWidth = false, Width = InW }; b.Click += (x, y) => Run?.Invoke(id); KitForm.Full(c, b); } if (E.P.Dur == 0) { KitForm.Full(c, KitForm.Sub("영상을 창에 끌어다 놓거나 가져오세요.")); B("영상 가져오기", "\uE8B5", "import"); B("화면 · 웹캠 녹화", "\uE7C8", "rec"); } else { KitForm.Full(c, KitForm.Sub("클립을 누르면 크기 · 속도 · 소리 · 색을 바꿀 수 있습니다.")); B("조용한 구간 지우기", "\uE74F", "quiet"); B("장면 캡처", "\uE722", "still"); if (ed) { B("말소리로 자막 만들기", "\uE720", "speech"); B("제목 넣기", "\uE8D2", "title"); } }
+            var c = new TCard(I18n.T("다음에 할 일")); bool ed = E.Edition != Edition.Cuts; void B(string s, string ic, string id) { var b = new TButton(s, BtnKind.Normal, ic) { AutoWidth = false, Width = InW }; b.Click += (x, y) => Run?.Invoke(id); KitForm.Full(c, b); } if (E.P.Dur == 0) { KitForm.Full(c, KitForm.Sub("영상을 창에 끌어다 놓거나 가져오세요.")); B("영상 가져오기", "\uE8B5", "import");
+#if !LINUX
+            B("화면 · 웹캠 녹화", "\uE7C8", "rec");
+#endif
+            } else { KitForm.Full(c, KitForm.Sub("클립을 누르면 크기 · 속도 · 소리 · 색을 바꿀 수 있습니다.")); B("조용한 구간 지우기", "\uE74F", "quiet"); B("장면 캡처", "\uE722", "still"); if (ed) { B("말소리로 자막 만들기", "\uE720", "speech"); B("제목 넣기", "\uE8D2", "title"); } }
             f.Controls.Add(c);
         }
     }

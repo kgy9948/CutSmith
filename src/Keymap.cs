@@ -33,7 +33,12 @@ namespace EditNow
         static IEnumerable<string[]> Rows(string res) { using (var r = new StreamReader(typeof(Keymap).Assembly.GetManifestResourceStream(res), Encoding.UTF8)) for (string s; (s = r.ReadLine()) != null;) if (s != "") yield return s.Split('\t'); }
         static Keymap()
         {
-            var a = new KeySet { Id = "cutsmith", Name = "CutSmith" }; var b = new KeySet { Id = "classic", Name = "지금까지 쓰던 것 (1.9)" }; foreach (var p in Rows("keys.actions")) { var i = new Item { Id = p[0], Group = p[1], Min = p[2] == "Cuts" ? Edition.Cuts : p[2] == "Edits" ? Edition.Edits : Edition.Acts, Name = p[3], Short = p[4], ShortEn = p[5] }; All.Add(i); _by[i.Id] = i; b.Map[i.Id] = List(p[6]); a.Map[i.Id] = List(p[7]); foreach (var k in b.Map[i.Id]) if (!_old.ContainsKey(Text(k))) _old[Text(k)] = i.Id; } _built.Add(a); _built.Add(b);
+            var a = new KeySet { Id = "cutsmith", Name = "CutSmith" }; var b = new KeySet { Id = "classic", Name = "지금까지 쓰던 것 (1.9)" }; foreach (var p in Rows("keys.actions"))
+            {
+#if LINUX
+                if (p[0] == "rec" || p[0] == "narr") continue;   // 녹화는 아직 Windows 판에만
+#endif
+                var i = new Item { Id = p[0], Group = p[1], Min = p[2] == "Cuts" ? Edition.Cuts : p[2] == "Edits" ? Edition.Edits : Edition.Acts, Name = p[3], Short = p[4], ShortEn = p[5] }; All.Add(i); _by[i.Id] = i; b.Map[i.Id] = List(p[6]); a.Map[i.Id] = List(p[7]); foreach (var k in b.Map[i.Id]) if (!_old.ContainsKey(Text(k))) _old[Text(k)] = i.Id; } _built.Add(a); _built.Add(b);
         }
         /// <summary>다른 편집기의 벌은 처음 필요할 때 읽는다</summary>
         static void More() { if (_more) return; _more = true; KeySet s = null; foreach (var p in Rows("keys.sets")) if (p[0][0] == '@') { s = new KeySet { Id = p[0].Substring(1), Name = p[1], Source = p[2], Mac = p[3] == "1" }; _built.Add(s); } else if (p[0] == "-") s.Lacks.Add(new KeySet.Lack { Ks = List(p[1]), Ko = p[2], En = p[3] }); else { string id = p[0].TrimStart('+'); s.Map[id] = List(p[1]); if (p[0][0] == '+') s.Extra.Add(id); } }

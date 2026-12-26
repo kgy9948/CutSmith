@@ -1,0 +1,18 @@
+# 리눅스판에만 나오는 문구
+자동 (시스템을 따라감)	Auto (follow the system)
+자동 (시스템 언어)	Auto (system language)
+새 버전이 있는지 보는 중…	Checking for a new version…
+새 버전을 확인하지 못했습니다	Could not check for a new version
+최신 버전입니다 (v{0})	You have the latest version (v{0})
+새 버전 v{0}	New version v{0}
+이 버전 건너뛰기	Skip this version
+지금 업데이트	Update now
+받는 중…	Downloading…
+설치하는 중…	Installing…
+꾸러미로 설치돼 있어 암호를 묻는 창이 나옵니다.	Installed as a system package: you will be asked for your password.
+문제 신고	Report a problem
+{0} 이(가) 이미 있습니다. 바꿀까요?	{0} already exists. Replace it?
+바꾸기	Replace
+이 효과는 리눅스판에서 쓸 수 없습니다. 직접 만든 효과 파일은 Windows 판에서만 됩니다.	This effect does not work on Linux. Effect files you made yourself only work in the Windows version.
+OpenGL 을 쓸 수 없습니다 (	OpenGL is not available (
+그래픽 카드가 없어도 되지만 Mesa 의 EGL 꾸러미가 있어야 합니다	No graphics card is needed, but the Mesa EGL package must be installed

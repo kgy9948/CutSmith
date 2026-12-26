@@ -12,3 +12,9 @@ signing/
 *.jks
 *.keystore
 keystore.properties
+linux/bin/
+linux/obj/
+linux/out/
+linux/app/bin/
+linux/app/obj/
+linux/engine/out/

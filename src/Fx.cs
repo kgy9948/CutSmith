@@ -24,8 +24,23 @@ namespace EditNow
     /// <summary>사용자가 지은 이름(파일 · 프로젝트)은 영어 화면에서도 번역하지 않는다. 공용 번역기가 낱말을 바꿔 버리지 않게 '그대로' 로 등록해 둔다</summary>
     static class Names
     {
+#if LINUX
+        public const string AutoLang = "자동 (시스템 언어)";
+#else
+        public const string AutoLang = "자동 (Windows 언어)";
+#endif
+        /// <summary>동영상 폴더 (없는 시스템이면 홈)</summary>
+        public static string Videos { get { string d = Environment.GetFolderPath(Environment.SpecialFolder.MyVideos); return d != "" ? d : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile); } }
+        /// <summary>경로의 파일 이름. Windows 에서 만든 프로젝트를 리눅스에서 열 때 C:\\… 도 알아본다</summary>
+        public static string FileOf(string p) { if (string.IsNullOrEmpty(p)) return ""; if (Path.DirectorySeparatorChar == '/' && (p.Length > 2 && p[1] == ':' && p[2] == '\\' || p.StartsWith("\\\\"))) return p.Substring(p.LastIndexOf('\\') + 1); return Path.GetFileName(p); }
+        /// <summary>파일 이름에 쓰지 않는 글자: 리눅스에서 만든 이름도 Windows · USB 에서 그대로 쓸 수 있게 어디서나 같다</summary>
+        public static readonly char[] Bad = System.Linq.Enumerable.Range(0, 32).Select(i => (char)i).Concat("\"<>|:*?\\/").ToArray();
+#if LINUX
+        public static string Keep(string s) => I18n.Keep(s);
+#else
         static readonly System.Collections.Generic.Dictionary<string, string> _ex = typeof(I18n).GetField("Exact", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)?.GetValue(null) as System.Collections.Generic.Dictionary<string, string>; static readonly object _lk = typeof(I18n).GetField("Lock", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)?.GetValue(null) ?? new object();
         public static string Keep(string s) { if (I18n.En && _ex != null && !string.IsNullOrEmpty(s)) lock (_lk) if (!_ex.ContainsKey(s)) _ex[s] = s; return s; }
+#endif
     }
     public static class FxCat
     {

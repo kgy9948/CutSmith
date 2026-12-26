@@ -74,7 +74,7 @@ namespace EditNow
 
         // ── 파일 이름 ──
         public static string Pattern { get => Kit.Get("ex.name", I18n.En ? "{project} {preset}" : "{프로젝트} {프리셋}"); set => Kit.Set("ex.name", string.IsNullOrWhiteSpace(value) ? null : value); }
-        public static string NameOf(string pattern, string project, ExPlan pl, DateTime now) { string s = pattern; foreach (var k in new[] { new[] { "프로젝트", "project", project }, new[] { "프리셋", "preset", pl.P.Label }, new[] { "날짜", "date", now.ToString("yyyy-MM-dd") }, new[] { "시각", "time", now.ToString("HHmm") }, new[] { "크기", "size", pl.W + "x" + pl.H } }) s = Regex.Replace(s, @"\{(" + k[0] + "|" + k[1] + @")\}", k[2].Replace("$", "$$"), RegexOptions.IgnoreCase); foreach (char c in Path.GetInvalidFileNameChars()) s = s.Replace(c, ' '); s = Regex.Replace(s, @"\s+", " ").Trim(' ', '.'); if (s.Length > 120) s = s.Substring(0, 120).Trim(); return s == "" ? "CutSmith" : s; }
+        public static string NameOf(string pattern, string project, ExPlan pl, DateTime now) { string s = pattern; foreach (var k in new[] { new[] { "프로젝트", "project", project }, new[] { "프리셋", "preset", pl.P.Label }, new[] { "날짜", "date", now.ToString("yyyy-MM-dd") }, new[] { "시각", "time", now.ToString("HHmm") }, new[] { "크기", "size", pl.W + "x" + pl.H } }) s = Regex.Replace(s, @"\{(" + k[0] + "|" + k[1] + @")\}", k[2].Replace("$", "$$"), RegexOptions.IgnoreCase); foreach (char c in Names.Bad) s = s.Replace(c, ' '); s = Regex.Replace(s, @"\s+", " ").Trim(' ', '.'); if (s.Length > 120) s = s.Substring(0, 120).Trim(); return s == "" ? "CutSmith" : s; }
     }
     /// <summary>프리셋을 지금 프로젝트에 대 본 결과: 실제로 나올 크기와 예상 용량, 잃는 것</summary>
     public sealed class ExPlan

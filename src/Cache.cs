@@ -17,7 +17,12 @@ namespace EditNow
     {
         /// <summary>재생 중에는 뒤에서 하는 분석(파형 · 키프레임)을 잠깐 멈춰 디스크와 CPU 를 양보한다</summary>
         public static volatile bool Hold; static void Wait() { while (Hold && !_quit) Thread.Sleep(60); }
-        public static string Dir { get { if (_dir == null) { _dir = Kit.Portable ? Path.Combine(Kit.DataDir, "cache") : Path.Combine(Kit.Moved(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Kit.Meta.Name), "cache"); try { Directory.CreateDirectory(_dir); } catch (Exception ex) { Kit.Log("캐시 폴더: " + ex.Message); } } return _dir; } }
+#if LINUX
+        static string AppRoot => Kit.CacheDir;
+#else
+        static string AppRoot => Kit.Moved(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Kit.Meta.Name);
+#endif
+        public static string Dir { get { if (_dir == null) { _dir = Kit.Portable ? Path.Combine(Kit.DataDir, "cache") : Path.Combine(AppRoot, "cache"); try { Directory.CreateDirectory(_dir); } catch (Exception ex) { Kit.Log("캐시 폴더: " + ex.Message); } } return _dir; } }
         static string _dir;
         /// <summary>새로 준비된 것이 있음 (백그라운드 스레드에서 부름)</summary>
         public static event Action Updated;

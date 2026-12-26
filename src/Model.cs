@@ -60,7 +60,7 @@ namespace EditNow
     public sealed class Media
     {
         public int Id; public string Path = "", Kind = "video"; public long Dur; public int W, H, Fn = 30, Fd = 1, Audio, Bits = 8, Rot; public bool Video, Hdr, Vfr; public string VCodec = "", Pix = "", ACodec = "", Format = "", Bin = "", Sig = ""; public bool Star; public double Kbps; public Still Still;   // Still: 타임라인에서 담은 장면이면 어디서 왔는지
-        public string Name => System.IO.Path.GetFileName(Path);
+        public string Name => Names.FileOf(Path);
         public bool Missing => !File.Exists(Path);
         public string Info() => Video ? (Kind == "image" ? W + "×" + H : W + "×" + H + " · " + (Fn / (double)Fd).ToString("0.##") + "fps · " + VCodec.ToUpperInvariant() + (Bits > 8 ? " " + Bits + "bit" : "") + (Hdr ? " HDR" : "")) : ACodec.ToUpperInvariant();
         public static Media Probe(string path)
@@ -237,12 +237,26 @@ namespace EditNow
         public void Save(string path)
         {
             // 옆에 다 쓴 뒤 바꿔치기: 저장 중에 꺼져도 원래 파일은 남는다
+#if LINUX
+            string real = path; try { real = File.ResolveLinkTarget(path, true)?.FullName ?? path; } catch (IOException) { } string tmp = real + ".tmp";   // 링크로 이어 둔 파일은 원본 자리에 쓰고, 디스크까지 보낸 뒤 바꿔 끼운다
+            try { using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write)) { var b = new UTF8Encoding(false).GetBytes(ToJson(false, true)); fs.Write(b, 0, b.Length); fs.Flush(true); } if (File.Exists(real)) File.SetUnixFileMode(tmp, File.GetUnixFileMode(real)); File.Move(tmp, real, true); } catch { try { File.Delete(tmp); } catch (IOException) { } throw; }
+            Folder = System.IO.Path.GetDirectoryName(path);
+#else
             string tmp = path + ".tmp"; File.WriteAllText(tmp, ToJson(false, true), new UTF8Encoding(false)); if (File.Exists(path)) File.Replace(tmp, path, null); else File.Move(tmp, path); Folder = System.IO.Path.GetDirectoryName(path);
+#endif
+        }
+        /// <summary>폴더째 옮겼거나 다른 시스템(Windows ↔ 리눅스, USB)에서 만든 프로젝트의 원본 찾기: 프로젝트 바로 옆 · 하위 폴더, 그다음 위 폴더들에서 원래 경로의 끝부분이 같은 것(크기까지 맞을 때만)</summary>
+        static string Moved(string dir, string path, string sig)
+        {
+            var w = (path ?? "").Split('/', '\\'); long size = long.TryParse((sig ?? "").Split('-')[0], out long z) ? z : -1; string at = System.IO.Path.GetFullPath(string.IsNullOrEmpty(dir) ? "." : dir);
+            for (int up = 0; up < 4 && !string.IsNullOrEmpty(at); up++, at = System.IO.Path.GetDirectoryName(at)) for (int k = 1; k < 5 && k < w.Length; k++) { string f = System.IO.Path.Combine(new[] { at }.Concat(w.Skip(w.Length - k)).ToArray()); try { if (File.Exists(f) && (up == 0 && k < 3 || size >= 0 && new FileInfo(f).Length == size)) return f; } catch { } }
+            return null;
         }
         public static Project Load(string path)
         {
             var p = FromJson(File.ReadAllText(path)); p.Folder = System.IO.Path.GetDirectoryName(path);
-            foreach (var m in p.Media.Where(m => m.Missing)) { foreach (string alt in new[] { System.IO.Path.Combine(p.Folder, m.Name), System.IO.Path.Combine(p.Folder, System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(m.Path) ?? "") ?? "", m.Name) }) if (File.Exists(alt)) { m.Path = alt; break; } }   // 폴더째 옮긴 프로젝트 (바로 옆 또는 하위 폴더의 파일)
+            foreach (var m in p.Media.Where(m => m.Missing)) m.Path = Moved(p.Folder, m.Path, m.Sig) ?? m.Path;
+            foreach (var c in p.Tracks.Concat(p.Seqs.SelectMany(q => q.Tracks)).SelectMany(t => t.Clips)) foreach (var x in c.Fx) if (!string.IsNullOrEmpty(x.File) && !File.Exists(x.File)) x.File = Moved(p.Folder, x.File, null) ?? x.File;
             return p;
         }
         /// <summary>이 프로젝트를 다루는 데 필요한 가장 낮은 판</summary>

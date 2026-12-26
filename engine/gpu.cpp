@@ -1,4 +1,11 @@
 #include "en.h"
+#ifdef __linux__
+GpuP Gpu::create(int, bool cpu)
+{
+    auto g = std::make_shared<Gpu>(); std::string e; if (!glDevice(cpu || getenv("CS_CPU"), &g->dev, &g->ctx, g->name, g->warp, e)) { setErr("OpenGL 을 쓸 수 없습니다 (%s).", e.c_str()); return nullptr; } g->vendor = g->name.find("NVIDIA") != std::string::npos ? 0x10DE : 0; return g;
+}
+std::string gpuList() { auto g = Gpu::create(-1, false); return g && !g->warp ? "[{\"index\":0,\"vendor\":" + std::to_string(g->vendor) + ",\"name\":" + jesc(g->name) + "}]" : "[]"; }
+#else
 static void lk(void* c) { ((Gpu*)c)->mu.lock(); }
 static void ul(void* c) { ((Gpu*)c)->mu.unlock(); }
 GpuP Gpu::create(int idx, bool forceWarp)
@@ -37,6 +44,7 @@ GpuP Gpu::create(int idx, bool forceWarp)
     }
     return g;
 }
+#endif
 Gpu::~Gpu() { { std::lock_guard<std::mutex> l(poolMu); for (auto& p : pool) gCnt.vram -= (int64_t)p->bytes; pool.clear(); } if (avdev) av_buffer_unref(&avdev); }
 void Gpu::trim() { std::lock_guard<std::mutex> l(poolMu); for (auto& p : pool) { gCnt.vram -= (int64_t)p->bytes; live -= p->bytes; } pool.clear(); pooled = 0; }
 static size_t bpp(int f) { switch (f) { case DXGI_FORMAT_R8_UNORM: return 1; case DXGI_FORMAT_R16_UNORM: case DXGI_FORMAT_R8G8_UNORM: return 2; case DXGI_FORMAT_R16G16B16A16_FLOAT: return 8; default: return 4; } }
@@ -83,6 +91,7 @@ std::shared_ptr<GTex> Gpu::get(int kind, int fmt, int w, int h)
         while (g->pooled > g->poolCap && !g->pool.empty()) { auto d = g->pool.back(); g->pool.pop_back(); g->pooled -= d->bytes; g->live -= d->bytes; gCnt.vram -= (int64_t)d->bytes; dead.push_back(d); }
     });
 }
+#ifndef __linux__
 std::string gpuList()
 {
     ComPtr<IDXGIFactory1> f; CreateDXGIFactory1(IID_PPV_ARGS(&f)); std::string r = "["; ComPtr<IDXGIAdapter1> a;
@@ -95,3 +104,4 @@ std::string gpuList()
     }
     return r + "]";
 }
+#endif

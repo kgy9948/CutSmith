@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 앱의 몸통: Windows 판의 소스(../../src) 그대로 + System.Drawing · System.Windows.Forms 를 Skia · Avalonia 위에 얹은 것(Wf). 시작 · 업데이트 · 꾸러미는 바깥 프로젝트(../CutSmith.Linux.csproj) -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework><OutputType>Library</OutputType><AssemblyName>CutSmith.App</AssemblyName><RootNamespace>EditNow</RootNamespace><LangVersion>latest</LangVersion><Nullable>disable</Nullable><ImplicitUsings>disable</ImplicitUsings><AllowUnsafeBlocks>true</AllowUnsafeBlocks><DebugType>none</DebugType><SatelliteResourceLanguages>en</SatelliteResourceLanguages><EnableDefaultItems>false</EnableDefaultItems><DefineConstants>$(DefineConstants);LINUX</DefineConstants><InvariantGlobalization>true</InvariantGlobalization><GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CA1416;CS0067;CS0649;CS0108;CS0114;CS0109;SYSLIB0014;SYSLIB0021;SYSLIB0022;CS0618;CS0169;CS0414;CS8981;CS1591;WFO1000;CS0626</NoWarn><AvaloniaVersion>12.2.2</AvaloniaVersion>
+    <DefineConstants Condition="'$(NowUiTest)'=='true'">$(DefineConstants);NOWUITEST</DefineConstants>
+    <DisableImplicitSystemDrawing>true</DisableImplicitSystemDrawing>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Wf/*.cs;*.cs" />
+    <Compile Include="../../src/UiTest*.cs" LinkBase="Tests" Exclude="../../src/UiTestMode.cs;../../src/UiTestRec.cs" Condition="'$(NowUiTest)'=='true'" /><!-- 화면 시험(uitest)은 NowUiTest=true 로 만든 것에만 -->
+    <Compile Include="../../src/*.cs" LinkBase="Shared" Exclude="../../src/UiTest*.cs;../../src/Rec.cs;../../src/BootScene.cs" />
+    <Compile Include="../../src/Kit/Controls.cs;../../src/Kit/KitForm.cs;../../src/Kit/ThemedForm.cs;../../src/Kit/Theme.cs;../../src/Kit/DevShot.cs" LinkBase="Shared/Kit" />
+    <Compile Include="../Kit/Core/*.cs" LinkBase="KitCore" />
+    <EmbeddedResource Include="../Kit/kit.linux.i18n_en.tsv" LogicalName="kit.linux.i18n_en.tsv" />
+    <EmbeddedResource Include="../icons/256.png" LogicalName="app.png" Condition="Exists('../icons/256.png')" />
+    <EmbeddedResource Include="../../src/i18n_en.tsv" LogicalName="i18n_en.tsv" />
+    <EmbeddedResource Include="../../src/Kit/kit.i18n_en.tsv" LogicalName="kit.i18n_en.tsv" />
+    <EmbeddedResource Include="../linux.i18n_en.tsv" LogicalName="linux.i18n_en.tsv" Condition="Exists('../linux.i18n_en.tsv')" />
+    <EmbeddedResource Include="../../src/Keys/actions.tsv" LogicalName="keys.actions" />
+    <EmbeddedResource Include="../../src/Keys/sets.tsv" LogicalName="keys.sets" />
+    <EmbeddedResource Include="../../src/Keys/imports.tsv" LogicalName="keys.imports" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.BuildServices" Version="12.0.0" ExcludeAssets="all" PrivateAssets="all" />
+    <PackageReference Include="Avalonia" Version="$(AvaloniaVersion)" /><PackageReference Include="Avalonia.Skia" Version="$(AvaloniaVersion)" /><PackageReference Include="Avalonia.HarfBuzz" Version="$(AvaloniaVersion)" />
+    <InternalsVisibleTo Include="cutsmith" />
+  </ItemGroup>
+  <!-- 킷의 리눅스 화면에도 NowKit.Dialogs 가 있어 이름이 부딪친다: Windows 판의 대화 상자는 NowKit.Wf 로 옮겨 컴파일 -->
+  <Target Name="MoveDialogs" BeforeTargets="CoreCompile">
+    <WriteLinesToFile File="$(IntermediateOutputPath)Dialogs.cs" Overwrite="true" WriteOnlyWhenDifferent="true" Lines="$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../src/Kit/Dialogs.cs').Replace('namespace NowKit', 'namespace NowKit.Wf').Replace(';', '%3B'))" />
+    <ItemGroup><Compile Include="$(IntermediateOutputPath)Dialogs.cs" /></ItemGroup>
+  </Target>
+</Project>

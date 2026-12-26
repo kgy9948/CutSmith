@@ -28,13 +28,20 @@ namespace EditNow
             new Model { Id = "turbo", Dtw = "large.v3.turbo", File = "ggml-large-v3-turbo-q5_0.bin", Name = "정확함 — 가장 잘 알아들음", Size = 574041195, Sha = "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2" } };
         public const string Site = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/";
         public static readonly string[] Langs = { "auto", "ko", "en", "ja", "zh", "es", "fr", "de", "pt", "ru", "vi", "th", "id" }; public static readonly string[] LangNames = { "자동으로 알아내기", "한국어", "English", "日本語", "中文", "Español", "Français", "Deutsch", "Português", "Русский", "Tiếng Việt", "ไทย", "Bahasa Indonesia" };
-        public static string Dir => Path.Combine(Kit.DataDir, "models"); static string Exe => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "whisper", "whisper-cli.exe"); public static bool Ready => File.Exists(Exe);
+#if LINUX
+        /// <summary>두 벌 가운데 이 CPU 가 되는 빠른 것</summary>
+        static readonly bool Fast = System.Runtime.Intrinsics.X86.Avx2.IsSupported && System.Runtime.Intrinsics.X86.Fma.IsSupported || System.Runtime.Intrinsics.Arm.Dp.IsSupported;
+        public static string Dir => Path.Combine(Kit.Private(Path.Combine(Kit.DataHome, "CutSmith")), "models"); static string Exe => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "whisper", Fast ? "whisper-cli-fast" : "whisper-cli-base");
+#else
+        public static string Dir => Path.Combine(Kit.DataDir, "models"); static string Exe => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "whisper", "whisper-cli.exe");
+#endif
+        public static bool Ready => File.Exists(Exe);
 
         /// <summary>모델 받기: 끊기면 이어 받고, 크기와 SHA-256 이 맞을 때만 쓴다</summary>
         public static async Task Download(Model m, Action<double> p, CancellationToken ct)
         {
             Directory.CreateDirectory(Dir); string to = Path.Combine(Dir, m.File), part = to + ".part"; long have = File.Exists(part) ? new FileInfo(part).Length : 0; if (have > m.Size) { File.Delete(part); have = 0; }
-            var dr = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(Dir))); if (dr.AvailableFreeSpace < m.Size - have + (64 << 20)) throw new IOException(I18n.T("디스크에 빈 자리가 모자랍니다."));
+            var dr = new DriveInfo(Path.DirectorySeparatorChar == '/' ? Path.GetFullPath(Dir) : Path.GetPathRoot(Path.GetFullPath(Dir))); if (dr.AvailableFreeSpace < m.Size - have + (64 << 20)) throw new IOException(I18n.T("디스크에 빈 자리가 모자랍니다."));
             if (have < m.Size) using (var h = new HttpClient { Timeout = Timeout.InfiniteTimeSpan })
                 {
                     h.DefaultRequestHeaders.UserAgent.ParseAdd("CutSmith/" + Kit.Version); var q = new HttpRequestMessage(HttpMethod.Get, Site + m.File); if (have > 0) q.Headers.Range = new RangeHeaderValue(have, null);

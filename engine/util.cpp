@@ -1,8 +1,11 @@
 #include "en.h"
 #include <cstdarg>
 #include <cstdio>
+#ifdef __linux__
+#include <sys/stat.h>
+#endif
 Opts gOpts; Counters gCnt;
-static thread_local std::string tErr; static std::mutex logMu; std::wstring gLogPath;
+static thread_local std::string tErr; static std::mutex logMu; wpath gLogPath;
 void setErr(const char* fmt, ...) { char b[2048]; va_list a; va_start(a, fmt); vsnprintf(b, sizeof b, fmt, a); va_end(a); tErr = b; logf("%s", b); }
 const std::string& lastErr() { return tErr; }
 void logf(const char* fmt, ...)
@@ -10,14 +13,22 @@ void logf(const char* fmt, ...)
     char b[2048]; va_list a; va_start(a, fmt); vsnprintf(b, sizeof b, fmt, a); va_end(a);
     std::lock_guard<std::mutex> g(logMu);
     if (gLogPath.empty()) return;
+#ifdef __linux__
+    struct stat st; if (!stat(gLogPath.c_str(), &st) && st.st_size > 1000000) rename(gLogPath.c_str(), (gLogPath + ".old").c_str()); FILE* f = fopen(gLogPath.c_str(), "ab"); if (!f) return; time_t t = time(nullptr); tm s; localtime_r(&t, &s); fprintf(f, "%02d-%02d %02d:%02d:%02d %s\n", s.tm_mon + 1, s.tm_mday, s.tm_hour, s.tm_min, s.tm_sec, b); fclose(f);
+#else
     WIN32_FILE_ATTRIBUTE_DATA fa; if (GetFileAttributesExW(gLogPath.c_str(), GetFileExInfoStandard, &fa) && fa.nFileSizeLow > 1000000) MoveFileExW(gLogPath.c_str(), (gLogPath + L".old").c_str(), MOVEFILE_REPLACE_EXISTING);
     FILE* f = _wfsopen(gLogPath.c_str(), L"ab", _SH_DENYNO); if (!f) return;
     SYSTEMTIME s; GetLocalTime(&s); fprintf(f, "%02d-%02d %02d:%02d:%02d.%03d %s\r\n", s.wMonth, s.wDay, s.wHour, s.wMinute, s.wSecond, s.wMilliseconds, b); fclose(f);
+#endif
 }
 std::string averr(int e) { char b[128]; av_strerror(e, b, sizeof b); return b; }
 std::string hrStr(HRESULT hr) { char b[32]; snprintf(b, sizeof b, "0x%08lX", (unsigned long)hr); return b; }
+#ifdef __linux__
+wpath wide(const std::string& s) { return s; }
+#else
 std::wstring wide(const std::string& s) { int n = MultiByteToWideChar(CP_UTF8, 0, s.data(), (int)s.size(), nullptr, 0); std::wstring w(n, 0); MultiByteToWideChar(CP_UTF8, 0, s.data(), (int)s.size(), &w[0], n); return w; }
 std::string utf8(const wchar_t* s) { int n = WideCharToMultiByte(CP_UTF8, 0, s, -1, nullptr, 0, nullptr, nullptr); std::string r(n > 0 ? n - 1 : 0, 0); if (n > 1) WideCharToMultiByte(CP_UTF8, 0, s, -1, &r[0], n, nullptr, nullptr); return r; }
+#endif
 
 // ── JSON ──
 static const J jnul;

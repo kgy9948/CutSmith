@@ -1196,7 +1196,7 @@ CutSmith 단축키 파일이 아닙니다.	This is not a CutSmith shortcut file.
 '{0}' 을 처음 키로 되돌렸습니다.	"{0}" is back to its first key.
 '{0}' 에서 {1} 를 뺐습니다.	Removed {1} from "{0}".
 '{0}' 에 쓸 키를 누르세요. Esc 는 그만두기입니다.	Press the key for "{0}". Esc cancels.
-{0} 는 Windows 나 창이 쓰는 키라 쓸 수 없습니다.	{0} belongs to Windows or the window itself and cannot be used.
+{0} 는 시스템이나 창이 쓰는 키라 쓸 수 없습니다.	{0} belongs to the system or the window itself and cannot be used.
 {0} 는 '{1}' 이(가) 쓰는 키입니다. 한 번 더 누르면 이쪽으로 가져오고, 다른 키를 누르면 바뀝니다.	{0} is used by "{1}". Press it again to take it over, or press another key.
 '{0}' 은 이제 {1} 입니다.	"{0}" is now {1}.
 '{0}' 에서는 뺐습니다.	Removed from "{0}".

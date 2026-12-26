@@ -130,8 +130,10 @@ namespace EditNow
             {
                 F.Tab(0); Renew(Edition.Edits, new[] { f[0], f[1] }); var m2 = E.P.Media[1]; E.Select(E.P.Main.Clips[1].Id); E.Nest(); int asked = 0; var ml = Find<MediaList>(F); var cr = ml.CellOf(1); using (var tm = new Timer { Interval = 300 }) { int step = 0; tm.Tick += (s, e) => { if (step == 0) { step = 1; foreach (var w in Drops()) foreach (ToolStripItem it in w.Items) if (it.Text == I18n.T("프로젝트에서 빼기")) { var z = it; F.BeginInvoke(new Action(() => z.PerformClick())); return; } } else { var dg = Application.OpenForms.Cast<Form>().LastOrDefault(q => q.Modal); if (dg != null) { asked++; Shot.Take(dg, Log.Path + ".remove.png"); dg.Close(); } } }; tm.Start(); SendMessage(ml.Handle, 0x204, (IntPtr)2, L(cr.X + 20, cr.Y + 40)); Shot.Pump(1600); } Ok(asked > 0 && E.P.Media.Contains(m2), "다른 타임라인에서 쓰는 파일은 묻고 뺌 (물음 " + asked + ")");
                 // 휴대폰 사진: 돌려 찍은 것
+#if !LINUX
                 string ph = Path.Combine(dir, "hunt_exif.jpg"); using (var b = new Bitmap(400, 300)) { using (var g = Graphics.FromImage(b)) g.Clear(Color.Magenta); var pi = (System.Drawing.Imaging.PropertyItem)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(System.Drawing.Imaging.PropertyItem)); pi.Id = 0x112; pi.Type = 3; pi.Len = 2; pi.Value = new byte[] { 6, 0 }; b.SetPropertyItem(pi); b.Save(ph, System.Drawing.Imaging.ImageFormat.Jpeg); }
                 Renew(Edition.Acts, new[] { f[0] }); E.AddFiles(new[] { ph }, -2); var pm = E.P.Media.Last(); Ok(pm.W == 300 && pm.H == 400, "돌려 찍은 사진의 크기 " + pm.W + "×" + pm.H); var pc = E.NewClip(pm); pc.Scale.V = .5; E.Do("넣기", () => E.PutFree(pc, 0)); E.Select(pc.Id); E.Seek(T0(1)); Shot.Pump(300); Fits("돌려 찍은 사진의 손잡이", pc);
+#endif
             });
         }
         static string Differ(string a, string b) { int i = 0; while (i < a.Length && i < b.Length && a[i] == b[i]) i++; int s = Math.Max(0, i - 60); return "[" + a.Substring(s, Math.Min(140, a.Length - s)) + "] ≠ [" + b.Substring(s, Math.Min(140, b.Length - s)) + "]"; }
@@ -145,7 +147,11 @@ namespace EditNow
                 {
                     System.Threading.Thread.Sleep(3000); long n = 0; try { n = new FileInfo(Log.Path).Length; } catch { } if (n != was) { was = n; still = 0; continue; } if (++still < 15 || still > 20) continue; string s; try {
 #pragma warning disable 618
+#if !LINUX
                         ui.Suspend(); try { s = new System.Diagnostics.StackTrace(ui, false).ToString(); } finally { ui.Resume(); }
+#else
+                        s = "";
+#endif
 #pragma warning restore 618
                     } catch (Exception x) { s = x.Message; } try { File.AppendAllText(Log.Path + ".hang.txt", DateTime.Now.ToString("HH:mm:ss.fff") + " Busy=" + Cache.Busy + " Hold=" + Cache.Hold + " 다시 만듦 " + ExportDialog.Rebuilds + "\r\n" + s + "\r\n"); } catch { }
                 }
@@ -158,7 +164,11 @@ namespace EditNow
             return null;
         }
         /// <summary>열려 있는 메뉴들</summary>
+#if LINUX
+        static IEnumerable<ToolStripDropDown> Drops() => Menus_.Open_;
+#else
         static IEnumerable<ToolStripDropDown> Drops() { var c = (System.Collections.IEnumerable)typeof(ToolStripManager).GetProperty("ToolStrips", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).GetValue(null); return c.Cast<object>().Select(o => o is ToolStrip ? o : o?.GetType().GetProperty("Target", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public)?.GetValue(o)).OfType<ToolStripDropDown>().Where(m => !m.IsDisposed && m.Visible).ToList(); }
+#endif
         static string[] ItemsOf(TSegment s) => (string[])typeof(TSegment).GetField("_items", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(s);
     }
     public sealed partial class TimelineView { /// <summary>시험: 그 클립의 가운데</summary>

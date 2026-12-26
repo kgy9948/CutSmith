@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-cutsmith"><comment>CutSmith project</comment><comment xml:lang="ko">CutSmith 프로젝트</comment><sub-class-of type="application/json"/><glob pattern="*.enow"/></mime-type>
+</mime-info>
