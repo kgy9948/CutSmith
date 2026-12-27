@@ -2047,3 +2047,104 @@ TV 방송 (화면 끝 5%)	TV broadcast (outer 5%)
 고른 클립 음량을 목표에 맞추기 (LUFS)	Match loudness of selected clips (LUFS)
 어느 클립으로 갈까요?	Go to which clip?
 제목 · 이름표 틀…	Title and name tag templates…
+변환한 새 파일로 바꾸기…	Replace with a converted file…
+프로젝트에 맞춘 파일을 새로 만듭니다. 방법과 화질은 다음 창에서 고릅니다.	Makes a new file that matches the project. Choose method and quality next.
+변환…	Convert…
+내보내기 · 변환 대기열	Export and conversion queue
+내보내기 · 변환 대기열…	Export and conversion queue…
+비어 있습니다. 내보내기 창에서 '대기열에 넣기' 를 누르거나 영상을 변환하면 여기에 쌓입니다.	Empty. Exports you add with "Add to queue" and videos you convert show up here.
+모르는 옵션입니다: {0}	Unknown option: {0}
+프레임 속도를 이해하지 못했습니다: {0}	Could not read the frame rate: {0}
+영상 파일이 아닙니다.	This is not a video file.
+크기를 이해하지 못했습니다: {0}	Could not read the size: {0}
+이미 {0} 입니다. 바꿀 것이 없습니다.	Already {0}. Nothing to change.
+이 폴더에는 저장할 수 없습니다: {0}	Cannot save in this folder: {0}
+이미 있는 파일이라 덮어쓰지 않았습니다: {0}	This file already exists and was not overwritten: {0}
+ProRes 는 .mov 나 .mkv 로 저장해 주세요.	Save ProRes as .mov or .mkv.
+결과 이름은 .mp4 · .mov · .mkv 로 끝나야 합니다.	The output name must end in .mp4, .mov or .mkv.
+변환 멈춤	Stop converting
+크기 · 프레임 변환…	Convert size or frame rate…
+변환하기 전의 원본으로	Back to the original before converting
+변환 기다리는 중	Waiting to convert
+변환 중 {0}%	Converting {0}%
+변환함	converted
+파일 변환…	Convert files…
+파일 변환	Convert files
+크기 · 프레임 변환	Convert size or frame rate
+원본보다 크게 만듭니다. 화면은 커지지만 없던 세부가 생기지는 않습니다.	Larger than the original. The picture gets bigger, but no new detail appears.
+돌려서 보여 주라는 표시나 화소 비율을 없애고, 보이는 그대로 다시 그립니다.	Rotation and pixel shape settings are removed; the picture is redrawn the way you see it.
+들쭉날쭉한 프레임 간격을 고르게 만듭니다.	Uneven frame timing becomes even.
+HDR 은 일반 색(SDR)으로 바뀝니다.	HDR becomes standard colour (SDR).
+한 장도 버리지 않고 {0}배 빠르기로 재생됩니다. 길이 {1} → {2}, 음높이는 그대로입니다.	Keeps every frame and plays at {0}× speed. Length {1} → {2}, same pitch.
+움직임 보간은 8비트로 계산합니다.	Motion interpolation works in 8 bit.
+투명한 곳을 지키려고 ProRes 4444 로 만듭니다.	Saved as ProRes 4444 to keep transparency.
+소리 트랙 {0}개 가운데 첫 번째만 남습니다.	Only the first of {0} audio tracks is kept.
+저장할 곳에 자리가 모자랍니다. 약 {0} 가 필요한데 {1} 남았습니다.	Not enough space there. About {0} is needed and {1} is free.
+변환한 파일로 바꾸기	Use the converted file
+원본으로	Back to original
+원본 파일을 찾을 수 없습니다: {0}	Original file not found: {0}
+세로 1080×1920	Vertical 1080×1920
+정사각형 1080×1080	Square 1080×1080
+직접 적기	Enter a value
+여백 넣기 — 전체가 보임	Add bars — shows everything
+채우고 자르기	Fill and crop
+늘려서 맞추기 — 모양이 달라짐	Stretch — distorts the picture
+흐린 배경 — 전체가 보임	Blurred background — shows everything
+가까운 장면 고르기	Nearest frame
+장면 섞기	Blend frames
+빠르기 바꾸기	Change the speed
+가장 가까운 장면을 되풀이하거나 뺍니다. 길이와 소리는 그대로이고 가장 빠릅니다.	Repeats or drops the nearest frame. Length and sound stay the same. Fastest.
+앞뒤 장면을 섞습니다. 부드럽지만 움직이는 것이 겹쳐 보일 수 있습니다. 길이와 소리는 그대로입니다.	Blends neighbouring frames. Smooth, but moving things may look doubled. Length and sound stay the same.
+움직임을 계산해 사이 장면을 새로 그립니다. 가장 부드럽지만 오래 걸리고, 복잡한 움직임은 뭉개질 수 있습니다. 장면이 바뀌는 곳은 섞지 않습니다.	Draws new frames in between from the motion. Smoothest, but slow, and complex motion may smear. Frames are never mixed across a cut.
+한 장도 버리거나 만들지 않고 재생 빠르기를 바꿉니다. 24 → 25 는 조금 빠르게, 60 → 24 는 느린 화면이 됩니다. 소리 높이는 그대로입니다.	Keeps every frame and changes the playback speed: 24 → 25 is slightly faster, 60 → 24 becomes slow motion. The pitch stays the same.
+눈으로 구분하기 어렵게 (권장)	Looks the same (recommended)
+더 작게	Smaller file
+편집용 ProRes 422 HQ — 아주 큼	ProRes 422 HQ for editing — very large
+변환 시작	Convert
+파일 더하기…	Add files…
+무엇에 맞출까요	Convert to
+프로젝트에 맞추기	Match the project
+비율 잠그기	Lock ratio
+크기를 바꿀 때	When the size changes
+비율이 다르면	Different shape
+보일 곳	Visible part
+크기 바꾸기	Scaling
+왼쪽 {0}%	Left {0}%
+오른쪽 {0}%	Right {0}%
+위 {0}%	Up {0}%
+아래 {0}%	Down {0}%
+프레임 속도를 바꿀 때	When the frame rate changes
+방법	Method
+범위	Range
+파일 전체	Whole file
+클립이 쓰는 부분만 (앞뒤 1초 여유)	Only the part the clips use (plus 1 second)
+원본 옆에	Next to the original
+다른 폴더…	Other folder…
+변환한 파일을 저장할 폴더	Folder for converted files
+저장할 곳	Save to
+원본은 그대로 두고 새 파일을 만듭니다. 같은 이름이 있으면 번호를 붙입니다.	Makes a new file and leaves the original alone. If the name is taken, a number is added.
+변환할 영상	Videos to convert
+영상이 아니거나 열 수 없는 파일입니다:	Not a video, or could not be opened:
+변환할 영상을 여기에 끌어다 놓거나 아래 단추로 더하세요.	Drop videos here, or add them with the button below.
+프레임 속도는 1~240 사이의 수로 적어 주세요.	Enter a frame rate from 1 to 240.
+크게 줄이면 가는 선이 조금 거칠어질 수 있습니다.	Fine lines may look a little rough when made much smaller.
+Lanczos 로 또렷하게 바꿉니다.	Sharp Lanczos scaling.
+바꿀 것이 없습니다.	Nothing to change.
+파일 {0}개 · 약 {1}	{0} file(s) · about {1}
+걸릴 시간을 재는 중…	Measuring how long it takes…
+걸릴 시간을 재지 못했습니다. 길고 큰 영상은 몇 시간이 걸릴 수도 있습니다.	Could not measure the time. Long or large videos may take hours.
+이 컴퓨터에서 재 보니 약 {0} 걸립니다. 하는 동안 다른 편집을 할 수 있습니다.	About {0}, measured on this computer. You can keep editing meanwhile.
+{0}분	{0} min
+{0}시간	{0} h
+다른 폴더를 골라 주세요.	Choose another folder.
+찾을 수 없는 원본 파일이 있습니다. 먼저 다시 연결해 주세요.	Some source files are missing. Relink them first.
+파일 {0}개를 변환합니다. 끝나면 저절로 바꿔 끼웁니다. 도구 › 대기열에서 볼 수 있습니다.	Converting {0} file(s). The clips switch over when done. See Tools › Queue.
+파일 {0}개를 변환합니다. 도구 › 대기열에서 볼 수 있습니다.	Converting {0} file(s). See Tools › Queue.
+변환을 멈췄습니다: {0}	Conversion stopped: {0}
+변환하지 못했습니다: {0}	Could not convert: {0}
+변환을 마쳤습니다: {0}	Converted: {0}
+변환한 파일로 바꿨습니다: 클립 {0}개. 오른쪽 '화면' 탭의 '원본으로' 나 되돌리기로 돌아갈 수 있습니다.	{0} clip(s) now use the converted file. Go back with "Back to original" in the Appearance tab, or with undo.
+클립 {0}개를 원본으로 돌렸습니다. 변환한 파일은 그대로 있습니다.	{0} clip(s) use the original again. The converted file is still there.
+변환한 영상	Converted video
+{0} 에서 만들었습니다.	Made from {0}.
+같은 이름의 파일이 이미 있습니다	A file with this name already exists

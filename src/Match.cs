@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.IO;
 using System.Linq;
 using System.Windows.Forms;
 using NowKit;
@@ -51,13 +52,11 @@ namespace EditNow
         {
             int w = P.W, h = P.H, fn = P.Fn, fd = P.Fd; UseFormat(m); int nf = P.Fn, nd = P.Fd; P.Fn = fn; P.Fd = fd; SetRate(nf, nd); if (fresh == null) return; foreach (var c in P.Main.Clips.Where(c => fresh.Contains(c.Id) && c.In == 0 && c.Speed == 1 && c.Type == "video")) { var x = P.MediaOf(c); if (x != null) c.Dur = P.FrameT(Math.Max(1, P.FrameAt(x.Dur + P.Frame / 50))); } Pack();
         });
-        /// <summary>영상을 프로젝트에 맞춘다. fit: 0 맞춤 · 1 채움 · 3 원본 크기, how: 1 가까운 장면 · 4 한 장씩 그대로(빠르기가 바뀜). 섞기와 보간(2 · 3)은 새 파일을 만드는 MatchBake 로</summary>
+        /// <summary>영상을 프로젝트에 맞춘다. fit: 0 맞춤 · 1 채움 · 3 원본 크기, how: 1 가까운 장면 · 4 한 장씩 그대로(빠르기가 바뀜). 섞기와 보간(2 · 3)은 새 파일을 만드는 변환(Convert.cs)으로</summary>
         public void ClipTo(ICollection<Clip> cs, int fit, int how) => Do("영상을 프로젝트에 맞추기", () => { foreach (var c in cs) { var m = P.MediaOf(c); if (m == null) continue; var o = OddOf(P, m); if ((o & (Odd.Shape | Odd.Small | Odd.Size)) != 0) c.Fit = fit; if ((o & Odd.Rate) != 0 && how == 4) SetSpeed(c, Fps(P.Fn, P.Fd) / Fps(m.Fn, m.Fd)); c.Fm = Math.Max(1, how); } });
         public void KeepAsIs(ICollection<Clip> cs) => Do("그대로 두기", () => { foreach (var c in cs) c.Fm = 16; });
-        /// <summary>프레임을 프로젝트에 맞춰 새로 만드는 방법</summary>
-        public BakeKind MatchKind(int how) { string f = P.Fn + "/" + P.Fd; return how == 2 ? new BakeKind { Id = "blend", Name = "프레임 섞기", Desc = "", Vf = "framerate=fps=" + f + ":interp_start=0:interp_end=255:scene=8" } : new BakeKind { Id = "interp", Name = "움직임 보간", Desc = "", Vf = "minterpolate=fps=" + f + ":mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1" }; }
-        /// <summary>섞기 · 보간한 새 파일로 바꿔 끼운다. HDR 은 색이 바뀔 수 있어 하지 않는다</summary>
-        public bool MatchBake(Clip c, int how, Func<double, string, bool> prog, out string err) { err = null; var m = P.MediaOf(c); if (m == null || m.Hdr) { err = I18n.T("HDR 영상은 프레임을 새로 만들지 않습니다."); return false; } var k = MatchKind(how); if (!Bake(c.Id, k, prog, out err)) return false; BakeDone(c.Id, k); Do(k.Name, () => { var x = P.Find(c.Id, out _); if (x != null) x.Fm = how; }); return true; }
+        /// <summary>프레임을 프로젝트에 맞춰 새로 만드는 변환 (2 섞기 · 3 보간). 크기는 원본 그대로</summary>
+        public ConvPlan MatchPlan(Media m, int how) => ConvPlan.Make(m, new ConvSpec { Fn = P.Fn, Fd = P.Fd, How = how, Encoder = Prefs.Encoder });
     }
     public sealed partial class MainForm
     {
@@ -74,7 +73,7 @@ namespace EditNow
         void MatchApply(List<Clip> cs, int what, int fit, int how, ICollection<long> fresh = null)
         {
             foreach (var c in cs) _matchMem[c.Media] = new[] { what, fit, how }; if (what == 0) { E.ProjectTo(E.P.MediaOf(cs[0]), fresh); Note(E.RateMoved > 0 ? E.RateNote() : I18n.F("프로젝트를 영상에 맞췄습니다: {0}.", E.Spec)); return; } if (what == 2) { E.KeepAsIs(cs); return; } E.ClipTo(cs, fit, how == 4 ? 4 : 1); if (how != 2 && how != 3) { Note(I18n.F("영상 {0}개를 프로젝트에 맞췄습니다.", cs.Count)); return; }
-            int n = 0, skip = 0; string er = null; foreach (var c in cs) { var m = E.P.MediaOf(c); if (m == null || (Ed.OddOf(E.P, m) & Ed.Odd.Rate) == 0) continue; if (m.Hdr) { skip++; continue; } if (!Busy(E.MatchKind(how).Name, p => E.MatchBake(c, how, p, out er), out string e2)) { if ((er ?? e2) != null) Dialogs.Error(this, er ?? e2); break; } n++; } Note(I18n.F("클립 {0}개의 프레임을 새로 만들어 맞췄습니다.", n) + (skip > 0 ? " " + I18n.F("HDR 영상 {0}개는 그대로 두었습니다.", skip) : ""));
+            var todo = cs.Select(c => E.P.MediaOf(c)).Where(m => m != null && (Ed.OddOf(E.P, m) & Ed.Odd.Rate) != 0).GroupBy(m => m.Id).Select(g => E.MatchPlan(g.First(), how)).ToList(); if (todo.All(p => p.None)) Note(I18n.F("영상 {0}개를 프로젝트에 맞췄습니다.", cs.Count)); else RunConvert(todo, cs.Select(c => c.Id).ToList(), Kit.Get("cv.dir", "") is string d && Directory.Exists(d) ? d : "", true);
         }
         static readonly string[] MatchFits = { "맞춤 (여백이 생길 수 있음)", "채우기 (가장자리가 잘릴 수 있음)", "원본 크기" }, MatchHows = { "가까운 장면 고르기 — 길이와 소리 그대로", "장면 섞기 — 부드럽지만 겹쳐 보일 수 있음, 새 파일", "움직임 보간 — 가장 부드럽지만 오래 걸림, 새 파일", "한 장도 버리지 않기 — 빠르기와 소리 길이가 바뀜 (음높이는 그대로)" }; static readonly int[] FitV = { 0, 1, 3 }, HowV = { 1, 2, 3, 4 };
         void MatchAsk(List<Clip> cs, ICollection<long> fresh)
@@ -83,9 +82,10 @@ namespace EditNow
             int k = Dialogs.Custom(this, "프로젝트와 다른 영상입니다", I18n.F("프로젝트: {0}", E.Spec) + "\n" + I18n.F("영상: {0}", E.SpecOf(m)) + (others > 0 ? "\n" + I18n.F("다른 영상 {0}개도 함께 정합니다.", others) : ""), new[] { "이렇게 하기", "나중에" }, b =>
             {
                 TCheck R(int i, string s, string d) { var r = new TCheck(s, true, "match") { Checked = pick == i }; r.CheckedChanged += (x, y) => { if (r.Checked) pick = i; }; b.Body.Controls.Add(r); var l = L.Text(d, true, 500); l.Margin = new Padding(T.Dpi(28), 0, 0, T.Dpi(8)); b.Body.Controls.Add(l); return r; } R(0, "프로젝트를 영상에 맞추기", I18n.F("프로젝트가 {0}×{1} · {2} fps 로 바뀝니다. 이미 자른 곳은 같은 시각에 남습니다.", m.W, m.H, Ed.FpsS(m.Fn, m.Fd)));
-                R(1, "영상을 프로젝트에 맞추기", "프로젝트는 그대로 두고 이 영상만 아래처럼 맞춥니다."); if (shape) { var cb = new TCombo(420, MatchFits.Select(x => (object)I18n.T(x)).ToArray()) { SelectedIndex = fit, Margin = new Padding(T.Dpi(28), 0, 0, T.Dpi(6)) }; cb.SelectedIndexChanged += (x, y) => fit = Math.Max(0, cb.SelectedIndex); b.Body.Controls.Add(cb); } if (rate) { var ch = new TCombo(420, MatchHows.Take(m.Hdr ? 1 : 4).Concat(m.Hdr ? new[] { MatchHows[3] } : new string[0]).Select(x => (object)I18n.T(x)).ToArray()) { SelectedIndex = m.Hdr ? 0 : how, Margin = new Padding(T.Dpi(28), 0, 0, T.Dpi(10)) }; ch.SelectedIndexChanged += (x, y) => how = m.Hdr && ch.SelectedIndex == 1 ? 3 : Math.Max(0, ch.SelectedIndex); if (m.Hdr) how = 0; b.Body.Controls.Add(ch); }
+                R(1, "영상을 프로젝트에 맞추기", "프로젝트는 그대로 두고 이 영상만 아래처럼 맞춥니다."); if (shape) { var cb = new TCombo(420, MatchFits.Select(x => (object)I18n.T(x)).ToArray()) { SelectedIndex = fit, Margin = new Padding(T.Dpi(28), 0, 0, T.Dpi(6)) }; cb.SelectedIndexChanged += (x, y) => fit = Math.Max(0, cb.SelectedIndex); b.Body.Controls.Add(cb); } if (rate) { var ch = new TCombo(420, MatchHows.Select(x => (object)I18n.T(x)).ToArray()) { SelectedIndex = how, Margin = new Padding(T.Dpi(28), 0, 0, T.Dpi(10)) }; ch.SelectedIndexChanged += (x, y) => how = Math.Max(0, ch.SelectedIndex); b.Body.Controls.Add(ch); }
+                R(3, "변환한 새 파일로 바꾸기…", "프로젝트에 맞춘 파일을 새로 만듭니다. 방법과 화질은 다음 창에서 고릅니다.");
                 R(2, "그대로 두기", "아무것도 바꾸지 않습니다. 영상 전체가 보이고, 남는 곳은 여백입니다."); if ((o & Ed.Odd.Hdr) != 0) b.Body.Controls.Add(L.Text(I18n.T("HDR 영상은 일반 색(SDR)으로 보여 줍니다."), true, 520)); var kp = new TCheck("다음부터 이렇게 (설정 › 화면에서 바꿀 수 있습니다)"); kp.CheckedChanged += (x, y) => keep = kp.Checked; b.Body.Controls.Add(kp);
-            }, 600); if (k != 0) return; Prefs.MatchFit = FitV[fit]; Prefs.MatchHow = HowV[how]; if (keep) Prefs.Match = pick + 1; MatchApply(cs, pick, FitV[fit], HowV[how], fresh);
+            }, 600); if (k != 0) return; if (pick == 3) { ConvertDlg(cs.Select(c => E.P.MediaOf(c)), cs, true); return; } Prefs.MatchFit = FitV[fit]; Prefs.MatchHow = HowV[how]; if (keep) Prefs.Match = pick + 1; MatchApply(cs, pick, FitV[fit], HowV[how], fresh);
         }
         /// <summary>한 클립을 다시 맞추기 (오른쪽 판 · 클립 메뉴)</summary>
         void MatchClip(Clip c) { E.Do("맞춤 다시 정하기", () => c.Fm = 0); _matchMem.Remove(c.Media); _asking = true; try { MatchAsk(new List<Clip> { c }, null); } finally { _asking = false; } }
@@ -99,11 +99,11 @@ namespace EditNow
     public sealed partial class Inspector
     {
         /// <summary>프로젝트와 다른 점이 남아 있으면 화면 탭 맨 위에</summary>
-        void OddCard(FlowLayoutPanel f, Clip c) { var o = E.OddOf(c); if (o == 0) return; var m = E.P.MediaOf(c); var k = new TCard(I18n.T("프로젝트와 다른 영상")); foreach (var s in E.OddLines(m, o)) KitForm.Full(k, KitForm.Sub(s)); Row_(k, Bt("맞추기…", "\uE9A6", () => Run?.Invoke("match"), BtnKind.Primary), Bt("그대로 두기", null, () => { var x = E.P.Find(c.Id, out _); if (x != null) E.KeepAsIs(new[] { x }); })); f.Controls.Add(k); }
+        void OddCard(FlowLayoutPanel f, Clip c) { var o = E.OddOf(c); if (o == 0) return; var m = E.P.MediaOf(c); var k = new TCard(I18n.T("프로젝트와 다른 영상")); foreach (var s in E.OddLines(m, o)) KitForm.Full(k, KitForm.Sub(s)); Row_(k, Bt("맞추기…", "\uE9A6", () => Run?.Invoke("match"), BtnKind.Primary), Bt("변환…", null, () => Run?.Invoke("convert")), Bt("그대로 두기", null, () => { var x = E.P.Find(c.Id, out _); if (x != null) E.KeepAsIs(new[] { x }); })); f.Controls.Add(k); }
         /// <summary>프로젝트 탭: 다른 규격의 영상이 들어올 때 할 일과 맞지 않는 클립</summary>
         void MatchCard(FlowLayoutPanel f)
         {
-            var k = new TCard(I18n.T("프레임 매치")); var n = E.OddClips.Count; if (n > 0) { var b = new TButton(I18n.F("맞지 않는 클립 {0}개 보기", n), BtnKind.Normal, "\uE7BA") { AutoWidth = false, Width = InW }; b.Click += (s, e) => Run?.Invoke("oddlist"); KitForm.Full(k, b); } KitForm.Full(k, KitForm.Sub("다른 규격의 영상이 들어오면")); KitForm.Full(k, MatchCombo(InW)); KitForm.Full(k, KitForm.Sub("프로젝트의 색은 일반 색(SDR)입니다. HDR 영상은 바꿔서 보여 줍니다.")); f.Controls.Add(k);
+            var k = new TCard(I18n.T("프레임 매치")); int n = -1; var b = new TButton("", BtnKind.Normal, "\uE7BA") { AutoWidth = false, Width = InW }; b.Click += (s, e) => Run?.Invoke("oddlist"); KitForm.Full(k, b); void Num() { int q = E.OddClips.Count; if (q == n) return; n = q; b.Text = I18n.F("맞지 않는 클립 {0}개 보기", n); b.Visible = n > 0; } Num(); _live.Add(Num); KitForm.Full(k, KitForm.Sub("다른 규격의 영상이 들어오면")); KitForm.Full(k, MatchCombo(InW)); KitForm.Full(k, KitForm.Sub("프로젝트의 색은 일반 색(SDR)입니다. HDR 영상은 바꿔서 보여 줍니다.")); f.Controls.Add(k);
         }
         public static TCombo MatchCombo(int w) { var cb = new TCombo(200, "묻기", "늘 프로젝트를 영상에 맞추기", "늘 영상을 프로젝트에 맞추기", "맞추지 않기") { SelectedIndex = Prefs.Match }; if (w > 0) cb.Width = w; cb.SelectedIndexChanged += (s, e) => { if (cb.SelectedIndex >= 0) Prefs.Match = cb.SelectedIndex; }; return cb; }
     }

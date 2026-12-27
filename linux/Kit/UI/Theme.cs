@@ -122,8 +122,15 @@ namespace NowKit.UI
             string de = (Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP") ?? "").ToUpperInvariant(), gt = Environment.GetEnvironmentVariable("GTK_THEME"); if (!string.IsNullOrEmpty(gt)) return gt.EndsWith(":dark", StringComparison.OrdinalIgnoreCase) || gt.EndsWith("-dark", StringComparison.OrdinalIgnoreCase);
             if (de.Contains("KDE"))
             {
-                string kde = Path.Combine(Kit.ConfigHome, "kdeglobals"); if (Ini(kde, "KDE", "AnimationDurationFactor") == "0") Motion = false;
-                var c = Ini(kde, "Colors:Window", "BackgroundNormal")?.Split(','); if (c?.Length >= 3 && byte.TryParse(c[0], out var r) && byte.TryParse(c[1], out var g) && byte.TryParse(c[2], out var b)) return T.Luma(Color.FromRgb(r, g, b)) < 0.5; return (Ini(kde, "General", "ColorScheme") ?? "").Contains("Dark", StringComparison.OrdinalIgnoreCase);
+                // Plasma: 직접 고른 색은 ~/.config/kdeglobals, 전체 테마가 정한 것은 kdedefaults, 한 번도 바꾸지 않았으면 배포판의 기본값(Fedora 등)에
+                var files = new List<string> { Path.Combine(Kit.ConfigHome, "kdeglobals"), Path.Combine(Kit.ConfigHome, "kdedefaults", "kdeglobals") }; foreach (var d in (Environment.GetEnvironmentVariable("XDG_CONFIG_DIRS") is { Length: > 0 } x ? x : "/etc/xdg").Split(':')) if (d.StartsWith('/')) files.Add(Path.Combine(d, "kdeglobals")); files.Add("/usr/share/kde-settings/kde-profile/default/xdg/kdeglobals");
+                foreach (var f in files) if (File.Exists(f) && Ini(f, "KDE", "AnimationDurationFactor") is { } an) { if (an == "0") Motion = false; break; }
+                foreach (var f in files)
+                {
+                    if (!File.Exists(f)) continue; var c = Ini(f, "Colors:Window", "BackgroundNormal")?.Split(','); if (c?.Length >= 3 && byte.TryParse(c[0], out var r) && byte.TryParse(c[1], out var g) && byte.TryParse(c[2], out var b)) return T.Luma(Color.FromRgb(r, g, b)) < 0.5;
+                    if (Ini(f, "General", "ColorScheme") is { Length: > 0 } cs) return cs.Contains("Dark", StringComparison.OrdinalIgnoreCase); if (Ini(f, "KDE", "LookAndFeelPackage") is { Length: > 0 } lf) return lf.Contains("dark", StringComparison.OrdinalIgnoreCase);
+                }
+                return false;
             }
             if (!OperatingSystem.IsWindows() && Kit.Which("gsettings") is { } gs)
             {

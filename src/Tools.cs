@@ -18,7 +18,7 @@ namespace EditNow
         /// <summary>앞 클립과의 이음매만 옮긴다. 전체 길이는 그대로 (롤)</summary>
         public bool Roll(Clip b, long d) { var t = TrackOf(b); var a = t?.Prev(b); if (a == null) return false; d = P.Snap(d); d = d > 0 ? Math.Min(TrimLimit(a, false, d), b.Dur - P.Frame) : -Math.Min(-Math.Max(TrimRoom(b, d), d), a.Dur - P.Frame); if (d == 0) return false; Do("이음매 옮기기 (롤)", () => { a.CutTail(-d); b.CutHead(d); }, "roll" + b.Id); return true; }
         long TrimRoom(Clip c, long d) { long sd = P.SrcDur(c); if (!c.Timed || sd <= 0) return d; long room = c.Rev ? sd - c.In - c.SrcLen : c.In; return -P.FrameT(P.FrameAt((long)(room / c.Speed) + P.Frame / 50)); }
-        static string MadeDir { get { string d = Path.Combine(Kit.DataDir, "made"); Directory.CreateDirectory(d); return d; } }
+        internal static string MadeDir { get { string d = Path.Combine(Kit.DataDir, "made"); Directory.CreateDirectory(d); return d; } }
         /// <summary>고른 클립(없으면 본편)만 sec 초 멈춰 세운다. 멈춘 화면은 원본 크기의 사진이고 효과 · 위치는 클립 그대로라 이어서 고칠 수 있다</summary>
         public bool Freeze(double sec)
         {
@@ -132,7 +132,7 @@ namespace EditNow
 #if !LINUX
             if (ed) Add(m, "내레이션 녹음…", Narrate, "F7"); Add(m, "화면 · 웹캠 녹화…", Record, "Shift+F7"); m.Items.Add(new ToolStripSeparator());
 #endif
-            if (ed) Add(m, "말소리로 자막 만들기…", SpeechDlg, null, any); Add(m, "내보내기 대기열…", () => QueueForm.Show_(this)); Add(m, "스코프 (화면 분석)", () => { if (ScopeForm.Open_ == null) new ScopeForm(E, this).Show(); else ScopeForm.Open_.Close(); }, "F9", any); m.Items.Add(new ToolStripSeparator()); Add(m, "메모 목록…", NotesList, null, E.Notes.Count > 0); Add(m, "작업 기록…", () => HistMenu().Show(_top, new Point(0, _top.Height)), null, E.H.CanUndo || E.H.CanRedo); Add(m, "업데이트…", UpdateDlg); return m;
+            if (ed) Add(m, "말소리로 자막 만들기…", SpeechDlg, null, any); Add(m, "파일 변환…", ConvertFiles); Add(m, "내보내기 · 변환 대기열…", () => QueueForm.Show_(this)); Add(m, "스코프 (화면 분석)", () => { if (ScopeForm.Open_ == null) new ScopeForm(E, this).Show(); else ScopeForm.Open_.Close(); }, "F9", any); m.Items.Add(new ToolStripSeparator()); Add(m, "메모 목록…", NotesList, null, E.Notes.Count > 0); Add(m, "작업 기록…", () => HistMenu().Show(_top, new Point(0, _top.Height)), null, E.H.CanUndo || E.H.CanRedo); Add(m, "업데이트…", UpdateDlg); return m;
         }
     }
 }

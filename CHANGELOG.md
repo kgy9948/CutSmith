@@ -1,5 +1,39 @@
 # Changelog
 
+## 1.15.0 (2026-12-27) — 크기 · 프레임 변환 · Convert size and frame rate
+**크기 · 프레임 변환** (미디어나 클립을 오른쪽 클릭 › 크기 · 프레임 변환…)
+- **프로젝트에 맞추거나 직접 고르기**: 720p ~ 4K, 세로, 정사각형, 적은 값. 23.976 ~ 120 fps 와 적은 값. 다른 규격의 영상이 들어올 때 묻는 창에서도 고를 수 있습니다
+- **비율이 다르면** 여백 넣기, 채우고 자르기(보일 곳 고르기), 늘리기, 흐린 배경. 크기는 Lanczos 로 또렷하게 바꿉니다
+- **프레임 속도**: 가까운 장면, 장면 섞기, 움직임 보간(걸릴 시간을 미리 재서 보여 줌, 장면이 바뀌는 곳은 섞지 않음), 한 장도 버리지 않고 빠르기 바꾸기
+- **원본은 그대로**: 새 파일을 만들고 끝나면 클립을 저절로 바꿔 끼웁니다. 자른 곳 · 효과 · 키프레임은 같은 순간에 남고, '원본으로' 나 되돌리기로 돌아갑니다. 있는 파일은 덮어쓰지 않습니다
+- 휴대폰 영상의 회전 표시와 들쭉날쭉한 프레임 간격도 함께 고칩니다. HDR 은 일반 색(SDR)이 됩니다. 소리 트랙은 다시 압축하지 않고 모두 옮깁니다 (빠르기를 바꿀 때는 첫 트랙만)
+- **파일 변환**: 도구 메뉴에서 프로젝트 없이 여러 파일을 한꺼번에. 명령줄은 `CutSmith convert`
+
+**고친 것**
+- 첫 영상을 넣은 뒤에도 "맞지 않는 클립" 수가 예전 그대로 보이던 것
+- 타임라인 줄이 아주 낮아졌을 때 앱이 꺼질 수 있던 것
+- 다른 드라이브나 컴퓨터로 옮긴 프로젝트가 옆이나 하위 폴더에 있는 영상을 찾지 못하던 것
+- 리눅스: 켤 때 나오는 로고에 흰 줄이 뒤엉켜 보이던 것, KDE Plasma 의 작업 표시줄과 앱 메뉴에 아이콘이 비어 보이던 것, 가득 찬 창에서 내보내기나 설정 창을 열면 뒤의 창이 옆으로 밀리던 것
+
+프로젝트 파일의 꼴은 1.14 와 같습니다.
+
+---
+**Convert size and frame rate** (right-click a video or clip › Convert size or frame rate…)
+- **Match the project or choose your own**: 720p to 4K, vertical, square or typed sizes; 23.976 to 120 fps or a typed rate. Also offered when a video of another format comes in
+- **Different shape**: add bars, fill and crop (choose the visible part), stretch, or a blurred background. Scaling is sharp (Lanczos)
+- **Frame rate**: nearest frame, blended frames, motion interpolation (the time is measured first, and frames are never mixed across a cut), or a speed change that keeps every frame
+- **The original stays as it is**: a new file is made and the clips switch over when it is done. Cuts, effects and keyframes stay on the same moment. "Back to original" or undo takes you back. Existing files are never overwritten
+- Rotation flags and uneven frame timing of phone videos are fixed along the way. HDR becomes standard colour (SDR). All audio tracks are copied without re-encoding (only the first one when the speed changes)
+- **Convert files**: several files at once from the Tools menu, no project needed. On the command line: `CutSmith convert`
+
+**Fixed**
+- The number of clips that do not match the project stayed the same after the project followed the first video
+- The app could close when a timeline row became very low
+- Projects moved to another drive or computer did not find videos next to them or in subfolders
+- Linux: the logo at start is no longer a tangle of white lines, and the icon no longer stays empty in the KDE Plasma task bar and app menu, and a maximised window no longer slips aside when the export or settings window opens
+
+The project file format is the same as in 1.14.
+
 ## 1.14.0 (2026-12-26) — 움직이는 제목 틀 · 나타나는 움직임 · 박자에 맞춰 자르기 · Animated titles, motion in and out, cut to the beat
 **리눅스**
 - **리눅스 판이 나왔습니다 (첫 버전).** 화면 · 편집 · 프로젝트 파일 · 내보내기가 Windows 판과 같은 코드라, 만든 프로젝트를 서로 그대로 열고 같은 결과를 내보냅니다. AppImage · deb · rpm · pacman · tar.gz, x64 와 arm64. 그래픽 카드가 없어도 됩니다. 아직 없는 것: 화면 · 웹캠 · 내레이션 녹음, GPU 로 영상 풀기, AMD · Intel 하드웨어 압축, 직접 만든 `.enfx` 효과. 자세한 것은 [linux/README.md](linux/README.md)

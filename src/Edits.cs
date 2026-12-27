@@ -63,7 +63,7 @@ namespace EditNow
         partial void FillClip(FlowLayoutPanel f, Clip c)
         {
             if (E.Edition == Edition.Cuts) return; long id = c.Id; var tr = E.TrackOf(c); bool sub = c.Type == "title";
-            if (sub) { TextCard(f, id); MotionCard(f, c, "motionT"); DecoCard(f, c); } if (_tab == "pic") { OddCard(f, c); if (c.Visual && !sub) CoverCard(f, c); }
+            if (sub) { TextCard(f, id); MotionCard(f, c, "motionT"); DecoCard(f, c); } if (_tab == "pic") { ConvCard(f, c); OddCard(f, c); if (c.Visual && !sub) CoverCard(f, c); }
             if (c.Visual && c.Type != "adjust") Card(f, "trans", "전환", k =>
             {
                 var ts = FxCat.Transitions; var ids = new[] { "" }.Concat(ts.Select(t => t.Id)).ToList(); bool seam = tr.Prev(c) != null; KitForm.Full(k, KitForm.Sub(seam ? "앞 클립과의 이음매" : "나타날 때")); Cmb(k, id, "전환", new[] { "없음" }.Concat(ts.Select(t => t.Name)).ToArray(), x => Math.Max(0, ids.IndexOf(x.TIn)), (x, i) => { x.TIn = ids[i]; x.TInDur = i == 0 ? 0 : Math.Min(x.TInDur > 0 ? x.TInDur : E.P.Snap(En.TPS * 3 / 4), E.MaxTrans(x)); });

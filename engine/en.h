@@ -271,7 +271,7 @@ std::vector<std::string> encoderOrder(const std::string& codec, const std::strin
 int losslessCut(const J& job, ProgressFn cb, void* user);
 int stabilize(const J& job, ProgressFn cb, void* user);
 extern thread_local std::string gInfo;   // 끝난 작업의 결과 (JSON)
-std::string outPart(const std::string& out); bool outDone(const std::string& part, const std::string& out);
+std::string outPart(const std::string& out); bool outDone(const std::string& part, const std::string& out, bool fresh = false);
 AVCodecContext* openVideoEnc(const std::string& name, int w, int h, AVRational fps, AVRational tb, const J& o, bool ten, bool global, GpuP gpu, bool d3d);
 std::vector<std::string> encoderOrder(const std::string& codec, const std::string& want, UINT vendor);
 std::string detectHw(const J& opt);

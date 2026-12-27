@@ -63,7 +63,7 @@ namespace EditNow
         partial void BuildLeft();
         /// <summary>1.10 까지 쓰던 사람에게 한 번만: 무엇이 어디로 갔는지</summary>
         void Moved_() { if (Kit.GetBool("lay.told", false)) return; Kit.Set("lay.told", true); if (!DevShot.On && Kit.GetBool("setup.done", false)) Note(I18n.T("양옆 판이 탭으로 바뀌었습니다. 크기 · 위치는 오른쪽 '화면' 탭과 미리보기에, 담은 장면은 왼쪽 '장면' 탭에 있습니다. 경계를 끌면 크기가 바뀝니다.")); }
-        void SideRun(string id) { if (id == "quiet") SilenceDialog.Run(E, this); else if (id == "speech") SpeechDlg(); else if (id == "ken") _pv.Ken(); else if (id == "match") { if (E.One != null) MatchClip(E.One); } else if (id == "oddlist") OddList(); else Run(id); }
+        void SideRun(string id) { if (id == "quiet") SilenceDialog.Run(E, this); else if (id == "speech") SpeechDlg(); else if (id == "ken") _pv.Ken(); else if (id == "match") { if (E.One != null) MatchClip(E.One); } else if (id == "convert") { if (E.One != null) ConvClipDlg(E.One, true); } else if (id == "oddlist") OddList(); else Run(id); }
         void PlaceTop() { if (_top == null) return; _top.Fit(TitleH); _top.Location = new Point(ClientSize.Width - T.Dpi(46) * 3 - _top.Width - T.Dpi(8), 0); _sw.Location = new Point(Math.Max(T.Dpi(8), Math.Min((ClientSize.Width - _sw.Width) / 2, _top.Left - _sw.Width - T.Dpi(8))), (TitleH - _sw.Height) / 2); }
         protected override void OnResize(EventArgs e) { base.OnResize(e); PlaceTop(); Place(); }
         protected override bool HandlesDpi => true;

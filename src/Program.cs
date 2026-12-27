@@ -34,7 +34,7 @@ namespace EditNow
     /// <summary>EditNow 명령줄: 화면 없이 정보 · 자르기 · 잇기 · 프로젝트 내보내기</summary>
     static class CliApp
     {
-        static readonly string[] Verbs = { "help", "version", "info", "hw", "cut", "join", "export", "presets", "run", "proxy", "captions",
+        static readonly string[] Verbs = { "help", "version", "info", "hw", "cut", "join", "export", "presets", "run", "proxy", "captions", "convert",
 #if !LINUX
             "record"
 #endif
@@ -69,6 +69,7 @@ namespace EditNow
                             string o = Cli.Opt(a, "-o") ?? Cli.Opt(a, "--out"), md = Cli.Opt(a, "--model", "turbo"), lang = Cli.Opt(a, "--lang", "auto"), st = Cli.Opt(a, "--style", "normal"); bool cpu = a.Remove("--cpu"), en = a.Remove("--english"); var m = Speech.Models.FirstOrDefault(x => x.Id == md); int si = Array.IndexOf(new[] { "normal", "short", "word", "karaoke" }, st); if (a.Count < 1 || o == null || m == null || si < 0 || !Speech.Langs.Contains(lang)) { Cli.Err(Help); return 2; } e.Edition = Edition.Edits; if (a[0].EndsWith(".enow", StringComparison.OrdinalIgnoreCase)) e.Open(a[0]); else { var er = e.AddFiles(new[] { a[0] }); if (er.Count > 0) { Cli.Err(er[0]); return 1; } }
                             if (!m.Have) { Speech.Download(m, x => Cli.Progress(I18n.T("모델 받는 중") + " " + (x * 100).ToString("0") + "%"), System.Threading.CancellationToken.None).GetAwaiter().GetResult(); Cli.ProgressEnd(); } var w = Speech.Listen(e, new Speech.Opt { M = m, Lang = lang, Style = si, NoGpu = cpu, English = en }, Prog); Cli.ProgressEnd(); var l = Speech.Lines(w, si); e.PutSpeech(l, true, 0, long.MaxValue / 4); Subs.Write(e.P, Path.GetFullPath(o)); Cli.Out(I18n.F("끝났습니다: {0}", o)); Cli.JsonOut(MiniJson.O("captions", l.Count, "language", Speech.LastLang, "device", Speech.LastDevice)); return 0;
                         }
+                    case "convert": return Convert_(e, a);
                     case "run": return Script.Run(e, a[0]);
                 }
                 return 2;
@@ -87,6 +88,21 @@ namespace EditNow
             o = Path.GetFullPath(o); string N(string k, string d) => Cli.Opt(a, k, d); var x = new ExportOpt { Mode = mode, Out = o, Container = Path.GetExtension(o).TrimStart('.').ToLowerInvariant(), VCodec = N("--codec", "h264"), Encoder = N("--encoder", Prefs.Encoder), Q = int.Parse(N("--quality", "60")), Kbps = int.Parse(N("--kbps", "0")), Speed = int.Parse(N("--speed", "1")), ACodec = N("--audio", "aac"), Ten = Cli.Flag(a, "--10bit"), H = int.Parse(N("--height", "0")) }; if (x.H > 0) x.W = ((int)Math.Round(e.P.W * (double)x.H / e.P.H) + 1) & ~1; if (x.Container == "webm" && x.ACodec == "aac") x.ACodec = "opus"; string f = Cli.Opt(a, "--start"), t = Cli.Opt(a, "--end"); if (f != null) x.Start = Time(f); if (t != null) x.End = Time(t);
             if (mode != "encode") { string why = e.WhyNotLossless(); if (why != null) { Cli.Err(I18n.F("원본 그대로 내보낼 수 없는 까닭: {0}", I18n.T(why))); return 1; } } int r = x.Run(e, Prog, out var info); Cli.ProgressEnd(); return Done(r, info, o);
         }
+        /// <summary>파일 변환. 결과는 하나면 -o 파일, 여럿이면 -o 폴더 (없으면 원본 옆). 있는 파일은 덮어쓰지 않는다</summary>
+        static int Convert_(Ed e, List<string> a)
+        {
+            int Bad(string s) { Cli.Err(s); return 2; } string size = Cli.Opt(a, "--size"), fps = Cli.Opt(a, "--fps"), match = Cli.Opt(a, "--match"), fit = Cli.Opt(a, "--fit", "bars"), rate = Cli.Opt(a, "--rate", "nearest"), qual = Cli.Opt(a, "--quality", "high"), pos = Cli.Opt(a, "--position"), o = Cli.Opt(a, "-o") ?? Cli.Opt(a, "--out"), enc = Cli.Opt(a, "--encoder", Prefs.Encoder); bool fast = Cli.Flag(a, "--fast"), dry = Cli.Flag(a, "--dry-run"); var un = a.FirstOrDefault(x => x.StartsWith("--")); if (un != null) return Bad(I18n.F("모르는 옵션입니다: {0}", un)); if (a.Count == 0 || match != null && (size != null || fps != null)) return Bad(Help);
+            var s = new ConvSpec { Fit = Array.IndexOf(new[] { "bars", "fill", "stretch", "blur" }, fit), How = 1 + Array.IndexOf(new[] { "nearest", "blend", "motion", "speed" }, rate), Quality = Array.IndexOf(new[] { "high", "small", "prores" }, qual), Fast = fast, Encoder = enc }; if (s.Fit < 0 || s.How < 1 || s.Quality < 0) return Bad(Help); if (fps != null && !ConvSpec.Rate(fps, out s.Fn, out s.Fd)) return Bad(I18n.F("프레임 속도를 이해하지 못했습니다: {0}", fps)); if (pos != null) { var z = pos.Split(',').Select(v => double.Parse(v, System.Globalization.CultureInfo.InvariantCulture)).ToArray(); s.PX = z[0]; s.PY = z.Length > 1 ? z[1] : 0; }
+            if (match != null) { e.Open(match); s = s.To(e.P); } bool dir = o != null && (a.Count > 1 || Directory.Exists(o) || o.EndsWith("/") || o.EndsWith("\\")); int bad = 0;
+            foreach (var f0 in a)
+            {
+                string f = Path.GetFullPath(f0); var m = File.Exists(f) ? Media.Probe(f) : null; if (m == null || m.Kind != "video") { Cli.Err(f0 + ": " + (m != null ? I18n.T("영상 파일이 아닙니다.") : En.Error == "" ? I18n.T("열 수 없는 파일입니다.") : En.Error)); bad++; continue; } var q = s.Copy(); if (size != null && !ConvSpec.Size(size, m, out q.W, out q.H)) return Bad(I18n.F("크기를 이해하지 못했습니다: {0}", size));
+                var p = ConvPlan.Make(m, q); if (p.None) { Cli.Out(m.Name + ": " + I18n.F("이미 {0} 입니다. 바꿀 것이 없습니다.", p.Into)); continue; } Cli.Out(m.Name + ": " + p.From + " → " + p.Into); foreach (var n in p.Notes()) Cli.Out("· " + n); if (dry) { Cli.Out("· " + I18n.F("약 {0}", ExPlan.MB(p.EstMB))); continue; }
+                string d = dir ? Path.GetFullPath(o) : o != null ? Path.GetDirectoryName(Path.GetFullPath(o)) : Path.GetDirectoryName(f), to = o != null && !dir ? Path.GetFullPath(o) : null; if (!Conv.CanWrite(d)) { Cli.Err(I18n.F("이 폴더에는 저장할 수 없습니다: {0}", d)); return 1; } if (to != null && File.Exists(to)) { Cli.Err(I18n.F("이미 있는 파일이라 덮어쓰지 않았습니다: {0}", to)); return 1; } if (to != null) { string x = Path.GetExtension(to).TrimStart('.').ToLowerInvariant(); if (x == "mp4" || x == "mov" || x == "mkv") { if (!(x == "mp4" && p.VCodec == "prores")) p.Cont = x; else { Cli.Err(I18n.T("ProRes 는 .mov 나 .mkv 로 저장해 주세요.")); return 2; } } else return Bad(I18n.T("결과 이름은 .mp4 · .mov · .mkv 로 끝나야 합니다.")); } to = to ?? p.NameIn(d);
+                string room = ConvPlan.Room(d, p.EstMB); if (room != null) { Cli.Err(room); return 1; } int r = p.Opt(to).Run(e, Prog, out var info); Cli.ProgressEnd(); if (Done(r, info, to) != 0) bad++;
+            }
+            return bad > 0 ? 1 : 0;
+        }
         static string Help => I18n.En ? HelpEn : HelpKo;
         const string HelpEn = @"CutSmith command line
 
@@ -101,6 +117,12 @@ namespace EditNow
         --start time  --end time
         --preset ""YouTube 1080p""  --aspect fit | fill    use an export preset; -o may be a folder
         --max-mb 20  --subject 0.4,0.3,0.2,0.3 (follow: x,y,w,h)  --measure
+  CutSmith convert <file>… --size 1920x1080 | 1080p | 4k  --fps 30 | 29.97 | 24000/1001
+        --match <project.enow>                 use the size and frame rate of a project instead
+        -o <file or folder>                    next to the original if left out; never overwrites
+        --fit bars | fill | stretch | blur     when the shape differs   --position -1..1,-1..1 (with fill)
+        --rate nearest | blend | motion | speed   motion is slow; speed plays faster or slower, keeping every frame
+        --quality high | small | prores  --fast  --encoder auto | nvenc | amf | qsv | sw  --dry-run
   CutSmith presets [project.enow]               list export presets, or what each would give
   CutSmith captions <file|project.enow> -o <captions.srt|.ass>   speech to captions, on this PC only
         --model base | small | turbo (downloaded once)  --lang auto | ko | en | ja …  --style normal | short | word | karaoke  --english  --cpu
@@ -120,6 +142,12 @@ namespace EditNow
         --start 시각  --end 시각
         --preset ""유튜브 1080p""  --aspect fit | fill    내보내기 프리셋으로. -o 는 폴더여도 됩니다
         --max-mb 20  --subject 0.4,0.3,0.2,0.3 (따라갈 곳: x,y,폭,높이)  --measure (용량만 재기)
+  CutSmith convert <파일>… --size 1920x1080 | 1080p | 4k  --fps 30 | 29.97 | 24000/1001
+        --match <프로젝트.enow>                크기와 프레임 속도를 이 프로젝트에 맞춤
+        -o <파일 또는 폴더>                    없으면 원본 옆에. 있는 파일은 덮어쓰지 않습니다
+        --fit bars | fill | stretch | blur     모양이 다를 때: 여백 · 채우고 자르기 · 늘리기 · 흐린 배경   --position -1..1,-1..1 (fill 일 때 보일 곳)
+        --rate nearest | blend | motion | speed   motion 은 오래 걸리고, speed 는 한 장도 버리지 않고 빠르기를 바꿉니다
+        --quality high | small | prores  --fast  --encoder auto | nvenc | amf | qsv | sw  --dry-run (계산만)
   CutSmith presets [프로젝트.enow]              내보내기 프리셋 목록, 또는 저마다 나올 결과
   CutSmith captions <파일|프로젝트.enow> -o <자막.srt|.ass>      말소리를 자막으로 (이 PC 안에서만)
         --model base | small | turbo (처음 한 번 받음)  --lang auto | ko | en | ja …  --style normal | short | word | karaoke  --english  --cpu
