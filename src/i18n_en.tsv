@@ -2148,3 +2148,12 @@ Lanczos 로 또렷하게 바꿉니다.	Sharp Lanczos scaling.
 변환한 영상	Converted video
 {0} 에서 만들었습니다.	Made from {0}.
 같은 이름의 파일이 이미 있습니다	A file with this name already exists
+묶음 파일이 깨져 있어 열 수 없습니다.	This bundle is damaged and can't be opened.
+묶음 안의 파일이 너무 많습니다.	There are too many files in this bundle.
+이 파일 안에 CutSmith 프로젝트가 없습니다.	There is no CutSmith project in this file.
+공간이 모자랍니다. 묶음을 풀려면 {0}MB 가 필요합니다.	Not enough space. Unpacking this bundle needs {0} MB.
+프로젝트 파일이 너무 큽니다.	The project file is too big.
+묶음 푸는 중	Unpacking the bundle
+CutSmith 묶음	CutSmith bundle
+휴대폰으로 보낼 묶음 만들기	Make a bundle for the phone
+휴대폰으로 보낼 묶음 만들기…	Make a bundle for the phone…

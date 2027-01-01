@@ -23,6 +23,7 @@ namespace EditNow
         {
             var dir = Path.GetDirectoryName(Path.GetFullPath(Log.Path)); int D(int v) => NowKit.UI.T.Dpi(v); void Part(string n, Action a) { if (!Hunt_(n)) return; Log.AppendLine("— " + n); Dog(); try { a(); } catch (Exception x) { Ok(false, n + " 예외 " + x.Message + "\r\n" + x.StackTrace); } Hold(); } F.ResetLay(); Clip TitleC() => E.P.Tracks.SelectMany(t => t.Clips).LastOrDefault(c => c.Type == "title");
             FxBrowser Br(int kind) { F.Tab(3); Shot.Pump(150); var b = Find<FxBrowser>(F); b.Kind = kind; Shot.Pump(150); return b; } void Cell(FxBrowser b, string id) { var r = b.CellOf(id); Click(b.ListC, r.X + r.Width / 2, r.Y + r.Height / 2); Shot.Pump(200); }
+            Part("pack", () => Pack16(f, dir));
             Part("looks", () =>
             {
                 try { File.Delete(Path.Combine(Kit.DataDir, "title-looks.json")); } catch { } OwnLook.All.Clear(); Renew(Edition.Edits, new[] { f[0] }); var tl = Find<TimelineView>(F); E.Seek(T0(2)); int u0 = E.H.Count; var b = Br(2); Until(() => FxPics.Waiting == 0, 15000); Seen("looks"); Cell(b, "13"); var c = E.One; Ok(c?.Type == "title" && c.Text.Hold && c.Text.L2 > 0 && E.H.Count == u0 + 1, "이름표 틀을 눌러 넣기, 되돌리기 한 번 " + (E.H.Count - u0)); var ins = Find<Inspector>(F); Ok(ins.TabNow == "text" && ins.TextBox_ != null, "오른쪽에 글자 탭"); E.Seek(c.Start + T0(2)); Seen("name");

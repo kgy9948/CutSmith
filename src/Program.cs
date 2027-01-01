@@ -25,7 +25,7 @@ namespace EditNow
             if (Updater.HandleApplyUpdate(args)) return 0; if (args.Length >= 2 && args[0] == "--shot") return Shot.Run(args); if (args.Length >= 2 && args[0] == "--uitest") return UiTest.Run(args); if (args.Length > 0 && (args[0] == "--help" || args[0] == "-h" || args[0] == "/?")) return CliApp.Run(new[] { "help" }); if (args.Length > 0 && CliApp.Is(args[0])) return CliApp.Run(args);
             string file = args.FirstOrDefault(File.Exists); if (file == null && !Kit.SingleInstance()) return 0; if (file != null) { file = Path.GetFullPath(file); Kit.SingleInstance(); } bool first = true;
             System.Threading.ThreadPool.QueueUserWorkItem(_ => { System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(Keymap).TypeHandle); Warm(); });
-            Kit.RunGui(() => { var f = new MainForm(); if (first && file != null) f.Shown += (s, e) => f.BeginInvoke(new Action(() => { if (file.EndsWith(".enow", StringComparison.OrdinalIgnoreCase)) f.OpenFile(file); else f.AddOnStart(args.Where(File.Exists).ToArray()); })); first = false; return f; }); return 0;
+            Kit.RunGui(() => { var f = new MainForm(); if (first && file != null) f.Shown += (s, e) => f.BeginInvoke(new Action(() => { if (file.EndsWith(".enow", StringComparison.OrdinalIgnoreCase) || Pack.Is(file)) f.OpenFile(file); else f.AddOnStart(args.Where(File.Exists).ToArray()); })); first = false; return f; }); return 0;
         }
 #endif
     }
@@ -34,7 +34,7 @@ namespace EditNow
     /// <summary>EditNow 명령줄: 화면 없이 정보 · 자르기 · 잇기 · 프로젝트 내보내기</summary>
     static class CliApp
     {
-        static readonly string[] Verbs = { "help", "version", "info", "hw", "cut", "join", "export", "presets", "run", "proxy", "captions", "convert",
+        static readonly string[] Verbs = { "help", "version", "info", "hw", "cut", "join", "export", "presets", "run", "proxy", "captions", "convert", "pack", "unpack",
 #if !LINUX
             "record"
 #endif
@@ -69,6 +69,8 @@ namespace EditNow
                             string o = Cli.Opt(a, "-o") ?? Cli.Opt(a, "--out"), md = Cli.Opt(a, "--model", "turbo"), lang = Cli.Opt(a, "--lang", "auto"), st = Cli.Opt(a, "--style", "normal"); bool cpu = a.Remove("--cpu"), en = a.Remove("--english"); var m = Speech.Models.FirstOrDefault(x => x.Id == md); int si = Array.IndexOf(new[] { "normal", "short", "word", "karaoke" }, st); if (a.Count < 1 || o == null || m == null || si < 0 || !Speech.Langs.Contains(lang)) { Cli.Err(Help); return 2; } e.Edition = Edition.Edits; if (a[0].EndsWith(".enow", StringComparison.OrdinalIgnoreCase)) e.Open(a[0]); else { var er = e.AddFiles(new[] { a[0] }); if (er.Count > 0) { Cli.Err(er[0]); return 1; } }
                             if (!m.Have) { Speech.Download(m, x => Cli.Progress(I18n.T("모델 받는 중") + " " + (x * 100).ToString("0") + "%"), System.Threading.CancellationToken.None).GetAwaiter().GetResult(); Cli.ProgressEnd(); } var w = Speech.Listen(e, new Speech.Opt { M = m, Lang = lang, Style = si, NoGpu = cpu, English = en }, Prog); Cli.ProgressEnd(); var l = Speech.Lines(w, si); e.PutSpeech(l, true, 0, long.MaxValue / 4); Subs.Write(e.P, Path.GetFullPath(o)); Cli.Out(I18n.F("끝났습니다: {0}", o)); Cli.JsonOut(MiniJson.O("captions", l.Count, "language", Speech.LastLang, "device", Speech.LastDevice)); return 0;
                         }
+                    case "pack": { string o = Cli.Opt(a, "-o") ?? Cli.Opt(a, "--out"); if (a.Count < 1 || o == null) { Cli.Err(Help); return 2; } e.Open(a[0]); return Pack.Make(e.P, Path.GetFullPath(o), (p, i) => true) ? 0 : 1; }
+                    case "unpack": { string o = Cli.Opt(a, "-o") ?? Cli.Opt(a, "--out"); if (a.Count < 1) { Cli.Err(Help); return 2; } Cli.Out(Pack.Open(Path.GetFullPath(a[0]), o == null ? Pack.FolderFor(a[0]) : Path.GetFullPath(o), (p, i) => true)); return 0; }
                     case "convert": return Convert_(e, a);
                     case "run": return Script.Run(e, a[0]);
                 }
@@ -123,6 +125,8 @@ namespace EditNow
         --fit bars | fill | stretch | blur     when the shape differs   --position -1..1,-1..1 (with fill)
         --rate nearest | blend | motion | speed   motion is slow; speed plays faster or slower, keeping every frame
         --quality high | small | prores  --fast  --encoder auto | nvenc | amf | qsv | sw  --dry-run
+  CutSmith pack <project.enow> -o <bundle.enowz>    project and originals in one file, for the phone
+  CutSmith unpack <bundle.enowz> [-o <new folder>]
   CutSmith presets [project.enow]               list export presets, or what each would give
   CutSmith captions <file|project.enow> -o <captions.srt|.ass>   speech to captions, on this PC only
         --model base | small | turbo (downloaded once)  --lang auto | ko | en | ja …  --style normal | short | word | karaoke  --english  --cpu
@@ -148,6 +152,8 @@ namespace EditNow
         --fit bars | fill | stretch | blur     모양이 다를 때: 여백 · 채우고 자르기 · 늘리기 · 흐린 배경   --position -1..1,-1..1 (fill 일 때 보일 곳)
         --rate nearest | blend | motion | speed   motion 은 오래 걸리고, speed 는 한 장도 버리지 않고 빠르기를 바꿉니다
         --quality high | small | prores  --fast  --encoder auto | nvenc | amf | qsv | sw  --dry-run (계산만)
+  CutSmith pack <프로젝트.enow> -o <묶음.enowz>     프로젝트와 원본을 한 파일로 (휴대폰으로 보낼 때)
+  CutSmith unpack <묶음.enowz> [-o <새 폴더>]
   CutSmith presets [프로젝트.enow]              내보내기 프리셋 목록, 또는 저마다 나올 결과
   CutSmith captions <파일|프로젝트.enow> -o <자막.srt|.ass>      말소리를 자막으로 (이 PC 안에서만)
         --model base | small | turbo (처음 한 번 받음)  --lang auto | ko | en | ja …  --style normal | short | word | karaoke  --english  --cpu

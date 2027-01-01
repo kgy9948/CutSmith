@@ -5,11 +5,23 @@
 **'지금' 선 하나로 자르고 잇는 영상 편집기 — 원본 화질 그대로, GPU 로 빠르게, 메모리는 적게.**
 **A video editor built around the Now line — original quality, GPU-fast, light on memory.**
 
-Windows 10 · 11, 리눅스 · Linux ([linux/README.md](linux/README.md))
+Windows 10 · 11, 리눅스 · Linux ([linux/README.md](linux/README.md)), Android 8+ 베타 · beta ([아래](#android-베타))
 
 **[🌐 웹사이트 · Website](https://kgy9948.github.io/CutSmith/)** · [다운로드 · Download](../../releases/latest)
 
 ![CutSmith](docs/img/main-dark.png)
+
+## Android (베타)
+휴대폰에서 고르고 자른 뒤, 그 자리에서 끝내거나 PC 로 넘겨 마무리하는 작은 편집기입니다. 프로젝트 파일이 PC 판과 같습니다.
+
+- **본편 한 줄**: 나누기 · 앞 지우기 · 뒤 지우기 · 순서 바꾸기 · 복제 · 음량 · 빠르기(음높이 유지). 지금 선은 가운데에 있고 필름이 손가락을 따라 움직입니다
+- **장면 찍기**: 지금 화면을 사진으로 찍어 그 자리에 끼웁니다 · **글자 한 줄**과 **음악 한 줄**
+- **내보내기**: 720p · 1080p · 4K, H.264 · HEVC (그 폰의 압축기가 되는 것만 보입니다). 앱을 나가도 계속되고 알림에서 멈출 수 있습니다
+- **이음매**: 소리를 표본 단위로 직접 섞어, 나눈 자리가 끊기지 않고 클립이 많아도 화면과 어긋나지 않습니다 (40번 이은 영상으로 잰 차이: 처음부터 끝까지 같음)
+- **PC 와 주고받기**: 묶음 파일(`.enowz`)을 공유나 파일로 보내고 받습니다. 폰이 모르는 부분(효과 · 전환 · 여러 트랙 …)은 지우지 않고 '이 부분은 PC 에서 편집' 으로 표시합니다. PC 는 1.16 부터 묶음을 바로 엽니다. 형식은 [docs/PROJECT-FORMAT.md](docs/PROJECT-FORMAT.md)
+- **권한**: 저장소 권한 없이 시스템 선택 창에서 고른 것만 읽습니다. 원본은 고치거나 지우지 않고, 인터넷은 새 버전 확인에만 씁니다
+
+아직 없는 것: 키프레임, 전환, 겹치는 화면, 화질 손실 없는 자르기, HDR 내보내기(보통 색으로 바꿔 냅니다), PC 와 Wi-Fi 로 바로 주고받기.
 
 ## 세 판
 설치는 하나, 프로젝트 파일도 하나입니다. 아래 판에서 만든 프로젝트를 위 판에서 그대로 엽니다.
@@ -196,3 +208,15 @@ Licence: GPL-3.0-or-later, because the bundled FFmpeg includes x264 and x265. Vi
 
 ---
 NAMU.LABS · kgy9948@naver.com · [X](https://x.com/daenamu_Labs)
+
+### Android (beta)
+A small editor for picking and cutting on the phone, then finishing there or handing over to the PC. Same project files.
+
+- **One main line**: split, cut before or after, reorder, duplicate, volume and speed (pitch kept). The Now line stays in the middle and the film follows your finger
+- **Still**: freeze the picture at the line and insert it. Plus **one line of text** and **one line of music**
+- **Export**: 720p, 1080p or 4K in H.264 or HEVC, showing only what the phone's encoder can do. It keeps going in the background and can be stopped from the notification
+- **Joints**: sound is mixed sample by sample, so splits don't click and it stays in step with the picture however many clips there are (measured over 40 joins: no drift)
+- **To and from the PC**: share or save a bundle (`.enowz`). Anything the phone doesn't know (effects, transitions, more tracks…) is kept and marked as edited on the PC. The PC opens bundles from 1.16 on. Format: [docs/PROJECT-FORMAT.md](docs/PROJECT-FORMAT.md)
+- **Permissions**: no storage permission; it reads only what you pick in the system picker. Originals are never changed or deleted, and the internet is used only to look for new versions
+
+Not there yet: keyframes, transitions, layered pictures, lossless cutting, HDR export (converted to standard colour), direct Wi-Fi transfer to the PC.

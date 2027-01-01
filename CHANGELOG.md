@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.16.0 (2027-01-01) — 휴대폰과 주고받기 · Android 0.1.0 (베타) · To and from the phone
+**Android 판이 나왔습니다 (첫 베타, 0.1.0).** 휴대폰에서 영상과 사진을 고르고 자른 뒤, 거기서 끝내거나 PC 로 넘겨 마무리합니다
+- 나누기 · 앞 지우기 · 뒤 지우기 · 순서 바꾸기 · 음량 · 빠르기, 지금 화면을 찍어 끼우기, 글자 한 줄, 음악 한 줄. 되돌리기와 저절로 저장, 여러 편집
+- 720p · 1080p · 4K, H.264 · HEVC 로 내보내기. 앱을 나가도 계속되고 알림에서 멈출 수 있습니다
+- 저장소 권한을 쓰지 않습니다. 고른 것만 읽고, 원본은 고치거나 지우지 않습니다
+- 아직 없는 것: 키프레임, 전환, 겹치는 화면, 화질 손실 없는 자르기, HDR 내보내기
+
+**PC (Windows · 리눅스)**
+- **휴대폰으로 보낼 묶음 만들기** (프로젝트 메뉴): 프로젝트와 쓰는 원본을 `.enowz` 파일 하나로. 휴대폰에서 온 묶음은 보통 프로젝트처럼 열면 옆 폴더에 풀고 바로 이어 줍니다. 원래 자리에 원본이 그대로 있으면 사본을 꺼내지 않고 그것을 씁니다
+- 명령줄: `CutSmith pack`, `CutSmith unpack`
+- 형식 설명: [docs/PROJECT-FORMAT.md](docs/PROJECT-FORMAT.md)
+
+프로젝트 파일의 꼴은 1.15 와 같습니다.
+
+---
+**The Android version is here (first beta, 0.1.0).** Pick and cut videos and photos on the phone, then finish there or hand over to the PC
+- Split, cut before or after, reorder, volume and speed; freeze the current picture and insert it; one line of text and one of music. Undo, autosave and several edits
+- Export at 720p, 1080p or 4K in H.264 or HEVC. It keeps going in the background and can be stopped from the notification
+- No storage permission. It reads only what you pick, and never changes or deletes originals
+- Not there yet: keyframes, transitions, layered pictures, lossless cutting, HDR export
+
+**PC (Windows, Linux)**
+- **Make a bundle for the phone** (project menu): the project and the originals it uses in one `.enowz` file. A bundle from the phone opens like any project: it is unpacked next to the file and linked up. If the originals are still in their old place, those are used instead of the copies
+- Command line: `CutSmith pack`, `CutSmith unpack`
+- The format is described in [docs/PROJECT-FORMAT.md](docs/PROJECT-FORMAT.md)
+
+The project file format is the same as in 1.15.
+
 ## 1.15.0 (2026-12-27) — 크기 · 프레임 변환 · Convert size and frame rate
 **크기 · 프레임 변환** (미디어나 클립을 오른쪽 클릭 › 크기 · 프레임 변환…)
 - **프로젝트에 맞추거나 직접 고르기**: 720p ~ 4K, 세로, 정사각형, 적은 값. 23.976 ~ 120 fps 와 적은 값. 다른 규격의 영상이 들어올 때 묻는 창에서도 고를 수 있습니다

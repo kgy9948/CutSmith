@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PC 판 아이콘과 같은 그림 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillType="evenOdd" android:fillColor="#A4236D" android:pathData="M0 0L108 0L108 108L0 108Z" />
+    <path android:fillType="evenOdd" android:fillColor="#B62779" android:pathData="M12,18C12,-25.0794 46.9206,-60 90,-60C133.079,-60 168,-25.0794 168,18C168,61.0794 133.079,96 90,96C46.9206,96 12,61.0794 12,18Z" />
+    <path android:fillType="evenOdd" android:fillColor="#BD3A85" android:pathData="M35,18C35,-12.3765 59.6235,-37 90,-37C120.376,-37 145,-12.3765 145,18C145,48.3765 120.376,73 90,73C59.6235,73 35,48.3765 35,18Z" />
+    <path android:fillType="evenOdd" android:fillColor="#C45092" android:pathData="M58,18C58,0.3264 72.3264,-14 90,-14C107.674,-14 122,0.3264 122,18C122,35.6736 107.674,50 90,50C72.3264,50 58,35.6736 58,18Z" />
+</vector>
