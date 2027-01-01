@@ -90,6 +90,12 @@ Windows 10 · 11, 리눅스 · Linux ([linux/README.md](linux/README.md)), Andro
 - **갈래** `F4`: 다른 컷을 시험하고, 다른 곳만 골라 가져옵니다. 묶음(중첩) 안을 고치면 두 갈래에 함께 바뀝니다
 - **LABS**: 방금 한 것 따라 하기 · 비슷한 장면 찾기. 설정에서 켤 때만 나옵니다
 
+## 화질 · 프레임 올리기 · 가변 프레임 (1.17)
+- 미디어나 클립을 오른쪽 클릭 › **화질 · 프레임 올리기…**: **좋게 (AI)** 는 압축 얼룩을 지우며 2배 · 4배로 키우고 사이 장면을 만듭니다. **빠르게 (그래픽카드)** 는 얼룩은 남지만 금방 끝납니다. 두 방법에 걸릴 시간을 먼저 재서 보여 줍니다
+- AMD · NVIDIA · Intel 의 Vulkan 으로 돌고(시험은 AMD 에서만 했습니다), 모두 이 PC 안에서 합니다. 화면에 고정된 글자와 조준점은 지킵니다
+- **가변 프레임**: 똑같은 화면 빼기 · 움직임에 맞춰 · 구간이나 클립마다 · 원본 간격 그대로. 같은 창에서 일정하게 되돌릴 수 있습니다
+- 명령줄: `CutSmith convert 영상.mp4 --size 1080p --fps 60 --up ai --rate ai`, `CutSmith convert 녹화.mp4 --vfr same`
+
 ## 크기 · 프레임 변환 (1.15)
 - 미디어나 클립을 오른쪽 클릭해 **프로젝트에 맞추거나 원하는 크기 · 프레임 속도로** 바꾼 새 파일을 만듭니다. 끝나면 클립을 바꿔 끼우고, 원본은 그대로 남습니다
 - 비율이 다르면 여백 · 채우고 자르기 · 늘리기 · 흐린 배경, 프레임은 가까운 장면 · 섞기 · 움직임 보간 · 빠르기 바꾸기
@@ -201,6 +207,8 @@ CutSmith 는 **GPL-3.0-or-later** 입니다. x264 · x265 가 들어간 FFmpeg �
 CutSmith keeps the cut point — the **Now line** — fixed in the middle of the screen while the film moves under it. Line it up and press `S` to split, `Q` to trim before, `W` to trim after. **Smart cut** exports at original quality, re-encoding only a few frames at each cut; **keyframe cut** re-encodes nothing. You can also re-encode to H.264, HEVC, AV1 or ProRes.
 
 One install and one project format cover three editions: **Cuts**, **Edits** (tracks, smooth zoom and pan, crop, captions, mixer, transitions, speed, colour) and **Acts** (chroma key, effects, masks, keyframes, sound FX, LUTs, extensions). All three are out. **Convert** videos to the size and frame rate of the project, or to your own, with sharp scaling and optional motion interpolation (`CutSmith convert` on the command line). **Captions from speech** run on your PC only (whisper.cpp; the model is downloaded once), and there are multicam, nested and multiple timelines, and three-point editing. **Capture a scene** (`F`) puts the picture at the Now line on the timeline at once; **cut by text** (`F5`) cuts the video as you delete words; **branches** (`F4`) let you try another cut and take over the parts you like. Move, resize and rotate clips right in the preview, and arrange the window as you like. **Shortcuts** can follow Final Cut Pro, Premiere Pro, DaVinci Resolve, Shotcut or VEGAS Pro, or a file you exported there. Acts adds chroma key, 84 video effects, 43 audio effects, 20 blend modes, masks, adjustment layers and keyframes.
+
+**Improve picture and frame rate** (1.17): **Better (AI)** enlarges 2x or 4x while removing compression marks and makes in-between frames; **Fast (graphics card)** is done soon but leaves the marks. The time for both is measured first. Uses Vulkan, so AMD, NVIDIA and Intel work the same way (tested on AMD only), and everything stays on your PC. **Variable frame rate**: leave out repeated frames, follow the movement, set rates per section or clip, or keep the original timing.
 
 Decoding uses D3D11VA on any GPU; encoding tries NVENC, AMF or Quick Sync and falls back to the CPU. AMD was tested on an RX 6800. **NVIDIA and Intel paths are implemented but have not been tested on real hardware.**
 

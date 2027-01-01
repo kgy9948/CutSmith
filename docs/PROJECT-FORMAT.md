@@ -10,7 +10,7 @@ UTF-8 JSON 하나. 기본값과 같은 항목은 적지 않습니다.
 - `w` `h` `fn` `fd` 화면 크기와 프레임 속도(분수) · `next` 다음에 쓸 번호 · `bg` 바탕(ARGB 정수) · `master` `limiter` 전체 소리 · `auto` 첫 영상에 맞출지
 - `media[]` 원본: `id` `path` `kind`(video 는 생략 · image · audio) `dur` `w` `h` `fn` `fd` `audio`(소리 줄기 수) `rot` `hdr` `vfr` `sig`(`크기-지문`: 앞 · 가운데 · 뒤 64KB 의 SHA-256 앞 10바이트) …
 - `tracks[]` 아래에서 위로. 첫 영상 트랙이 본편이고 언제나 빈틈이 없습니다. `video`(기본 true) `role`(`sub` = 자막) `mute` `solo` `hide` `lock` `vol` `clips[]`
-- 클립: `id` `type`(video 는 생략 · image · title · audio · color · adjust · seq) `start` `dur` `in`(원본에서 시작하는 시각) `speed` `media` `name` `mute` `vol` `opacity` `x` `y`(화면에 대한 비율, 아래가 +) `scale` `rot` `fit`(0 전체 · 1 채우기 · 2 늘리기 · 3 · 4 원래 크기) `tin` `tout` 전환 `fx` `mask` `text` …
+- 클립: `id` `type`(video 는 생략 · image · title · audio · color · adjust · seq) `start` `dur` `in`(원본에서 시작하는 시각) `speed` `media` `name` `mute` `vr`(가변 프레임으로 내보낼 때 이 클립의 프레임 속도, 1~240 · 1.17부터, 없으면 정하지 않은 것) `vol` `opacity` `x` `y`(화면에 대한 비율, 아래가 +) `scale` `rot` `fit`(0 전체 · 1 채우기 · 2 늘리기 · 3 · 4 원래 크기) `tin` `tout` 전환 `fx` `mask` `text` …
 - 키프레임이 되는 값은 수 하나 또는 `[[시각, 값, 완급], …]`
 - `seqs[]` 둘째부터의 타임라인, `cur` 열려 있는 번호, `markers[]` 표시
 
@@ -31,7 +31,7 @@ zip 입니다. PC 는 `프로젝트 메뉴 › 휴대폰으로 보낼 묶음 만
 # Project files (.enow, .enowz)
 The Windows, Linux and Android versions share these files. The test files in [`tests/shared`](../tests/shared) are read by both the PC tests and the Android unit tests.
 
-**.enow** is one UTF-8 JSON object; values equal to their default are left out. All times are ticks, 705,600,000 per second, and clip starts and lengths sit on project frames (frame n = `n × 705600000 × fd ÷ fn`, rounded down). `enow` is the format number (1 to 5, the lowest that covers what is used; unknown higher numbers are refused). `media[]` lists the originals, `tracks[]` goes from bottom to top, and the first video track is the main line, which never has gaps. A value that can move is either a number or `[[time, value, ease], …]`. `seqs[]` holds the second and later timelines.
+**.enow** is one UTF-8 JSON object; values equal to their default are left out. All times are ticks, 705,600,000 per second, and clip starts and lengths sit on project frames (frame n = `n × 705600000 × fd ÷ fn`, rounded down). `enow` is the format number (1 to 5, the lowest that covers what is used; unknown higher numbers are refused). `media[]` lists the originals, `tracks[]` goes from bottom to top, and the first video track is the main line, which never has gaps. A value that can move is either a number or `[[time, value, ease], …]`. `seqs[]` holds the second and later timelines. A clip may have `vr` (since 1.17): its frame rate, 1 to 240, for exports with variable frame rate. Older versions ignore it.
 
 **Unknown items**: the Android version edits the JSON it read, so anything it does not know is written back as it was, down to how numbers are spelled. The PC version writes only what it knows, so the Android version never adds items the PC would drop.
 

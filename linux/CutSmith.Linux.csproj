@@ -14,6 +14,7 @@
     <ProjectReference Include="app/App.csproj" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishTrimmed;PublishReadyToRun" />
     <TrimmerRootAssembly Include="CutSmith.App" />
     <None Include="$(EngineDir)/*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="engine/%(Filename)%(Extension)" Condition="'$(RuntimeIdentifier)'!=''" />
+    <None Include="$(EngineDir)/ai/*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="engine/ai/%(Filename)%(Extension)" Condition="'$(RuntimeIdentifier)'!=''" />
     <None Include="$(MSBuildProjectDirectory)/engine/out/whisper-$(RuntimeIdentifier)/*;../whisper/vad.bin;../docs/licenses/LICENSE-silero-vad.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="whisper/%(Filename)%(Extension)" Condition="'$(RuntimeIdentifier)'!=''" />
     <None Include="engine/shaders.pack" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="engine/shaders.pack" />
     <None Include="../effects/**/*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="effects/%(RecursiveDir)%(Filename)%(Extension)" />

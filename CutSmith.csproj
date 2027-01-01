@@ -14,7 +14,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon Condition="Exists('app.ico')">app.ico</ApplicationIcon>
     <PlatformTarget>x64</PlatformTarget>
-    <Version>1.16.0</Version>
+    <Version>1.17.0</Version>
     <Product>CutSmith</Product>
     <Company>NAMU.LABS</Company>
     <AssemblyTitle>CutSmith</AssemblyTitle>
@@ -38,13 +38,16 @@
     <Reference Include="System.IO.Compression.FileSystem" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Remove="docs\**;bin\**;obj\**;engine\**;ffmpeg\**;whisper\**;tests\**;linux\**" />
+    <Compile Remove="docs\**;ai\**;bin\**;obj\**;engine\**;ffmpeg\**;whisper\**;tests\**;linux\**" />
     <EmbeddedResource Include="src\i18n_en.tsv" LogicalName="i18n_en.tsv" />
     <EmbeddedResource Include="src\Kit\kit.i18n_en.tsv" LogicalName="kit.i18n_en.tsv" />
     <EmbeddedResource Include="src\Keys\actions.tsv" LogicalName="keys.actions" />
     <EmbeddedResource Include="src\Keys\sets.tsv" LogicalName="keys.sets" />
     <EmbeddedResource Include="src\Keys\imports.tsv" LogicalName="keys.imports" />
     <None Include="engine\build\CutSmith.Engine.dll" CopyToOutputDirectory="PreserveNewest" Link="engine\CutSmith.Engine.dll" />
+    <None Include="engine\build\CutSmith.AI.dll" CopyToOutputDirectory="PreserveNewest" Link="engine\CutSmith.AI.dll" Condition="Exists('engine\build\CutSmith.AI.dll')" />
+    <None Include="ai\*.param;ai\*.bin" CopyToOutputDirectory="PreserveNewest" Link="engine\ai\%(Filename)%(Extension)" />
+    <None Include="docs\licenses\AI-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" Link="engine\ai\NOTICES.txt" />
     <None Include="ffmpeg\bin\*.dll" CopyToOutputDirectory="PreserveNewest" Link="engine\%(Filename)%(Extension)" />
     <None Include="whisper\**\*" CopyToOutputDirectory="PreserveNewest" />
     <None Include="docs\licenses\LICENSE-silero-vad.txt" CopyToOutputDirectory="PreserveNewest" Link="whisper\LICENSE-silero-vad.txt" />

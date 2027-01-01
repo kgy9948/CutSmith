@@ -27,3 +27,5 @@ android/app/build/
 android/local.properties
 android/signing/
 *.apk
+ai/
+ncnn/

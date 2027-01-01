@@ -43,7 +43,7 @@ namespace EditNow
     static partial class UiTest
     {
         /// <summary>열리는 대화 상자를 찍고 단추 하나를 누른다 (button = 글, 없으면 닫기)</summary>
-        static void Modal(Action open, string shot, string button, Action<Form> fill = null) { using (var tm = new Timer { Interval = 500 }) { int n = 0; tm.Tick += (s, e) => { var d = Application.OpenForms.Cast<Form>().LastOrDefault(q => q != F && q.Visible && q.Modal); if (d == null) return; if (n++ == 0) { fill?.Invoke(d); return; } tm.Stop(); Shot.Take(d, Log.Path + "." + shot + ".png"); var b = button == null ? null : AllOf<NowKit.UI.TButton>(d).FirstOrDefault(x => x.Text == I18n.T(button)); if (b != null) Click(b, b.Width / 2, b.Height / 2); else d.Close(); }; tm.Start(); open(); } Shot.Pump(300); }
+        static void Modal(Action open, string shot, string button, Action<Form> fill = null) { using (var tm = new Timer { Interval = 500 }) { int n = 0; tm.Tick += (s, e) => { var d = Application.OpenForms.Cast<Form>().LastOrDefault(q => q != F && q.Visible && q.Modal); if (d == null) return; if (n == 0) { n = 1; try { fill?.Invoke(d); } catch (Exception ex) { Ok(false, shot + ": 예외 " + ex); } finally { n = 2; } return; } if (n == 1) return; tm.Stop(); Shot.Take(d, Log.Path + "." + shot + ".png"); var b = button == null ? null : AllOf<NowKit.UI.TButton>(d).FirstOrDefault(x => x.Text == I18n.T(button)); if (b != null) Click(b, b.Width / 2, b.Height / 2); else d.Close(); }; tm.Start(); open(); } Shot.Pump(300); }
         static void BranchUi(string[] f)
         {
             // 부분만 움직이기 · 멈춘 인물 제목: 대화 상자 → 자리 그리기 → 끼움

@@ -48,7 +48,7 @@ float3 hdr(float3 e){float3 l;
  return saturate(l<0.018?l*4.5:1.099*pow(l,0.45)-0.099);}
 float4 fetch(float2 u){
  if(a.y>2.5)return t0.Sample(s0,u*uvs.xy);
- float2 lim=1-0.5*px.xy/1;float2 c=u*uvs.xy;float y=t0.Sample(s0,c).r;float2 uc=u*uvs.zw;
+ float2 lim=1-0.5*px.xy/1;float2 c=u*uvs.xy;float y=t0.Sample(s0,c).r;float2 cd;t1.GetDimensions(cd.x,cd.y);float2 uc=min(u*uvs.zw,uvs.zw-0.5/cd);
  float2 uv=a.y<1.5?t1.Sample(s0,uc).rg:float2(t1.Sample(s0,uc).r,t2.Sample(s0,uc).r);return float4(y,uv,1);}
 float4 main(float4 p:SV_Position,float2 uv:TEXCOORD0):SV_Target{
  float2 s=float2(dot(m0.xyz,float3(uv,1)),dot(m1.xyz,float3(uv,1)));

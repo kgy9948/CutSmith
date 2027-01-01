@@ -268,6 +268,7 @@ int exportTimeline(const J& job, ProgressFn cb, void* user);
 int makeProxy(const J& job, ProgressFn cb, void* user);
 int visualFile(const J& job, ProgressFn cb, void* user); int bakeFile(const J& job, ProgressFn cb, void* user); int findScenes(const J& job, ProgressFn cb, void* user);
 std::vector<std::string> encoderOrder(const std::string& codec, const std::string& want, UINT vendor); AVCodecContext* openVideoEnc(const std::string& name, int w, int h, AVRational fps, AVRational tb, const J& o, bool ten, bool global, GpuP gpu, bool d3d);
+std::string aiInfo(); int enhanceShot(const J& job); int repeatShare(const J& job, ProgressFn cb, void* user);
 int losslessCut(const J& job, ProgressFn cb, void* user);
 int stabilize(const J& job, ProgressFn cb, void* user);
 extern thread_local std::string gInfo;   // 끝난 작업의 결과 (JSON)

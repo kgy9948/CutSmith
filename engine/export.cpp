@@ -1,6 +1,8 @@
 // 내보내기: 합성 → (GPU 안에서) YUV → 하드웨어 또는 소프트웨어 인코더 → 파일. 메모리는 프레임 몇 장 분만 쓴다.
 #include "maker.h"
 #include "convert.h"
+#include "enhance.h"
+#include "play.h"
 thread_local std::string gInfo;
 std::string outPart(const std::string& o) { size_t d = o.rfind('.'); return (d == std::string::npos ? o : o.substr(0, d)) + ".enpart" + (d == std::string::npos ? "" : o.substr(d)); }
 bool outDone(const std::string& p, const std::string& o, bool fresh)
@@ -49,15 +51,17 @@ static int runOnce(const J& job, const Timeline& tl, const std::string& vname, b
 {
     early = true; std::string cont = job.str("container", "mp4"); bool video = !vname.empty(); std::string ac = job.str("acodec", "aac"); bool audio = ac != "none"; int w = (int)job.num("w", tl.w) & ~1, h = (int)job.num("h", tl.h) & ~1; AVRational fps{(int)job.num("fn", tl.fn), (int)job.num("fd", tl.fd)}; tick T0 = job.tk("start"), T1 = job.tk("end", tl.dur); if (T1 <= T0) T1 = tl.dur; tick dur = T1 - T0; if (dur <= 0) { setErr("내보낼 구간이 비어 있음"); early = false; return -1; }
     int64_t N = std::max<int64_t>(1, av_rescale_rnd(dur, fps.num, TPS * fps.den, AV_ROUND_NEAR_INF)), A = av_rescale(dur, SR, TPS); AVFormatContext* o = nullptr; AVCodecContext *ve = nullptr, *ae = nullptr; AVCodecContext* se = nullptr; AVStream* ss = nullptr; AVStream *vs = nullptr, *as = nullptr; AVPacket* pk = av_packet_alloc(); SwrContext* swr = nullptr; AVFrame* af = nullptr; int ret = -1; std::unique_ptr<Compositor> comp; Mixer mix; FrameMaker fm{};
-    const J& cv = job["conv"]; bool conv = video && cv.t == J::OBJ; int rw = conv ? (int)cv.num("w", w) & ~1 : w, rh = conv ? (int)cv.num("h", h) & ~1 : h; AVRational rf = conv ? AVRational{(int)cv.num("fn", fps.num), (int)cv.num("fd", fps.den)} : fps; std::unique_ptr<RateChain> rc; AudioCopy ac2; bool acopy = false; AVCodecContext* raw = nullptr;   // 변환: 먼저 rw×rh · rf 로 그린 뒤 필터로 w×h · fps 를 만든다
+    const J& cv = job["conv"]; bool conv = video && cv.t == J::OBJ; int rw = conv ? (int)cv.num("w", w) & ~1 : w, rh = conv ? (int)cv.num("h", h) & ~1 : h; AVRational rf = conv ? AVRational{(int)cv.num("fn", fps.num), (int)cv.num("fd", fps.den)} : fps; std::unique_ptr<RateChain> rc; std::unique_ptr<Enhancer> enh; std::unique_ptr<Play> play; Vfr vf; const J& vj = job["vfr"]; bool vfr = video && vj.t == J::OBJ && !vj.str("mode").empty(), cpuRate = conv && !cv.str("mode").empty(), up = conv && !cv.str("up").empty(), fi = conv && !cv.str("fi").empty(), direct = video && (vfr || up || fi) && !cpuRate; const AVRational VT{1, 120000}; if (vfr) { vf.init(vj, fps); if (vj.str("mode") == "source" || vj.str("mode") == "list") { vf.mode = 3; if (!makeTimes(vj, tl, T0, T1, fps, vf.list)) { setErr("내보낼 구간이 비어 있음"); early = false; av_packet_free(&pk); return -1; } } } std::map<int64_t, int64_t> durs; AudioCopy ac2; bool acopy = false; AVCodecContext* raw = nullptr;   // 변환: 먼저 rw×rh · rf 로 그린 뒤 필터로 w×h · fps 를 만든다
     do
     {
         int r = avformat_alloc_output_context2(&o, nullptr, fmtOf(cont), part.c_str()); if (r < 0) { setErr("형식 %s: %s", cont.c_str(), averr(r).c_str()); early = false; break; } bool gh = o->oformat->flags & AVFMT_GLOBALHEADER;
         if (video)
         {
-            comp = std::make_unique<Compositor>(); comp->depth = ten ? 10 : 8; comp->hq = job.b("hq") || job.b("alpha"); comp->fxDir = job.str("fxDir"); comp->cacheDir = job.str("cacheDir"); if (!comp->init(gpu)) break; ve = openVideoEnc(vname, w, h, fps, av_inv_q(fps), job, ten || vname == "prores_ks", gh, gpu, d3d); if (!ve) break;
-            vs = avformat_new_stream(o, nullptr); vs->time_base = ve->time_base; vs->avg_frame_rate = fps; avcodec_parameters_from_context(vs->codecpar, ve); fm.gpu = gpu; fm.comp = comp.get(); fm.w = rw; fm.h = rh; fm.ten = ten || vname == "prores_ks"; fm.d3d = d3d; fm.enc = ve; fm.alpha = ve->pix_fmt == AV_PIX_FMT_YUVA444P10LE;
-            if (conv) { raw = avcodec_alloc_context3(nullptr); raw->pix_fmt = fm.alpha || vname == "prores_ks" ? ve->pix_fmt : ten ? AV_PIX_FMT_YUV420P10LE : AV_PIX_FMT_YUV420P; fm.enc = raw; rc = std::make_unique<RateChain>(); rc->inF = raw->pix_fmt; rc->outF = ve->pix_fmt; rc->iw = rw; rc->ih = rh; rc->ow = w; rc->oh = h; rc->fi = rf; rc->fo = fps; rc->mode = cv.str("mode"); rc->lanczos = cv.b("lanczos"); rc->N = N; rc->init(); } if (!fm.init()) break;
+            comp = std::make_unique<Compositor>(); comp->depth = ten ? 10 : 8; comp->hq = job.b("hq") || job.b("alpha"); comp->fxDir = job.str("fxDir"); comp->cacheDir = job.str("cacheDir"); if (!comp->init(gpu)) break; J jv; if (vfr) { jv = job; J t; t.t = J::BOOL; t.d = 1; jv.o.push_back({"live", t}); }   // 가변이면 B 프레임을 쓰지 않는다: 마지막 장이 얼마나 보일지를 MP4 가 옳게 적고, 오래된 프로그램도 덜 헷갈린다
+            ve = openVideoEnc(vname, w, h, fps, vfr ? VT : av_inv_q(fps), vfr ? jv : job, ten || vname == "prores_ks", gh, gpu, d3d); if (!ve) break;
+            vs = avformat_new_stream(o, nullptr); vs->time_base = ve->time_base; if (!vfr) vs->avg_frame_rate = fps; avcodec_parameters_from_context(vs->codecpar, ve); fm.gpu = gpu; fm.comp = comp.get(); fm.w = direct || up ? w : rw; fm.h = direct || up ? h : rh; fm.ten = ten || vname == "prores_ks"; fm.d3d = d3d; fm.enc = ve; fm.alpha = ve->pix_fmt == AV_PIX_FMT_YUVA444P10LE;
+            if (up || fi || direct) { enh = std::make_unique<Enhancer>(); enh->init(gpu, comp.get(), cv, comp->depth > 8 || comp->hq); play.reset(new Play{tl, comp.get(), up || fi || rw != w || rh != h ? enh.get() : nullptr, rw, rh, w, h, T0, rf, std::max<int64_t>(1, av_rescale_rnd(dur, rf.num, TPS * rf.den, AV_ROUND_NEAR_INF)), fi || (up && cv.b("grid", true) && vf.mode != 3)}); play->upFirst = enh->up == "ai" || !fi; }
+            if (conv && !direct) { raw = avcodec_alloc_context3(nullptr); raw->pix_fmt = fm.alpha || vname == "prores_ks" ? ve->pix_fmt : ten ? AV_PIX_FMT_YUV420P10LE : AV_PIX_FMT_YUV420P; fm.enc = raw; rc = std::make_unique<RateChain>(); rc->inF = raw->pix_fmt; rc->outF = ve->pix_fmt; rc->iw = fm.w; rc->ih = fm.h; rc->ow = w; rc->oh = h; rc->fi = rf; rc->fo = fps; rc->mode = cv.str("mode"); rc->lanczos = cv.b("lanczos"); rc->N = N; rc->init(); } if (!fm.init()) break;
         }
         if (audio && !job.str("acopy").empty()) { acopy = ac2.open(job.str("acopy"), o, job.tk("acopyIn"), job.tk("acopyDur", dur)); if (acopy) audio = false; }
         if (audio)
@@ -80,13 +84,27 @@ static int runOnce(const J& job, const Timeline& tl, const std::string& vname, b
         auto pushAudio = [&](tick until) { if (acopy) { int q = ac2.push(o, pk, until); if (q < 0) setErr("소리 옮기기: %s", averr(q).c_str()); return q >= 0; } while (ae && apos < A && apos * TPSMP <= until) { int n = (int)std::min<int64_t>(fs, A - apos); mix.render(tl, a0 + apos, n, ab.data()); af = av_frame_alloc(); af->format = ae->sample_fmt; av_channel_layout_copy(&af->ch_layout, &ae->ch_layout); af->sample_rate = SR; af->nb_samples = n; av_frame_get_buffer(af, 0); const uint8_t* ip = (uint8_t*)ab.data(); swr_convert(swr, af->extended_data, n, &ip, n); af->pts = apos; apos += n; int q = drain(ae, af, o, as, pk, 0); av_frame_free(&af); if (q < 0) { setErr("소리 인코딩: %s", averr(q).c_str()); return false; } } return true; };
         LARGE_INTEGER qf, q0, q1; QueryPerformanceFrequency(&qf); QueryPerformanceCounter(&q0); int64_t last = -1;
         auto prog = [&](int64_t i) { QueryPerformanceCounter(&q1); double s = (double)(q1.QuadPart - q0.QuadPart) / qf.QuadPart; if ((int64_t)(s * 5) == last) return false; last = (int64_t)(s * 5); char b[96]; snprintf(b, sizeof b, "%s%s|%.1f", vname.c_str(), d3d ? "+gpu" : "", s > 0 ? i / s : 0); return cb && cb(video ? (double)i / N : (double)apos / std::max<int64_t>(1, A), b, user) != 0; };
+        // 가변 프레임: 그림이 얼마나 보일지는 다음 그림이 정해져야 알므로 한 장을 쥐고 있다가 넘긴다
+        AVFrame* hold = nullptr; const int64_t endV = av_rescale_q(dur, TB_TICK, VT); int64_t wrote = 0; tick minD = INT64_MAX, maxD = 0;
+        auto putV = [&](AVFrame* f) { int q = 0; if (!vfr) { if (!f) return 0; wrote++; q = drain(ve, f, o, vs, pk, 1); av_frame_free(&f); return q; } if (hold) { int64_t e = f ? f->pts : std::max(endV, hold->pts + 1), d = std::max<int64_t>(1, e - hold->pts); durs[hold->pts] = d; minD = std::min(minD, av_rescale_q(d, VT, TB_TICK)); maxD = std::max(maxD, av_rescale_q(d, VT, TB_TICK)); wrote++; q = drain(ve, hold, o, vs, pk, 1, &durs); av_frame_free(&hold); } hold = f; return q; };
         if (!video) { while (apos < A) { if (!pushAudio(apos * TPSMP + TPS / 2)) { bad = true; break; } if (prog(0)) { cancel = true; break; } } }
+        else if (direct)
+        {
+            int64_t n = vf.mode == 3 ? (int64_t)vf.list.size() : N; GP last;
+            for (int64_t i = 0; i < n && !bad && !cancel; i++)
+            {
+                tick t = vf.mode == 3 ? vf.list[(size_t)i] : av_rescale(i, TPS * fps.den, fps.num); auto g = play->at(t); if (!g) { bad = true; break; } bool keep = true; if (vf.need()) { Diff q; if (last && !enh->diff(last, g, q)) { bad = true; break; } keep = vf.keep(i, t, q); if (keep) last = g; }
+                if (keep) { AVFrame* f = fm.push(*g, vfr ? av_rescale_q(t, TB_TICK, VT) : i); if (!f && (d3d || fm.alpha)) { bad = true; break; } if (f) { if (f->pts == 0) f->pict_type = AV_PICTURE_TYPE_NONE; r = putV(f); if (r < 0) { setErr("%s: %s", vname.c_str(), averr(r).c_str()); bad = true; break; } } }
+                if (!pushAudio(t)) { bad = true; early = false; break; } pushSubs(t + TPS); if (i > 60 || up || fi) early = false; N = n; if (prog(i + 1)) cancel = true;
+            }
+            if (!bad && !cancel) { while (AVFrame* f = fm.pull()) if ((r = putV(f)) < 0) { bad = true; break; } if (!bad && putV(nullptr) < 0) bad = true; fm.gpu = nullptr; }
+        }
         else if (conv)
         {
-            int64_t M = std::max<int64_t>(1, av_rescale_rnd(dur, rf.num, TPS * rf.den, AV_ROUND_NEAR_INF)), k = 0;
-            auto give = [&](bool wait) { for (bool w1 = wait; !bad && !cancel; w1 = false) { AVFrame* f = rc->pop(w1); if (!f) { if (!rc->err.empty()) { setErr("%s", rc->err.c_str()); early = false; bad = true; } else if (prog(k)) cancel = true; return; } r = drain(ve, f, o, vs, pk, 1); av_frame_free(&f); if (r < 0) { setErr("%s: %s", vname.c_str(), averr(r).c_str()); bad = true; return; } tick t = av_rescale(k, TPS * fps.den, fps.num); if (++k > 60) early = false; if (!pushAudio(t)) { bad = true; early = false; return; } } };
-            for (int64_t i = 0; i < M && !bad && !cancel; i++) { auto g = comp->render(tl, std::min(T0 + av_rescale(i, TPS * rf.den, rf.num), std::max<tick>(0, tl.dur - 1)), rw, rh); if (!g) { bad = true; break; } comp->useProxy = false; AVFrame* f = fm.push(*g, i); if (!f && fm.alpha) { bad = true; break; } if (f) rc->push(f); while (rc->full() && !bad && !cancel) give(true); give(false); }
-            if (!bad && !cancel) { while (AVFrame* f = fm.pull()) rc->push(f); rc->end(); while (rc->busy() && !bad && !cancel) give(true); fm.gpu = nullptr; } if (!bad && !cancel && k != N) { setErr("프레임 수가 맞지 않음 (%lld / %lld)", (long long)k, (long long)N); early = false; bad = true; }
+            int64_t M = std::max<int64_t>(1, av_rescale_rnd(dur, rf.num, TPS * rf.den, AV_ROUND_NEAR_INF)), k = 0; AVFrame* cpuLast = nullptr;
+            auto give = [&](bool wait) { for (bool w1 = wait; !bad && !cancel; w1 = false) { AVFrame* f = rc->pop(w1); if (!f) { if (!rc->err.empty()) { setErr("%s", rc->err.c_str()); early = false; bad = true; } else if (prog(k)) cancel = true; return; } tick t = av_rescale(k, TPS * fps.den, fps.num); bool keep = true; if (vf.need()) { Diff q; if (cpuLast) q = cpuDiff(cpuLast->data[0], f->data[0], f->width, f->height, f->linesize[0], av_pix_fmt_desc_get((AVPixelFormat)f->format)->comp[0].depth > 8 ? 2 : 1, 0); keep = vf.keep(k, t, q); if (keep) { av_frame_free(&cpuLast); cpuLast = av_frame_clone(f); } } if (vfr) f->pts = av_rescale_q(t, TB_TICK, VT); r = 0; if (keep) r = putV(f); else av_frame_free(&f); if (r < 0) { setErr("%s: %s", vname.c_str(), averr(r).c_str()); bad = true; return; } if (++k > 60) early = false; if (!pushAudio(t)) { bad = true; early = false; return; } } };
+            for (int64_t i = 0; i < M && !bad && !cancel; i++) { auto g = comp->render(tl, std::min(T0 + av_rescale(i, TPS * rf.den, rf.num), std::max<tick>(0, tl.dur - 1)), rw, rh); if (g && up) g = enh->upscale(g, w, h); if (!g) { bad = true; break; } comp->useProxy = false; AVFrame* f = fm.push(*g, i); if (!f && fm.alpha) { bad = true; break; } if (f) rc->push(f); while (rc->full() && !bad && !cancel) give(true); give(false); }
+            if (!bad && !cancel) { while (AVFrame* f = fm.pull()) rc->push(f); rc->end(); while (rc->busy() && !bad && !cancel) give(true); fm.gpu = nullptr; if (!bad && !cancel && vfr && putV(nullptr) < 0) bad = true; } av_frame_free(&cpuLast); if (!bad && !cancel && k != N) { setErr("프레임 수가 맞지 않음 (%lld / %lld)", (long long)k, (long long)N); early = false; bad = true; }
         }
         else for (int64_t i = 0; i < N; i++)
         {
@@ -95,14 +113,41 @@ static int runOnce(const J& job, const Timeline& tl, const std::string& vname, b
             if (!pushAudio(t - T0)) { bad = true; early = false; break; } pushSubs(t - T0 + TPS); if (i > 60) early = false; if (prog(i + 1)) { cancel = true; break; }
         }
         if (!cancel && !bad) { while (AVFrame* f = fm.gpu ? fm.pull() : nullptr) { r = drain(ve, f, o, vs, pk, 1); av_frame_free(&f); if (r < 0) { bad = true; setErr("%s: %s", vname.c_str(), averr(r).c_str()); break; } } if (!bad && !pushAudio(INT64_MAX)) bad = true; }
-        if (!cancel && !bad) { if (ve && (r = drain(ve, nullptr, o, vs, pk, 1)) < 0) bad = true; if (ae && (r = drain(ae, nullptr, o, as, pk, 0)) < 0) bad = true; if (!bad && (r = av_write_trailer(o)) < 0) bad = true; if (bad) setErr("마무리: %s", averr(r).c_str()); }
-        if (cancel) { ret = 1; early = false; break; } if (bad) break; QueryPerformanceCounter(&q1); double s = (double)(q1.QuadPart - q0.QuadPart) / qf.QuadPart; char b[256]; snprintf(b, sizeof b, "{\"encoder\":\"%s\",\"zeroCopy\":%s,\"frames\":%lld,\"seconds\":%.3f,\"fps\":%.1f,\"gpu\":", vname.c_str(), d3d ? "true" : "false", (long long)(video ? N : 0), s, video && s > 0 ? N / s : 0); gInfo = b + jesc(gpu ? gpu->name : "") + ",\"audio\":" + jesc(acopy ? "copy" : ae ? ac : "none") + (rc ? ",\"threads\":" + std::to_string(rc->T) : "") + "}"; ret = 0;
+        av_frame_free(&hold); if (!cancel && !bad) { if (ve && (r = drain(ve, nullptr, o, vs, pk, 1, vfr ? &durs : nullptr)) < 0) bad = true; if (ae && (r = drain(ae, nullptr, o, as, pk, 0)) < 0) bad = true; if (!bad && (r = av_write_trailer(o)) < 0) bad = true; if (bad) setErr("마무리: %s", averr(r).c_str()); }
+        if (cancel) { ret = 1; early = false; break; } if (bad) break; QueryPerformanceCounter(&q1); double s = (double)(q1.QuadPart - q0.QuadPart) / qf.QuadPart; char b[256]; snprintf(b, sizeof b, "{\"encoder\":\"%s\",\"zeroCopy\":%s,\"frames\":%lld,\"seconds\":%.3f,\"fps\":%.1f,\"gpu\":", vname.c_str(), d3d ? "true" : "false", (long long)(video ? N : 0), s, video && s > 0 ? N / s : 0); std::string more; if (vfr || enh) { char z[360]; snprintf(z, sizeof z, ",\"written\":%lld,\"skipped\":%lld,\"minFps\":%.3f,\"maxFps\":%.3f", (long long)wrote, (long long)(vf.dropped), maxD > 0 ? (double)TPS / maxD : av_q2d(fps), maxD > 0 ? (double)TPS / minD : av_q2d(fps)); more = z; if (play && enh) { snprintf(z, sizeof z, ",\"made\":%lld,\"cuts\":%lld,\"repeated\":%lld,\"doubtful\":%lld,\"msUp\":%.1f,\"msBetween\":%.1f", (long long)play->made, (long long)play->cuts, (long long)play->rep, (long long)enh->nDoubt, enh->nUp ? enh->tUp * 1000 / enh->nUp : 0, enh->nFi ? enh->tFi * 1000 / enh->nFi : 0); more += z; } }
+        gInfo = b + jesc(gpu ? gpu->name : "") + ",\"audio\":" + jesc(acopy ? "copy" : ae ? ac : "none") + (rc ? ",\"threads\":" + std::to_string(rc->T) : "") + more + "}"; ret = 0;
     } while (false);
-    rc.reset(); avcodec_free_context(&raw); av_packet_free(&pk); swr_free(&swr); avcodec_free_context(&ve); avcodec_free_context(&ae); avcodec_free_context(&se); if (o) { avio_closep(&o->pb); avformat_free_context(o); } return ret;
+    rc.reset(); play.reset(); enh.reset(); avcodec_free_context(&raw); av_packet_free(&pk); swr_free(&swr); avcodec_free_context(&ve); avcodec_free_context(&ae); avcodec_free_context(&se); if (o) { avio_closep(&o->pb); avformat_free_context(o); } return ret;
+}
+/// 그래픽 카드로 만드는 길이 이 컴퓨터에서 무엇을 할 수 있는지
+std::string aiInfo()
+{
+    auto* a = AiApi::get(); std::string g = "[]", m; if (a) { std::vector<char> b(16384); int n = a->info(b.data(), (int)b.size()); if (n > 0) g.assign(b.data(), n); for (auto* k : {"natural", "natural-keep", "anime", "faithful", "between"}) { FILE* f = _wfopen(wide(a->dir + AiApi::SEP_A + k + ".bin").c_str(), WL("rb")); if (f) fclose(f); else m += (m.empty() ? "\"" : ",\"") + std::string(k) + "\""; } }
+#ifdef __linux__
+    bool fast = false;
+#else
+    bool fast = true;
+#endif
+    return std::string("{\"lib\":") + (a ? "true" : "false") + ",\"gpus\":" + g + ",\"missing\":[" + m + "],\"fast\":" + (fast ? "true" : "false") + "}";
+}
+/// 똑같은 화면이 얼마나 되풀이되는지: 영상 곳곳의 짧은 토막 여덟 개(짧으면 전부)를 훑어 비율로
+int repeatShare(const J& job, ProgressFn cb, void* user)
+{
+    auto tl = Timeline::parse(job["timeline"]); if (!tl) return -1; auto gpu = Gpu::create(gOpts.adapter, job.b("warp")); if (!gpu) return -1; Compositor comp; if (!comp.init(gpu)) return -1; int w = (int)job.num("w", tl->w) & ~1, h = (int)job.num("h", tl->h) & ~1; AVRational f{(int)job.num("fn", tl->fn), (int)job.num("fd", tl->fd)}; int64_t M = std::max<int64_t>(1, av_rescale_rnd(tl->dur, f.num, TPS * f.den, AV_ROUND_NEAR_INF)), L = 45; int K = 8; if (M <= L * K) { K = 1; L = M; } Enhancer e; e.init(gpu, &comp, J(), false); int64_t n = 0, r = 0;
+    for (int k = 0; k < K; k++) { GP last; int64_t a = K == 1 ? 0 : (M - L) * k / (K - 1); for (int64_t i = a; i < a + L; i++) { auto g = comp.render(*tl, std::min(av_rescale(i, TPS * f.den, f.num), std::max<tick>(0, tl->dur - 1)), w, h); if (!g) return -1; if (last) { Diff d; if (!e.diff(last, g, d)) return -1; n++; if (d.same()) { r++; continue; } } last = g; if (cb && (i - a) % 15 == 0 && cb((k + (i - a) / (double)L) / K, "", user)) return 1; } } char z[120]; snprintf(z, sizeof z, "{\"checked\":%lld,\"repeated\":%lld}", (long long)n, (long long)r); gInfo = z; return 0;
+}
+/// 한 장면만 앞뒤로 견주어: out 에 [지금까지의 방식][새 방식] 두 장을 BGRA 로 이어 쓴다 (w×h). at: 내보낼 구간 안의 시각
+int enhanceShot(const J& job)
+{
+    auto tl = Timeline::parse(job["timeline"]); if (!tl) return -1; auto gpu = Gpu::create(gOpts.adapter, job.b("warp")); if (!gpu) return -1; Compositor comp; comp.depth = job.b("ten") ? 10 : 8; comp.hq = true; comp.fxDir = job.str("fxDir"); comp.cacheDir = job.str("cacheDir"); if (!comp.init(gpu)) return -1; int W = (int)job.num("w", tl->w) & ~1, H = (int)job.num("h", tl->h) & ~1; const J& cv = job["conv"]; int rw = (int)cv.num("w", W) & ~1, rh = (int)cv.num("h", H) & ~1; AVRational rf{(int)cv.num("fn", tl->fn), (int)cv.num("fd", tl->fd)}; tick T0 = job.tk("start"), T1 = job.tk("end", tl->dur); if (T1 <= T0) T1 = tl->dur; int64_t M = std::max<int64_t>(1, av_rescale_rnd(T1 - T0, rf.num, TPS * rf.den, AV_ROUND_NEAR_INF));
+    Enhancer on, off; on.init(gpu, &comp, cv, true); off.init(gpu, &comp, J(), true); tick t = std::max<tick>(0, std::min(job.tk("at") - T0, T1 - T0 - 1)); bool fi = !on.fi.empty(); double f = .5; if (fi) { int64_t i = std::min(M - 2, (int64_t)std::floor(sec(t) * rf.num / rf.den)); if (i >= 0) t = av_rescale(i * 2 + 1, TPS * rf.den, rf.num * 2); }
+    Play pl{*tl, &comp, &on, rw, rh, W, H, T0, rf, M, fi}; pl.upFirst = on.up == "ai" || !fi; auto b = pl.at(t); if (!b) return -1; GP a; if (fi) { int64_t i = (int64_t)std::floor(sec(t) * rf.num / rf.den); a = off.upscale(pl.src(i), W, H); } else a = off.upscale(pl.shot(t), W, H); (void)f; if (!a) return -1;
+    FILE* o = _wfopen(wide(job.str("out")).c_str(), WL("wb")); if (!o) { setErr("파일을 만들 수 없음"); return -1; } std::vector<uint8_t> h, row((size_t)W * 4); bool ok = true; for (auto& g : {a, b}) { if (!on.read(*g, h)) { ok = false; break; } for (int y = 0; y < H && ok; y++) { auto* s = (const uint16_t*)(h.data() + (size_t)y * W * 8); for (int x = 0; x < W; x++) { for (int c = 0; c < 3; c++) { float v = halfF(s[x * 4 + c]); row[x * 4 + 2 - c] = (uint8_t)(std::max(0.f, std::min(1.f, v)) * 255 + .5f); } row[x * 4 + 3] = 255; } ok = fwrite(row.data(), 1, row.size(), o) == row.size(); } } ok = fclose(o) == 0 && ok;
+    char z[200]; snprintf(z, sizeof z, "{\"w\":%d,\"h\":%d,\"made\":%lld,\"doubtful\":%lld,\"cuts\":%lld,\"fixed\":%s}", W, H, (long long)pl.made, (long long)on.nDoubt, (long long)pl.cuts, on.hudOn ? "true" : "false"); gInfo = z; return ok ? 0 : -1;
 }
 int exportTimeline(const J& job, ProgressFn cb, void* user)
 {
-    auto tl = Timeline::parse(job["timeline"]); if (!tl) return -1; if (job.b("alpha")) tl->bg = 0; std::string out = job.str("out"), part = outPart(out), vc = job.str("vcodec", "h264"); bool ten = job.b("ten"); int r = -1; bool early = true; std::string first;
+    auto tl = Timeline::parse(job["timeline"]); if (!tl) return -1; if (job["vfr"].str("mode") == "source") for (auto& tr : tl->tracks) for (auto& c : tr.clips) c.vo = 0; if (job.b("alpha")) tl->bg = 0; std::string out = job.str("out"), part = outPart(out), vc = job.str("vcodec", "h264"); bool ten = job.b("ten"); int r = -1; bool early = true; std::string first;
     if (vc == "none") { r = runOnce(job, *tl, "", false, false, nullptr, part, cb, user, early); }
     else
     {
@@ -110,7 +155,7 @@ int exportTimeline(const J& job, ProgressFn cb, void* user)
         for (auto& n : encoderOrder(vc, job.str("encoder", "auto"), gpu->vendor))
         {
             bool sw = n.compare(0, 3, "lib") == 0 || n == "prores_ks"; UINT need = n.find("nvenc") != std::string::npos ? 0x10DE : n.find("amf") != std::string::npos ? 0x1002 : 0;   // 그리는 GPU 와 인코더가 같은 회사일 때만 GPU 안에서 바로 넘긴다. QSV 는 시스템 메모리로
-            for (int z = !sw && gpu->avdev && need && gpu->vendor == need && !job.b("noZeroCopy") && job["conv"].t != J::OBJ ? 1 : 0; z >= 0; z--) { r = runOnce(job, *tl, n, z == 1, ten, gpu, part, cb, user, early); if (r >= 0 || !early) { done = true; break; } logf("내보내기: %s%s 실패 → 다음 (%s)", n.c_str(), z ? " (GPU 직결)" : "", lastErr().c_str()); if (first.empty()) first = lastErr(); }
+            for (int z = !sw && gpu->avdev && need && gpu->vendor == need && !job.b("noZeroCopy") && (job["conv"].t != J::OBJ || (job["conv"].str("mode").empty() && (!job["conv"].str("up").empty() || !job["conv"].str("fi").empty()))) ? 1 : 0; z >= 0; z--) { r = runOnce(job, *tl, n, z == 1, ten, gpu, part, cb, user, early); if (r >= 0 || !early) { done = true; break; } logf("내보내기: %s%s 실패 → 다음 (%s)", n.c_str(), z ? " (GPU 직결)" : "", lastErr().c_str()); if (first.empty()) first = lastErr(); }
             if (done) break;
         }
         if (r < 0 && !first.empty() && early) setErr("%s", first.c_str());

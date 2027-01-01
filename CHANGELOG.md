@@ -1,5 +1,51 @@
 # Changelog
 
+## 1.17.0 (2027-01-01) — 화질 · 프레임 올리기 · 가변 프레임 · Better picture, more frames, variable frame rate
+**화질 · 프레임 올리기** (미디어나 클립을 오른쪽 클릭 › 화질 · 프레임 올리기…)
+- **좋게 (AI)**: 2배 · 4배로 키우면서 압축 얼룩을 지우고 윤곽을 다시 그립니다. 사이 장면을 만들어 30 → 60 fps 처럼 부드럽게도 합니다. 크기는 그대로 두고 얼룩만 지울 수도 있습니다
+- **빠르게 (그래픽카드)**: 얼룩은 남지만 금방 끝납니다. 지금까지의 CPU 방식도 그대로 있습니다
+- **AMD · NVIDIA · Intel 을 가리지 않습니다** (AI 는 Vulkan, 빠르게는 Direct3D 11). 시험은 AMD 에서 했습니다. 쓸 수 없는 컴퓨터에서는 까닭을 알려 주고 다른 방법을 권합니다
+- **시작하기 전에 압니다**: 두 방법에 걸릴 시간을 이 컴퓨터에서 재서 함께 보여 줍니다. 한 장면을 앞뒤로 견주어 보고, 짧게 만들어 속도와 파일 크기를 잴 수 있습니다
+- **화면에 고정된 글자 · 조준점 · 지도를 지킵니다**: 배경이 빨리 돌아도 끌려가지 않습니다. 직접 칸을 그어 지킬 수도 있습니다. 장면이 바뀌는 곳은 섞지 않고, 너무 빨라 맞출 수 없는 곳은 실제 장면을 씁니다
+- **느린 장면 부드럽게**: 느리게 한 클립을 오른쪽 클릭하면 모자란 장면을 채웁니다
+- 모두 이 PC 안에서 하고, 원본은 그대로입니다. AI 파일은 설치 파일에 들어 있어 따로 받을 것이 없습니다
+
+**가변 프레임** (변환 창과 내보내기의 '프레임 간격')
+- **똑같은 화면 빼기**: 화면 녹화 · 강의 · 애니메이션 파일이 작아집니다. 얻을 것이 있는지 먼저 살펴보고 알려 줍니다
+- **움직임에 맞춰**, **구간 · 클립마다 정한 속도**, **원본의 간격 그대로**
+- 소리는 그대로 맞습니다. 가변 프레임을 잘 다루지 못하는 프로그램도 있어, 같은 창에서 일정하게 되돌릴 수 있습니다
+
+**그 밖에**
+- 대기열: 잠깐 멈추기 · 이어 하기, 남은 시간
+- 내보내기: 프로젝트보다 큰 크기를 고르면 키우는 방법을 고를 수 있습니다
+- 명령줄: `convert` 에 `--up` `--rate gpu | ai` `--vfr` `--test` 등, `export` 에 `--vfr` `--up`
+- 고친 것: 너비가 4의 배수가 아닌 영상(854×480 등)의 오른쪽 가장자리에 초록 줄이 비치던 것
+
+**알아 둘 것**: AI 는 비슷하게 지어내므로 실제와 다를 수 있고 아주 작은 글자는 틀릴 수 있습니다. HDR 은 일반 색(SDR)이 됩니다. 앱을 닫으면 하던 변환은 처음부터 다시 해야 합니다.
+
+---
+**Better picture, more frames** (right-click media or a clip › Improve picture and frame rate…)
+- **Better (AI)**: enlarges 2x or 4x while removing compression marks and redrawing edges, and makes in-between frames, for example 30 to 60 fps. It can also clean up without changing the size
+- **Fast (graphics card)**: compression marks stay, but it is done soon. The CPU methods are still there
+- **Works with AMD, NVIDIA and Intel** (AI through Vulkan, Fast through Direct3D 11). Tested on AMD. Where it cannot run, CutSmith says why and suggests another method
+- **Know before you start**: the time for both methods is measured on your computer and shown side by side. Compare one picture before and after, or make a short piece to learn speed and file size
+- **Protects text, crosshairs and maps that are fixed on the screen**, so a fast turning background does not drag them along. You can also draw areas to protect. Cuts are not mixed, and where movement is too fast to match, the real picture is used
+- **Smooth slow motion**: right-click a slowed clip to fill in the missing frames
+- Everything stays on your PC and originals are not changed. The AI files are part of the installer
+
+**Variable frame rate** ('Frame timing' in the convert window and in export)
+- **Leave out repeated frames**: smaller files for screen recordings, lectures and animation. CutSmith first checks whether it would help
+- **Follow the movement**, **a rate per section or clip**, **keep the original timing**
+- Sound stays in sync. Some programs handle variable frame rate badly; the same window turns a file back to a constant rate
+
+**Also**
+- Queue: pause, continue and time left
+- Export: choose how to enlarge when the size is larger than the project
+- Command line: `convert` has `--up`, `--rate gpu | ai`, `--vfr`, `--test` and more; `export` has `--vfr` and `--up`
+- Fixed: a faint green line at the right edge of videos whose width is not a multiple of 4 (such as 854×480)
+
+**Good to know**: AI makes plausible guesses, so details can differ from reality and very small text can come out wrong. HDR becomes SDR. If you close the app, a running conversion has to start over.
+
 ## 1.16.0 (2027-01-01) — 휴대폰과 주고받기 · Android 0.1.0 (베타) · To and from the phone
 **Android 판이 나왔습니다 (첫 베타, 0.1.0).** 휴대폰에서 영상과 사진을 고르고 자른 뒤, 거기서 끝내거나 PC 로 넘겨 마무리합니다
 - 나누기 · 앞 지우기 · 뒤 지우기 · 순서 바꾸기 · 음량 · 빠르기, 지금 화면을 찍어 끼우기, 글자 한 줄, 음악 한 줄. 되돌리기와 저절로 저장, 여러 편집

@@ -45,6 +45,7 @@ namespace EditNow
         [DllImport(D)] static extern int en_probe([MarshalAs(U8)] string path, byte[] buf, int cap);
         [DllImport(D)] static extern int en_detect(byte[] buf, int cap);
         [DllImport(D)] static extern int en_gpus(byte[] buf, int cap);
+        [DllImport(D)] static extern int en_ai(byte[] buf, int cap);
         [DllImport(D)] public static extern int en_wave([MarshalAs(U8)] string path, int stream, [MarshalAs(U8)] string outp, Progress cb, IntPtr u);
         [DllImport(D)] public static extern int en_keyframes([MarshalAs(U8)] string path, [Out] long[] buf, int cap, Progress cb, IntPtr u);
         [DllImport(D)] static extern int en_job([MarshalAs(U8)] string kind, [MarshalAs(U8)] string json, Progress cb, IntPtr u);
@@ -88,7 +89,7 @@ namespace EditNow
         static object Json(Fill f) { var b = new byte[65536]; int n = f(b, b.Length); if (n < 0) { b = new byte[-n]; n = f(b, b.Length); } return n <= 0 ? null : MiniJson.Parse(Encoding.UTF8.GetString(b, 0, n)); }
         public static object Probe(string path) => Json((b, c) => en_probe(path, b, c));
         public static object Detect() => Json(en_detect);
-        public static object Gpus() => Json(en_gpus);
+        public static object Gpus() => Json(en_gpus); public static object Ai() => Json(en_ai);
 
         /// <summary>긴 작업. 돌려주는 값: 0 끝 · 1 취소 · 음수 실패. info = 결과 JSON 또는 오류 글</summary>
         public static int Job(string kind, string json, Func<double, string, bool> progress, out object info)

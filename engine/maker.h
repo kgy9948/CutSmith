@@ -43,7 +43,7 @@ struct FrameMaker
         gpu->ctx->Unmap(stg[i].Get(), 0); return f;
     }
 };
-static int drain(AVCodecContext* e, AVFrame* f, AVFormatContext* o, AVStream* st, AVPacket* p, int64_t durTb)
+static int drain(AVCodecContext* e, AVFrame* f, AVFormatContext* o, AVStream* st, AVPacket* p, int64_t durTb, std::map<int64_t, int64_t>* durs = nullptr)
 {
-    int r = avcodec_send_frame(e, f); if (r < 0 && r != AVERROR_EOF) return r; while ((r = avcodec_receive_packet(e, p)) >= 0) { p->stream_index = st->index; if (durTb > 0 && p->duration <= 0) p->duration = durTb; av_packet_rescale_ts(p, e->time_base, st->time_base); r = av_interleaved_write_frame(o, p); if (r < 0) return r; } return r == AVERROR(EAGAIN) || r == AVERROR_EOF ? 0 : r;
+    int r = avcodec_send_frame(e, f); if (r < 0 && r != AVERROR_EOF) return r; while ((r = avcodec_receive_packet(e, p)) >= 0) { p->stream_index = st->index; if (durs) { auto it = durs->find(p->pts); if (it != durs->end()) { p->duration = it->second; durs->erase(it); } } else if (durTb > 0 && p->duration <= 0) p->duration = durTb; av_packet_rescale_ts(p, e->time_base, st->time_base); r = av_interleaved_write_frame(o, p); if (r < 0) return r; } return r == AVERROR(EAGAIN) || r == AVERROR_EOF ? 0 : r;
 }

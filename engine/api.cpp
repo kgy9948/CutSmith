@@ -175,6 +175,7 @@ API void __stdcall en_forget(void* h, const char* path) { auto& p = *(Player*)h;
 static int ret(const std::string& s, char* out, int cap) { int n = (int)s.size(); if (n + 1 > cap) return -(n + 1); memcpy(out, s.c_str(), n + 1); return n; }
 API int __stdcall en_probe(const char* path, char* out, int cap) { std::string s = probeJson(path); return s.empty() ? 0 : ret(s, out, cap); }
 API int __stdcall en_detect(char* out, int cap) { return ret(detectHw(J()), out, cap); }
+API int __stdcall en_ai(char* out, int cap) { return ret(aiInfo(), out, cap); }
 API int __stdcall en_gpus(char* out, int cap) { return ret(gpuList(), out, cap); }
 API int __stdcall en_wave(const char* path, int stream, const char* out, ProgressFn cb, void* u) { return waveFile(path, stream, out, cb, u); }
 /// 꾸민 글자가 차지하는 크기(px)
@@ -182,7 +183,7 @@ API int __stdcall en_text_size(const char* json, int w, int h, int* out) { J j; 
 API int __stdcall en_keyframes(const char* path, int64_t* out, int cap, ProgressFn cb, void* u) { std::vector<tick> v; int r = keyframes(path, v, cb, u); if (r) return r < 0 ? r : -9; int n = std::min(cap, (int)v.size()); if (n) memcpy(out, v.data(), (size_t)n * 8); return n; }
 API int __stdcall en_job(const char* kind, const char* json, ProgressFn cb, void* u)
 {
-    J j; if (!J::parse(json, j)) return -1; gInfo.clear(); std::string k = kind; CoInitializeEx(nullptr, COINIT_MULTITHREADED); int r = -1; try { r = k == "export" ? exportTimeline(j, cb, u) : k == "lossless" ? losslessCut(j, cb, u) : k == "proxy" ? makeProxy(j, cb, u) : k == "bake" ? bakeFile(j, cb, u) : k == "scenes" ? findScenes(j, cb, u) : k == "visual" ? visualFile(j, cb, u) : -1; } catch (const std::exception& e) { setErr("%s", e.what()); } CoUninitialize(); return r;
+    J j; if (!J::parse(json, j)) return -1; gInfo.clear(); std::string k = kind; CoInitializeEx(nullptr, COINIT_MULTITHREADED); int r = -1; try { r = k == "export" ? exportTimeline(j, cb, u) : k == "shot" ? enhanceShot(j) : k == "repeat" ? repeatShare(j, cb, u) : k == "lossless" ? losslessCut(j, cb, u) : k == "proxy" ? makeProxy(j, cb, u) : k == "bake" ? bakeFile(j, cb, u) : k == "scenes" ? findScenes(j, cb, u) : k == "visual" ? visualFile(j, cb, u) : -1; } catch (const std::exception& e) { setErr("%s", e.what()); } CoUninitialize(); return r;
 }
 /// 소리만 섞어서 최대 · 평균 크기를 잰다 (음량 맞추기)
 API int __stdcall en_measure(const char* json, int64_t a, int64_t b, float* peak, float* rms) { auto t = Timeline::parse(json); if (!t) return -1; Mixer m; std::vector<float> f(9600 * 2); double s = 0; float p = 0; int64_t n = 0; t->limiter = false; for (int64_t x = a / TPSMP; x < b / TPSMP; x += 9600) { int c = (int)std::min<int64_t>(9600, b / TPSMP - x); m.render(*t, x, c, f.data()); for (int i = 0; i < c * 2; i++) { p = std::max(p, std::fabs(f[i])); s += (double)f[i] * f[i]; } n += c * 2; } *peak = p; *rms = n ? (float)std::sqrt(s / n) : 0; return 0; }

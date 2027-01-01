@@ -2157,3 +2157,113 @@ Lanczos 로 또렷하게 바꿉니다.	Sharp Lanczos scaling.
 CutSmith 묶음	CutSmith bundle
 휴대폰으로 보낼 묶음 만들기	Make a bundle for the phone
 휴대폰으로 보낼 묶음 만들기…	Make a bundle for the phone…
+원본보다 크게 만들고, AI 가 얼룩을 지우며 윤곽을 다시 그립니다. 비슷하게 지어내는 것이라 실제 모습과 조금 다를 수 있고, 아주 작은 글자는 틀릴 수 있습니다.	Makes it larger while AI removes compression marks and redraws edges. It is a plausible guess, so details can differ from reality and very small text can come out wrong.
+크기는 그대로 두고 압축 얼룩을 지우며 윤곽을 다시 그립니다.	Keeps the size, removes compression marks and redraws edges.
+사이 장면을 새로 그립니다. 장면이 바뀌는 곳은 섞지 않고, 너무 빨라 맞출 수 없는 곳은 가까운 장면을 그대로 씁니다.	Draws new in-between frames. Cuts are not mixed, and where movement is too fast to match, the nearest real frame is used.
+앞과 똑같은 장면을 빼고 앞 장면을 더 오래 보여 줍니다. 보이는 것과 소리는 그대로입니다.	Leaves out repeated frames and shows the one before for longer. What you see and hear stays the same.
+움직일 때는 촘촘하게, 잠잠할 때는 드물게 담습니다. 소리는 그대로입니다.	More frames when things move, fewer when it is calm. Sound stays the same.
+원본의 프레임 시각을 그대로 지킵니다.	Keeps the original time of every frame.
+구간마다 정한 속도로 담습니다. 소리는 그대로입니다.	Uses the rate you set for each section. Sound stays the same.
+가변 프레임 파일입니다. 재생은 대부분 잘 되지만, 편집기 몇 가지와 오래된 TV 에서는 소리가 밀리거나 열리지 않을 수 있습니다. 그럴 때는 이 창에서 '일정하게' 로 다시 만드세요.	This makes a variable frame rate file. Most players are fine with it, but some editors and older TVs let the sound drift or cannot open it. If so, make it again here with 'Constant'.
+가변 프레임 파일입니다. 재생은 대부분 잘 되지만, 편집기 몇 가지와 오래된 TV 에서는 소리가 밀리거나 열리지 않을 수 있습니다.	This makes a variable frame rate file. Most players are fine with it, but some editors and older TVs let the sound drift or cannot open it.
+투명한 곳이 있는 영상은 그래픽 카드 · AI 방법을 쓰지 않습니다.	Videos with transparency do not use the graphics card or AI methods.
+빠르게 (그래픽카드)	Fast (graphics card)
+좋게 (AI)	Better (AI)
+움직임 보간 (CPU)	Motion interpolation (CPU)
+그래픽카드로 움직임을 좇아 사이 장면을 만듭니다. CPU 보간과 비슷한 화질을 훨씬 빠르게 냅니다. 길이와 소리는 그대로입니다.	The graphics card follows the movement and makes in-between frames. About as good as the CPU method and much faster. Length and sound stay the same.
+AI 가 사이 장면을 만듭니다. 크게 움직이는 장면에서 그래픽카드 방법보다 나은 편이고, 조용한 장면은 비슷합니다. 길이와 소리는 그대로입니다.	AI makes the in-between frames. Usually better than the graphics card method in big movements and about the same in calm scenes. Length and sound stay the same.
+CPU 로 움직임을 계산해 사이 장면을 새로 그립니다. 그래픽카드가 없어도 되지만 아주 오래 걸리고, 복잡한 움직임은 뭉개질 수 있습니다. 장면이 바뀌는 곳은 섞지 않습니다.	The CPU works out the movement and draws in-between frames. Needs no graphics card but takes very long, and complex movement can smear. Cuts are not mixed.
+화질과 크기	Picture and size
+AI 파일(engine 폴더의 CutSmith.AI.dll 과 ai)이 없습니다. CutSmith 를 다시 설치하면 생깁니다.	The AI files (CutSmith.AI.dll and ai in the engine folder) are missing. Installing CutSmith again brings them back.
+Vulkan 을 쓸 수 있는 그래픽 카드를 찾지 못했습니다. 그래픽 드라이버가 오래되었거나 원격 · 가상 컴퓨터일 수 있습니다.	No graphics card with Vulkan was found. The graphics driver may be old, or this is a remote or virtual computer.
+그래픽 메모리가 모자랍니다. 그래픽 카드를 쓰는 다른 프로그램(게임 · 브라우저)을 닫거나, 크기를 줄이거나, 다른 방법을 골라 주세요.	Not enough graphics memory. Close other programs that use the graphics card (games, browsers), choose a smaller size or another method.
+작업 도중 그래픽 카드가 응답하지 않아 멈췄습니다. 만들던 파일은 지웠고 원본은 그대로입니다. 다시 해 보고, 또 그러면 다른 방법을 골라 주세요.	The graphics card stopped responding. The unfinished file was removed and the original is untouched. Try again, and choose another method if it happens again.
+이 구간을 이해하지 못했습니다: {0}	Could not read this section: {0}
+구간이 서로 겹칩니다.	The sections overlap.
+견줄 그림을 만들지 못했습니다.	Could not make the pictures to compare.
+살펴보니 이 영상에는 똑같은 화면이 거의 없습니다. 이 방법으로는 파일이 줄지 않습니다.	Checked: this video has almost no repeated frames. This method will not make the file smaller.
+살펴보니 똑같은 화면이 약 {0}% 입니다. 조금만 줄어듭니다.	Checked: about {0}% of the frames repeat. The file gets only a little smaller.
+살펴보니 똑같은 화면이 약 {0}% 입니다.	Checked: about {0}% of the frames repeat.
+CPU — 또렷하게 (Lanczos)	CPU — sharp (Lanczos)
+CPU — 가장 빠르게 (거칠게)	CPU — fastest (rough)
+실사 · 게임	Real footage, games
+애니 · 그림	Animation, drawings
+깨끗한 원본 — 있는 그대로 또렷하게	Clean source — true to the original
+약하게 — 질감을 남김	Light — keeps texture
+강하게 — 압축이 심할 때	Strong — for heavy compression
+강하게	Strong
+일정하게 (권장)	Constant (recommended)
+똑같은 화면 빼기	Leave out repeated frames
+움직임에 맞춰	Follow the movement
+구간마다 직접	Set by section
+원본의 간격 그대로	Keep the original timing
+모든 장면을 같은 간격으로 담습니다. 어느 프로그램에서나 잘 열립니다.	All frames are evenly spaced. Opens well in every program.
+앞과 똑같은 장면은 빼고 앞 장면을 더 오래 보여 줍니다. 화면 녹화 · 강의 · 애니메이션 파일이 작아지고, 보이는 것과 소리는 그대로입니다.	Leaves out repeated frames and shows the one before for longer. Makes screen recordings, lectures and animation smaller; what you see and hear stays the same.
+움직일 때는 위에서 고른 프레임 속도로, 잠잠할 때는 아래에서 정한 만큼까지 느리게 담습니다.	Uses the frame rate chosen above when things move, and goes down to the limit below when it is calm.
+구간마다 프레임 속도를 적습니다. 적지 않은 곳은 위에서 고른 속도입니다.	Write a frame rate for each section. Everything else uses the rate chosen above.
+휴대폰 · 화면 녹화처럼 간격이 들쭉날쭉한 원본의 시각을 그대로 지킵니다. 프레임 속도는 바꾸지 않습니다.	Keeps the uneven timing of phone videos and screen recordings as it is. The frame rate is not changed.
+크게 만드는 방법	How to enlarge
+담긴 것	Content
+얼룩 지우기	Clean-up
+자세히	Details
+글자 모양 지키기	Protect letter shapes
+고정된 글자 지키기	Protect fixed text
+프레임 간격	Frame timing
+담는 방법	Method
+가장 느릴 때	Lowest rate
+큰 움직임만	Big movement only
+작은 움직임도	Small movement too
+움직임으로 볼 것	Counts as movement
+구간	Sections
+구간을 이렇게 적어 주세요: 0:00-0:10=60, 1:20-2:00=15	Write sections like this: 0:00-0:10=60, 1:20-2:00=15
+작은 신경망이 그래픽카드에서 윤곽을 살립니다. 깨끗한 영상이 조금 더 또렷해지고 시간은 거의 더 들지 않습니다. 압축 얼룩은 지우지 않습니다.	A small neural network on the graphics card keeps edges clear. Clean videos get a little sharper at almost no extra time. It does not remove compression marks.
+지어내지 않고 원본에 가장 가깝게 키웁니다. 압축이 거의 없는 깨끗한 영상에 알맞습니다.	Enlarges as close to the original as possible, without inventing detail. Best for clean videos with little compression.
+AI 가 압축 얼룩을 지우고 윤곽을 다시 그립니다. 작게 줄여 올린 영상에 가장 좋지만 오래 걸립니다. 크기를 바꾸지 않고 얼룩만 지울 수도 있습니다.	AI removes compression marks and redraws edges. Best for videos that were shrunk for upload, but slow. It can also clean up without changing the size.
+글자 모양 지키기: 다시 그린 그림을 줄였을 때 원본과 많이 다르면 그만큼 되돌립니다.	Protect letter shapes: where the redrawn picture, scaled down again, differs much from the original, it is pulled back.
+그래픽카드: {0}	Graphics card: {0}
+모델: {0}	Model: {0}
+사이 장면 모델: {0}	In-between model: {0}
+직접 그은 지킬 칸 {0}개	{0} protected areas drawn by you
+똑같은 화면이 얼마나 있는지 살펴보는 중…	Checking how many frames repeat…
+앞뒤 견주어 보기…	Compare before and after…
+앞뒤 견주어 보기	Compare before and after
+잠깐 만들어 재 보기	Short test run
+짧은 토막을 만들어 보는 중…	Making a short piece…
+만들어 보지 못했습니다.	The test run failed.
+이 컴퓨터에서 1초에 {0}장을 만듭니다. 모두 약 {1} 걸리고 파일은 약 {2} 입니다.	This computer makes {0} frames per second. In total about {1}, file size about {2}.
+화면에 맞춤	Fit
+실제 크기	Actual size
+지킬 칸 긋기	Draw protected areas
+칸 지우기	Clear areas
+이 장면을 만드는 중…	Making this frame…
+움직이면 안 되는 곳(지도 · 점수판 · 로고)에 칸을 그으세요. 그 안은 영상 내내 원본 장면을 그대로 씁니다.	Draw boxes where nothing may move (map, scoreboard, logo). Inside them the real frames are used for the whole video.
+왼쪽은 지금까지의 방식으로 본 앞 장면, 오른쪽은 새로 만든 사이 장면입니다.	Left: the frame before, made the previous way. Right: the new in-between frame.
+왼쪽은 지금까지의 방식, 오른쪽은 새 방식입니다. 가운데 줄을 끌어 견주세요.	Left: the previous way. Right: the new way. Drag the line to compare.
+지금까지의 방식	Previous way
+새 방식 (AI)	New way (AI)
+새 방식	New way
+이 클립의 프레임 속도 (비우면 정하지 않음)	Frame rate of this clip (empty = not set)
+클립의 프레임 속도	Clip frame rate
+클립 {0}개를 {1} fps 로 정했습니다. 내보내기에서 프레임 간격을 '클립마다 정한 속도' 로 고르면 쓰입니다.	Set {0} clips to {1} fps. Used when you export with frame timing 'Rate set per clip'.
+클립의 프레임 속도를 지웠습니다.	Removed the clip frame rate.
+원본의 프레임이 넉넉해서 이미 부드럽습니다.	The original has enough frames, so it is already smooth.
+클립마다 정한 속도	Rate set per clip
+클립의 오른쪽 메뉴 '이 클립의 프레임 속도' 에서 정합니다. 정하지 않은 곳은 위에서 고른 속도입니다.	Set it in the clip's right-click menu, 'Frame rate of this clip'. Everything else uses the rate chosen above.
+키우지 않음 (프로젝트 크기로)	Do not enlarge (project size)
+프로젝트보다 클 때	Larger than the project
+화질 · 프레임 올리기…	Improve picture and frame rate…
+느린 장면 부드럽게 (사이 장면 만들기)	Smooth slow motion (make in-between frames)
+이 클립의 프레임 속도 (가변으로 내보낼 때)…	Frame rate of this clip (for variable export)…
+약 {0} 남음	about {0} left
+칸을 이해하지 못했습니다 (왼쪽,위,오른쪽,아래를 0~1 로): {0}	Could not read this area (left,top,right,bottom from 0 to 1): {0}
+가변 프레임은 다시 인코딩할 때만 됩니다 (--mode encode).	Variable frame rate only works when re-encoding (--mode encode).
+어떻게 올릴까요	How to improve it
+좋게 (AI): 이 컴퓨터에서는 쓸 수 없습니다.	Better (AI): not available on this computer.
+좋게 (AI): 압축 얼룩을 지우고 윤곽을 다시 그립니다.	Better (AI): removes compression marks and redraws edges.
+빠르게 (그래픽카드): 얼룩은 남지만 금방 끝납니다.	Fast (graphics card): compression marks stay, but it is done soon.
+재지 못함	could not measure
+크기가 그대로여도 얼룩 지우기	Clean up even if the size stays the same
+이 컴퓨터에서는 AI 로 약 {0} (영상 길이의 {1}배)이 걸려 그래픽카드 방법을 골라 두었습니다. AI 를 원하면 위에서 고르세요.	AI would take about {0} on this computer ({1} times the length of the video), so the graphics card method is chosen. Pick AI above if you want it anyway.
+잠깐 쓸 파일을 만들 곳이 없습니다.	There is no place for a temporary file.
+그래픽카드 방법은 아직 Windows 에만 있습니다. --up ai · --rate ai 를 쓰세요.	The graphics card method is Windows only for now. Use --up ai or --rate ai.
+이 컴퓨터에서는 AI 로 약 {0} (영상 길이의 {1}배)이 걸려 지금까지의 방식을 골라 두었습니다. AI 를 원하면 위에서 고르세요.	AI would take about {0} on this computer ({1} times the length of the video), so the previous way is chosen. Pick AI above if you want it anyway.
