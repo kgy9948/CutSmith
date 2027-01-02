@@ -26,6 +26,18 @@ namespace EditNow
             DragTo(b, C(a).End, 4, (x, y) => { Move(tl, x + 7, y); off = x + 7; }); Ok(C(b).Start == C(a).End, "잡은 뒤에는 11px 까지 붙어 있음"); E.Undo(); Shot.Pump(50); DragTo(b, C(a).End, 4, (x, y) => { Move(tl, x + 11, y); off = x + 11; }); Ok(C(b).Start != C(a).End, "더 끌면 놓음 " + Tx(C(b).Start)); E.Undo(); Shot.Pump(50);
             DragTo(b, C(a).End, 5, (x, y) => { Ok(tl.SnapAt >= 0, "Alt 앞: 붙음"); Hold(Keys.Alt); Move(tl, x, y + 1); Ok(tl.SnapAt < 0, "끄는 중에 Alt: 떨어짐"); }, false); { var p = tl.ClipAt(C(a)); Up(tl, off, p.Y); Hold(); Shot.Pump(60); } Ok(C(b).Start != C(a).End, "Alt 로 놓으면 그 자리 그대로 " + Tx(C(b).Start)); E.Undo(); Shot.Pump(50);
             E.Seek(T0(7)); Shot.Pump(60); DragTo(b, T0(7), 5); Ok(C(b).Start == T0(7), "지금 선에 " + Tx(C(b).Start)); E.Undo(); Shot.Pump(50); Prefs.Snap = false; DragTo(b, C(a).End, 5); Ok(C(b).Start != C(a).End, "자석을 끄면 그대로"); E.Undo(); Prefs.Snap = true; Shot.Pump(50);
+            E.Label(T0(12), "Intro");
+            Shot.Pump(100);
+            DragTo(b, T0(10), -10, (x, y) => {
+                Ok(tl.SnapAt == T0(12) && tl.SnapWhat == "Intro", "라벨 이름과 끝점 안내");
+                Seen("label");
+            });
+            Ok(C(b).End == T0(12), "라벨에 클립 끝 맞춤");
+            E.Undo(); Shot.Pump(60);
+            DragTo(b, T0(12), 9);
+            Ok(C(b).Start == T0(12), "라벨에 클립 시작 맞춤");
+            E.Undo(); Shot.Pump(60);
+            E.Undo(); Shot.Pump(60);
             // 여러 개를 함께: 둘째 것의 끝이 표시에
             E.Seek(T0(1)); E.Select(a.Id, b.Id); Shot.Pump(50); { var c = C(a); var p = tl.ClipAt(c); int dx = (int)(2 * 50) + 5; Hold(Keys.Control); Hold(); Down(tl, p.X, p.Y); for (int i = 1; i <= 6; i++) { Move(tl, p.X + dx * i / 6, p.Y); Shot.Pump(5); } Up(tl, p.X + dx, p.Y); Shot.Pump(60); } Ok(C(b).End == T0(12) && C(a).Start == T0(5), $"여러 개: {Tx(C(a).Start)} · {Tx(C(b).End)}"); E.Undo(); E.Select(); Shot.Pump(60);
             // 가장자리 다듬기

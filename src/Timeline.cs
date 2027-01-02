@@ -195,7 +195,14 @@ namespace EditNow
         protected override void OnDragEnter(DragEventArgs e) { e.Effect = e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetDataPresent("CutSmith.Media") ? DragDropEffects.Copy : DragDropEffects.None; base.OnDragEnter(e); }
         List<Media> DragMs(DragEventArgs e) => e.Data.GetData("CutSmith.Media") is int[] ids ? ids.Select(i => E.P.Media.FirstOrDefault(m => m.Id == i)).Where(m => m != null).ToList() : e.Data.GetData(DataFormats.FileDrop) is string[] fs ? fs.Select(f => new Media { Path = f, Video = !AudExt.Contains(System.IO.Path.GetExtension(f).ToLowerInvariant()) }).ToList() : new List<Media>();
         static readonly HashSet<string> AudExt = new HashSet<string>(".mp3 .m4a .aac .wav .flac .ogg .opus .wma .aiff .aif .ac3 .mka".Split(' ')); bool _free; Clip _swap;
-        protected override void OnDragOver(DragEventArgs e) { var p = PointToClient(new Point(e.X, e.Y)); Rows(); _swap = null; if ((e.KeyState & 32) != 0 && E.Edition != Edition.Cuts) { HitTest(p, out var hc, out _); var dm = DragMs(e); if (hc != null && dm.Count == 1 && !E.TrackOf(hc).Lock && (hc.Type == "audio" || dm[0].Video)) { _swap = hc; _free = false; _drop = -1; e.Effect = DragDropEffects.Copy; Invalidate(); return; } } if (_free = FreeDrop(p, DragMs(e))) { _drop = -1; e.Effect = DragDropEffects.Copy; Invalidate(); return; } long t = At(p.X); var m = E.P.Main.Clips; int i = 0; while (i < m.Count && t > m[i].Start + m[i].Dur / 2) i++; _drop = i; _dropT = i < m.Count ? m[i].Start : E.P.Main.End; if (m.Count == 0) _dropT = Math.Max(0, E.P.Snap(t)); e.Effect = DragDropEffects.Copy; Invalidate(); base.OnDragOver(e); }
+        protected override void OnDragOver(DragEventArgs e) { var p = PointToClient(new Point(e.X, e.Y)); Rows(); _swap = null; if ((e.KeyState & 32) != 0 && E.Edition != Edition.Cuts) { HitTest(p, out var hc, out _); var dm = DragMs(e); if (hc != null && dm.Count == 1 && !E.TrackOf(hc).Lock && (hc.Type == "audio" || dm[0].Video)) { _swap = hc; _free = false; _drop = -1; e.Effect = DragDropEffects.Copy; Invalidate(); return; } } if (_free = FreeDrop(p, DragMs(e))) { _drop = -1; e.Effect = DragDropEffects.Copy; Invalidate(); return; } long t = At(p.X); var m = E.P.Main.Clips; int i = 0; while (i < m.Count && t > m[i].Start + m[i].Dur / 2) i++; _drop = i; _dropT = i < m.Count ? m[i].Start : E.P.Main.End; if (m.Count == 0)
+            {
+                SnapOff();
+                var media = DragMs(e);
+                long length = media.Count == 1 ? (media[0].Kind == "image" ? 5*En.TPS : media[0].Dur) : 0;
+                if (SnapLabel(t, length > 0 ? new[] { 0L, E.P.Snap(length) } : Edge0, out long snapped)) t = snapped;
+                _dropT = Math.Max(0, E.P.Snap(t));
+            } e.Effect = DragDropEffects.Copy; Invalidate(); base.OnDragOver(e); }
         protected override void OnDragLeave(EventArgs e) { _drop = -1; _free = false; _swap = null; _dropTrack = null; SnapOff(); Invalidate(); base.OnDragLeave(e); }
         public Action<string[], int> FilesDropped; public Action<string[], int, long> DropFirst;
         protected override void OnDragDrop(DragEventArgs e)

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.19.2
+- Windows 타임라인에서 클립을 끌면 시작과 끝이 가까운 라벨에 먼저 붙습니다. Alt로 잠시 해제하고 N으로 자석을 켜거나 끕니다. 눈금자 우클릭 또는 Ctrl+Alt+M으로 라벨을 만듭니다.
+
+---
+
+- Drag clip edges near a named label to snap to it ahead of the playhead or seams. Hold Alt to bypass snapping or press N to toggle it. Right-click the ruler or use Ctrl+Alt+M to name a label.
+
 ## 1.19.1
 - Windows에서 눈금자를 우클릭하거나 Ctrl+Alt+M으로 라벨을 만들고 이름을 바꿉니다. 클립 우클릭 → 라벨에서 시작 또는 끝을 맞출 수 있습니다. 기존 표시와 같은 형식으로 저장됩니다.
 

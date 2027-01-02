@@ -42,16 +42,47 @@ namespace EditNow
             long r = Magnet(t, Edge0, c => c.Id == self?.Id || main && E.P.Main.Clips.Contains(c) || trim && (c.Start == from || c.End == from), !trim || _now0 != from, 8, 12); if (_snapAt >= 0) what = "s"; return r;   // 본편을 다듬으면 뒤가 함께 움직이므로 본편의 이음매는 표적이 아니다
         }
         /// <summary>끄는 클립(여럿이면 모두)의 앞뒤를 함께 맞춰 본다</summary>
+        // Named labels take precedence over a nearby seam or held playhead.
+        bool SnapLabel(long start, long[] edges, out long result)
+        {
+            result = start;
+            if (!Prefs.Snap || AltKey) return false;
+            long best = (long)(T.Dpi(12) / K) + 1;
+            Marker hit = null;
+            long edge = 0;
+            foreach (var marker in E.P.Markers)
+            {
+                if (string.IsNullOrWhiteSpace(marker.Name)) continue;
+                foreach (long offset in edges)
+                {
+                    if (marker.T < offset) continue;
+                    long dist = Math.Abs(start + offset - marker.T);
+                    if (dist >= best) continue;
+                    hit = marker;
+                    edge = offset;
+                    best = dist;
+                }
+            }
+            if (hit == null) return false;
+            _snapAt = _holdS = hit.T;
+            _holdO = edge;
+            _holdW = hit.Name;
+            result = hit.T - edge;
+            return true;
+        }
+
         long SnapClip(long st)
         {
             if (!Prefs.Snap) { _snapAt = -1; return st; } var mv = E.Sel.Count > 1 && E.Sel.Contains(_dClip.Id) ? E.SelClips.Where(c => !E.P.Main.Clips.Contains(c)).Take(30).ToList() : new List<Clip> { _dClip }; var off = new List<long> { 0, _dClip.Dur }; foreach (var c in mv) { off.Add(c.Start - _dClip.Start); off.Add(c.End - _dClip.Start); }
-            var ids = new HashSet<long>(mv.Select(c => c.Id)) { _dClip.Id }; return Magnet(st, off.Distinct().ToArray(), c => ids.Contains(c.Id), true, 8, 12);
+            var edges = off.Distinct().ToArray();
+            if (SnapLabel(st, edges, out long label)) return label;
+            var ids = new HashSet<long>(mv.Select(c => c.Id)) { _dClip.Id }; return Magnet(st, edges, c => ids.Contains(c.Id), true, 8, 12);
         }
         /// <summary>지금 선을 옮길 때: 이음매 · 표시에 살짝 걸린다</summary>
         long SnapLine(long t) => Prefs.SnapLine ? Magnet(t, Edge0, c => false, false, 5, 7) : t;
         void PaintSnap(Graphics g)
         {
-            if (_snapAt < 0 || _drag == Hit.None && !_free) return; var t = T.Cur; int x = X(_snapAt); var col = Theme.C(0xFFC83C); g.SmoothingMode = SmoothingMode.None; bool line = _drag == Hit.Ruler || _drag == Hit.Empty; using (var p = new Pen(col, T.Dpi(2))) g.DrawLine(p, x, RulerH, x, Height - MapH); string s = _holdW == "처음" || _holdW == "표시한 구간" || _holdW == "표시" || _holdW == "지금 선" ? I18n.T(_holdW) : _holdW;
+            if (_snapAt < 0 || _drag == Hit.None && !_free && _drop < 0) return; var t = T.Cur; int x = X(_snapAt); var col = Theme.C(0xFFC83C); g.SmoothingMode = SmoothingMode.None; bool line = _drag == Hit.Ruler || _drag == Hit.Empty; using (var p = new Pen(col, T.Dpi(2))) g.DrawLine(p, x, RulerH, x, Height - MapH); string s = _holdW == "처음" || _holdW == "표시한 구간" || _holdW == "표시" || _holdW == "지금 선" ? I18n.T(_holdW) : _holdW;
             var sz = TextRenderer.MeasureText(g, s, t.Small, Size, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix); int w = sz.Width + T.Dpi(14), h = sz.Height + T.Dpi(5); var r = new Rectangle(Math.Max(HeadW + 2, Math.Min(Width - w - 2, line ? x + T.Dpi(8) : x - w / 2)), RulerH + T.Dpi(3), w, h); g.SmoothingMode = SmoothingMode.AntiAlias; using (var q = Theme.RoundRect(r, h / 2f)) using (var b = new SolidBrush(col)) g.FillPath(b, q); g.SmoothingMode = SmoothingMode.None; TextRenderer.DrawText(g, s, t.Small, r, Color.FromArgb(40, 30, 0), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
         }
 
