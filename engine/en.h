@@ -11,6 +11,7 @@
 #include <wrl/client.h>
 #include <atomic>
 #include <condition_variable>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <deque>
@@ -52,6 +53,7 @@ constexpr tick TPS = 705600000;
 constexpr AVRational TB_TICK = {1, (int)TPS};
 constexpr int SR = 48000;                 // 엔진 안의 소리는 모두 48 kHz 스테레오 float
 constexpr tick TPSMP = TPS / SR;
+inline double nowS() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 inline double sec(tick t) { return (double)t / (double)TPS; }
 
 // ── 오류 · 기록 ──
@@ -145,8 +147,11 @@ struct GFrame
     int cw = 2, chh = 2;                        // 색차 축소 비율
     float scale = 1; int csp = 1; bool full = false; int trc = 0; bool premul = false;   // csp: 0 = 601, 1 = 709, 2 = 2020 / trc: 0 SDR · 1 PQ · 2 HLG
     tick pts = 0, dur = 0;
+    double gw = 0, gh = 0; bool up = false;     // 훑기 그림: 원본이 보이는 크기, 이미 바로 세워짐
 };
 typedef std::shared_ptr<GFrame> FrameP;
+/// 기다릴 수 있는 만큼만 푼다: floor 가 지난 뒤 gen 이 g 와 달라지거나(새 자리가 옴) until 이 지나면 거기까지의 그림을 준다 (초, nowS). drop: 그만둘 때 그림은 필요 없다 → GPU 로 올리지 않아, 밀린 디코드를 화면이 기다리지 않는다
+struct Lim { double floor = 0, until = 1e300; const std::atomic<int>* gen = nullptr; int g = 0; bool drop = false; bool cut() const { double n = nowS(); return n >= until || (n >= floor && gen && *gen != g); } };
 
 struct Gpu : std::enable_shared_from_this<Gpu>
 {
@@ -183,19 +188,20 @@ struct VideoReader
     std::mutex mu; int state = 0; std::string openErr; AVFrame* skipped = nullptr;
     ~VideoReader();
     bool open(GpuP g, const std::string& p, bool forceSw = false);
-    FrameP at(tick t, bool back = false);              // t(원본 시간) 에 보여야 할 프레임. 없으면 nullptr
+    const Lim* lim = nullptr; bool part = false; bool has(tick t); bool ahead(tick t) { std::unique_lock<std::mutex> l(mu, std::try_to_lock); return !l || (cur && cur->pts > t && cur->pts < t + TPS / 2); } bool scan(tick a, tick b, const std::function<int(FrameP)>& fn);   // part: 시간이 다 되어 앞의 그림을 줌
+    FrameP at(tick t, bool back = false, const Lim* l = nullptr);              // t(원본 시간) 에 보여야 할 프레임. 없으면 nullptr
     tick pos() const { return cur ? cur->pts : 0; }
     FrameP nextFrame() { std::lock_guard<std::mutex> l(mu); return dec ? decode(INT64_MIN / 2) : nullptr; }   // 처음부터 차례로 (프록시 만들기)
     bool ensure(GpuP g, const std::string& p);
 private:
     bool openDec(bool sw); FrameP decode(tick want); FrameP upload(AVFrame* f); bool seek(tick t); void keep(FrameP f, bool back); void closeDec(); FrameP step(tick want);
-    bool gotAny = false; int64_t genPts = 0; int needKey = 0;   // needKey: 첫 키프레임까지 건너뛸 조각 수
+    bool gotAny = false; tick scanEnd = -1; int64_t genPts = 0; int needKey = 0;   // needKey: 첫 키프레임까지 건너뛸 조각 수
 };
 struct ReaderPool
 {
     GpuP gpu; std::mutex mu; std::list<std::pair<int64_t, std::shared_ptr<VideoReader>>> items; uint64_t clock = 0; int cap = 6;
     std::map<std::string, int> bad;
-    std::shared_ptr<VideoReader> get(int64_t clip, const std::string& path, tick want);
+    std::shared_ptr<VideoReader> get(int64_t clip, const std::string& path, tick want); std::shared_ptr<VideoReader> peek(int64_t clip, const std::string& path);
     void clear(); void drop(const std::string& path);
 };
 bool isImagePath(const std::string& p);
@@ -236,7 +242,8 @@ struct Shader { ComPtr<ID3D11PixelShader> ps; std::string err; };
 struct FxDef { std::string id, file, body, kind; std::vector<std::pair<std::string, float>> params; int passes = 1; std::map<int, Shader> sh; std::string err; bool tried = false; };
 struct Compositor
 {
-    GpuP gpu; std::shared_ptr<ReaderPool> pool; bool useProxy = false, backHint = false; int depth = 8; bool hq = false; std::string cacheDir, fxDir;
+    GpuP gpu; std::shared_ptr<ReaderPool> pool; bool useProxy = false, backHint = false; int moving = 0; bool rough = false, mini = false; const Lim *lim = nullptr, *prepLim = nullptr;   // moving: 1 선을 옮기는 중 · 2 재생을 막 시작함. rough: 정확한 원본이 아님, mini: 훑기 그림을 씀
+    int depth = 8; bool hq = false; std::string cacheDir, fxDir;
     ComPtr<ID3D11VertexShader> vs; ComPtr<ID3D11PixelShader> psSrc, psBlend, psTrans, psYuvY, psYuvUV, psCopy, psMatte; ComPtr<ID3D11SamplerState> smp, smpWrap, smpPoint; ComPtr<ID3D11Buffer> cb, cbFx; ComPtr<ID3D11RasterizerState> rs; ComPtr<ID3D11BlendState> bsOver, bsNone;
     std::map<std::string, std::shared_ptr<FxDef>> fxs; std::map<std::string, std::pair<ComPtr<ID3D11ShaderResourceView>, int>> luts;
     std::list<std::pair<std::string, FrameP>> stills; size_t stillBytes = 0;
@@ -245,7 +252,7 @@ struct Compositor
     bool toYuv(GTex& rgba, ID3D11RenderTargetView* y, ID3D11RenderTargetView* uv, int w, int h, bool ten);
     void copyTo(GTex& src, ID3D11RenderTargetView* rtv, int tw, int th, RECT dst, uint32_t back);
     std::shared_ptr<GTex> place(FrameP f, int rot, double par, const Clip& c, tick l, int w, int h, int projH, std::shared_ptr<GTex> out);
-    void prepare(const Timeline& tl, tick t); void warm(const Timeline& tl, tick s, int only, int depth); int depthN = 0;            // 곧 나올 클립을 미리 열어 둔다
+    void prepare(const Timeline& tl, tick t, bool chase = false); void settle(const Timeline& tl, tick t, bool back, const Lim* l, int depth); void warm(const Timeline& tl, tick s, int only, int depth); int depthN = 0;            // 곧 나올 클립을 미리 열어 둔다
 private:
     std::shared_ptr<GTex> layer(const Timeline& tl, const Clip& c, tick t, int w, int h);
     FrameP frameOf(const Clip& c, tick t, int w, int h);
@@ -265,7 +272,9 @@ std::string probeJson(const std::string& path);
 int waveFile(const std::string& path, int stream, const std::string& out, ProgressFn cb, void* user);
 int keyframes(const std::string& path, std::vector<tick>& out, ProgressFn cb, void* user);
 int exportTimeline(const J& job, ProgressFn cb, void* user);
-int makeProxy(const J& job, ProgressFn cb, void* user);
+int makeProxy(const J& job, ProgressFn cb, void* user); int makeScrub(const J& job, ProgressFn cb, void* user);
+// 훑기 파일 (scrub.cpp)
+extern std::atomic<int> gLive; FrameP scrubAt(Gpu& gpu, const std::string& src, tick t); bool scrubHas(const std::string& src, tick t); bool scrubUse(const std::string& src, const std::string& file); void scrubNear(const std::string& src, tick t); double scrubShare(const std::string& src, tick a, tick b);
 int visualFile(const J& job, ProgressFn cb, void* user); int bakeFile(const J& job, ProgressFn cb, void* user); int findScenes(const J& job, ProgressFn cb, void* user);
 std::vector<std::string> encoderOrder(const std::string& codec, const std::string& want, UINT vendor); AVCodecContext* openVideoEnc(const std::string& name, int w, int h, AVRational fps, AVRational tb, const J& o, bool ten, bool global, GpuP gpu, bool d3d);
 std::string aiInfo(); int enhanceShot(const J& job); int repeatShare(const J& job, ProgressFn cb, void* user);

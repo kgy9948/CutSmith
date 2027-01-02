@@ -120,7 +120,8 @@ FrameP Compositor::frameOf(const Clip& c, tick t, int w, int h)
     if (c.type == Clip::VIDEO)
     {
         const std::string& p = useProxy && !c.proxy.empty() ? c.proxy : c.src; tick s = std::max<tick>(0, srcTime(c, t) + c.vo);
-        auto r = pool->get(c.id, p, s); if (!r) return nullptr; r->paceUs = 0; r->ready = -1; return r->at(s, c.rev != backHint);
+        if (moving) { auto q = pool->peek(c.id, p); if (!q || !q->has(s)) if (auto f = scrubAt(*gpu, c.src, s)) { rough = mini = true; return f; } }   // 선을 옮기는 동안은 작은 그림으로 바로
+        auto r = pool->get(c.id, p, s); if (!r) return nullptr; r->paceUs = 0; r->ready = -1; auto f = r->at(s, c.rev != backHint, lim); if (r->part) rough = true; return f;
     }
     char k[64]; int md = std::min(8192, std::max(w, h) * 2); snprintf(k, sizeof k, "|%d|%d", w, h); TextStyle ts; if (c.type == Clip::TITLE) { ts = c.text; ts.text = clockText(ts.text, sec(t - c.start), sec(c.dur)); if (ts.anim == 2 && !ts.wt.empty()) { double q = sec(t - c.start); int v = 0; for (size_t i = 0; i < ts.wt.size(); i++) { double a = ts.wt[i].second, z = i + 1 < ts.wt.size() ? ts.wt[i + 1].second : std::max(a + 0.05, std::min(a + 0.6, sec(c.dur))); int n0 = i ? ts.wt[i - 1].first : 0; if (q >= a) v = n0 + (int)std::lround((ts.wt[i].first - n0) * std::min(1.0, (q - a) / std::max(0.02, (z - a) * 0.85))); } ts.vis = v; } else if (ts.anim >= 3) { double q = sec(t - c.start), D = sec(c.dur), T = ts.animT > 0 ? ts.animT : std::max(0.05, std::min(0.9, D * 0.35)), p = q / T; if (ts.animO > 0) p = std::min(p, (D - q) / std::min<double>(ts.animO, D * 0.4)); ts.prog = p >= 1 ? -1.f : (float)std::max(0.0, p); } else if (ts.anim) { int n = (int)wide(ts.text).size(); double T = ts.animT > 0 ? ts.animT : std::max(0.05, sec(c.dur) * (ts.anim == 2 ? 0.92 : 0.6)); ts.vis = std::max(0, std::min(n, (int)std::floor(sec(t - c.start) / T * n + 0.0001))); if (ts.anim == 1 && ts.vis >= n) { ts.anim = 0; ts.vis = -1; } } } std::string key = c.type == Clip::IMAGE ? "i" + c.src + k : "t" + ts.key() + k;
     for (auto it = stills.begin(); it != stills.end(); ++it) if (it->first == key) { stills.splice(stills.begin(), stills, it); return stills.front().second; }
@@ -184,15 +185,15 @@ std::shared_ptr<GTex> Compositor::layer(const Timeline& tl, const Clip& c, tick 
     else
     {
         f = frameOf(c, t, w, h);
-        if (c.type == Clip::VIDEO) { const std::string& p = useProxy && !c.proxy.empty() ? c.proxy : c.src; auto r = pool->get(c.id, p, 0); if (r) rot = r->rot, par = r->par; }
+        if (c.type == Clip::VIDEO) { const std::string& p = useProxy && !c.proxy.empty() ? c.proxy : c.src; if (f && !f->up) if (auto r = pool->get(c.id, p, 0)) rot = r->rot, par = r->par; }
     }
-    if (!f) return out;
+    if (!f) return out; if (f->up) rot = 0, par = 1;
     return place(f, rot, par, c, l, w, h, tl.h, out);
 }
 std::shared_ptr<GTex> Compositor::place(FrameP f, int rot, double par, const Clip& c, tick l, int w, int h, int projH, std::shared_ptr<GTex> out)
 {
     auto* cx = gpu->ctx.Get(); if (!out) { out = rt(w, h); if (!out) return nullptr; }
-    double sw = f->w * par, sh = f->h; if (rot % 180) std::swap(sw, sh);
+    double sw = f->gw > 0 ? f->gw : f->w * par, sh = f->gh > 0 ? f->gh : f->h; if (rot % 180) std::swap(sw, sh);
     double bw, bh; int fit = c.type == Clip::TITLE ? 4 : c.fit;
     double cwf = std::max(0.01, 1.0 - c.crop[0] - c.crop[2]), chf = std::max(0.01, 1.0 - c.crop[1] - c.crop[3]);
     double k = fit == 1 ? std::max(w / (sw * cwf), h / (sh * chf)) : fit == 3 ? (double)h / projH : fit == 4 ? 1 : std::min(w / (sw * cwf), h / (sh * chf));
@@ -325,18 +326,28 @@ std::shared_ptr<GTex> Compositor::render(const Timeline& tl, tick t, int w, int 
 /// 중첩된 타임라인의 s 시각 화면을 미리 풀어 둔다
 void Compositor::warm(const Timeline& tl, tick s, int only, int depth)
 {
-    if (depth > 4) return; int vi = -1; for (auto& tr : tl.tracks) { if (tr.video) vi++; if (!tr.video || tr.hide || (only >= 0 && vi != only)) continue; for (auto& c : tr.clips) if (c.start <= s && c.end() > s) { if (c.type == Clip::SEQ && c.seq) warm(*c.seq, srcTime(c, s), c.angle, depth + 1); else if (c.type == Clip::VIDEO) { const std::string& p = useProxy && !c.proxy.empty() ? c.proxy : c.src; tick q = std::max<tick>(0, srcTime(c, s)); auto r = pool->get(c.id, p, q); if (r && r->ready != q) { r->at(q, c.rev); r->ready = q; } } break; } }
+    if (depth > 4) return; int vi = -1; for (auto& tr : tl.tracks) { if (tr.video) vi++; if (!tr.video || tr.hide || (only >= 0 && vi != only)) continue; for (auto& c : tr.clips) if (c.start <= s && c.end() > s) { if (c.type == Clip::SEQ && c.seq) warm(*c.seq, srcTime(c, s), c.angle, depth + 1); else if (c.type == Clip::VIDEO) { const std::string& p = useProxy && !c.proxy.empty() ? c.proxy : c.src; tick q = std::max<tick>(0, srcTime(c, s)); auto r = pool->get(c.id, p, q); if (r && r->ready != q) { r->at(q, c.rev, prepLim); if (!r->part) r->ready = q; } } break; } }
 }
-void Compositor::prepare(const Timeline& tl, tick t)
+/// t 에 보일 원본의 장을 모두 풀어 둔다 (화면을 그리는 스레드는 그동안 작은 그림을 보인다)
+void Compositor::settle(const Timeline& tl, tick t, bool back, const Lim* l, int depth)
+{
+    if (depth > 6) return; for (auto& tr : tl.tracks) { if (!tr.video || tr.hide) continue; for (auto& c : tr.clips)
+    {
+        if (l->cut()) return; tick m = TPS / 1000 + std::max(c.tin.dur, c.tout.dur) / 2; for (auto& n : tr.clips) if (n.start == c.end()) m = std::max(m, n.tin.dur / 2); if (c.start - m > t || c.end() + m <= t) continue; if (c.type == Clip::SEQ && c.seq) { settle(*c.seq, std::max<tick>(0, srcTime(c, t)), back, l, depth + 1); continue; } if (c.type != Clip::VIDEO) continue;
+        const std::string& p = useProxy && !c.proxy.empty() ? c.proxy : c.src; tick s = std::max<tick>(0, srcTime(c, t) + c.vo); auto r = pool->get(c.id, p, s); if (r && !r->has(s)) { r->paceUs = 0; r->at(s, c.rev != back, l); }
+    } }
+}
+void Compositor::prepare(const Timeline& tl, tick t, bool chase)
 {
     for (auto& tr : tl.tracks)
     {
         if (!tr.video || tr.hide) continue; auto& cs = tr.clips; size_t i = std::upper_bound(cs.begin(), cs.end(), t, [](tick a, const Clip& b) { return a < b.start; }) - cs.begin();
         if (i > 0 && cs[i - 1].type == Clip::SEQ && cs[i - 1].seq && t < cs[i - 1].end()) prepare(*cs[i - 1].seq, srcTime(cs[i - 1], t));
         if (i < cs.size() && cs[i].type == Clip::SEQ && cs[i].seq && cs[i].start - t < TPS * 3 / 2) { bool same = i > 0 && cs[i - 1].type == Clip::SEQ && cs[i - 1].seqId == cs[i].seqId && cs[i - 1].angle == cs[i].angle; if (!same) warm(*cs[i].seq, srcTime(cs[i], cs[i].start), cs[i].angle, 0); }
+        if (chase && i > 0 && cs[i - 1].type == Clip::VIDEO && t < cs[i - 1].end() && !cs[i - 1].rev) { const Clip& c = cs[i - 1]; const std::string& p = useProxy && !c.proxy.empty() ? c.proxy : c.src; tick s = std::max<tick>(0, srcTime(c, t) + c.vo); if (scrubHas(c.src, s)) { auto r = pool->get(c.id, p, s); if (r && !r->has(s) && !r->ahead(s)) r->at(s + (tick)(TPS * 0.12 * c.speed), false, prepLim); } }   // 재생을 막 시작해 훑기 그림을 보이는 동안 원본이 따라잡게
         if (i >= cs.size() || cs[i].type != Clip::VIDEO) continue; const Clip& c = cs[i]; tick lead = c.start - c.tin.dur / 2; if (lead - t > TPS * 2) continue;
         if (i > 0) { const Clip& q = cs[i - 1]; if (q.type == Clip::VIDEO && q.src == c.src && q.end() == c.start && !c.tin.dur && !c.rev && !q.rev && q.speed == c.speed && std::llabs(q.in + (tick)(q.dur * q.speed) - c.in) < TPS / 50) continue; }
-        const std::string& p = useProxy && !c.proxy.empty() ? c.proxy : c.src; tick s = std::max<tick>(0, srcTime(c, c.start - c.tin.dur / 2)); auto r = pool->get(c.id, p, s); if (!r) continue; if (r->ready == s) continue; double left = sec(lead - t) * 0.6; r->paceUs = (int)std::max(0.0, std::min(12000.0, left * 1e6 / r->framesTo(s))); r->at(s, c.rev); r->paceUs = 0; r->ready = s;
+        const std::string& p = useProxy && !c.proxy.empty() ? c.proxy : c.src; tick s = std::max<tick>(0, srcTime(c, c.start - c.tin.dur / 2)); auto r = pool->get(c.id, p, s); if (!r) continue; if (r->ready == s) continue; double left = sec(lead - t) * 0.6; r->paceUs = (int)std::max(0.0, std::min(12000.0, left * 1e6 / r->framesTo(s))); r->at(s, c.rev, prepLim); r->paceUs = 0; if (!r->part) r->ready = s;
     }
 }
 bool Compositor::toYuv(GTex& s, ID3D11RenderTargetView* y, ID3D11RenderTargetView* uv, int w, int h, bool ten)

@@ -45,7 +45,8 @@ namespace EditNow
     public static class FxCat
     {
         static List<FxDef> _all; public static string Builtin => Path.Combine(Kit.ExeDir, "effects"); public static string UserDir => Path.Combine(Kit.DataDir, "effects");
-        public static List<FxDef> All { get { if (_all == null) Reload(); return _all; } }   // v- 로 시작하는 것은 보기 전용(화면 보조)이라 목록에 넣지 않는다
+        static readonly object Mu = new object(); public static List<FxDef> All { get { var a = _all; if (a != null) return a; lock (Mu) { if (_all == null) Reload(); return _all; } } } /// <summary>창이 뜬 뒤 뒤에서 미리 읽어 둔다 (처음 효과를 넣을 때 1초쯤 멈추던 것)</summary>
+        public static void Warm() { System.Threading.ThreadPool.QueueUserWorkItem(_ => { try { var n = All.Count; } catch { } }); }   // v- 로 시작하는 것은 보기 전용(화면 보조)이라 목록에 넣지 않는다
         public static void Reload() { var l = new List<FxDef>(); foreach (var d in new[] { Builtin, UserDir }) if (Directory.Exists(d)) foreach (var f in Directory.GetFiles(d, "*.enfx").OrderBy(x => x)) try { var x = FxDef.Read(f); if (x.Id.StartsWith("v-")) continue; x.User = d == UserDir; if (l.All(y => y.Id != x.Id)) l.Add(x); } catch (Exception e) { Kit.Log("효과 " + f + ": " + e.Message); } _all = l; }
         public static FxDef Get(string id) => All.FirstOrDefault(x => x.Id == id);
         static readonly string[] Ord = { "t-dissolve", "t-black", "t-white", "t-wipe", "t-push", "t-slide", "t-zoom", "t-blur", "t-circle" };

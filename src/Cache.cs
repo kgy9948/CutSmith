@@ -117,7 +117,7 @@ namespace EditNow
         {
             if (cap < 0) cap = (long)Prefs.ThumbMB << 20; lock (_mem) while (_memBytes > cap && _lru.Last != null) { var n = _lru.Last; _lru.RemoveLast(); _mem.Remove(n.Value.Key); _memBytes -= n.Value.Bytes; n.Value.B.Dispose(); }
         }
-        static int _nt; static void Notify() { if (Interlocked.Exchange(ref _nt, 1) == 1) return; ThreadPool.QueueUserWorkItem(_ => { Thread.Sleep(40); Interlocked.Exchange(ref _nt, 0); Updated?.Invoke(); }); }
+        public static void Ping() => Notify(); static int _nt; static void Notify() { if (Interlocked.Exchange(ref _nt, 1) == 1) return; ThreadPool.QueueUserWorkItem(_ => { Thread.Sleep(40); Interlocked.Exchange(ref _nt, 0); Updated?.Invoke(); }); }
 
         // ── 파형 · 키프레임 (한 줄로 차례차례) ──
         static readonly LinkedList<KeyValuePair<string, Action>> _jobs = new LinkedList<KeyValuePair<string, Action>>(); static readonly HashSet<string> _jobKeys = new HashSet<string>(); static Thread _jw; public static volatile string Busy = ""; public static volatile int BusyPct; static volatile bool _quit;
@@ -190,8 +190,8 @@ namespace EditNow
         public static bool ProxyBusy { get { lock (_pq) return _pq.Any(j => j.Error == null); } }
 
         // ── 정리 ──
-        public static long DiskBytes() { try { return new DirectoryInfo(Dir).GetFiles().Sum(f => f.Length); } catch { return 0; } }
-        public static void Clear() { lock (_packs) _packs.Clear(); foreach (var f in Directory.GetFiles(Dir)) try { File.Delete(f); } catch { } lock (Mu) _proxy.Clear(); lock (_wave) _wave.Clear(); lock (_kf) _kf.Clear(); ProxyChanged?.Invoke(); }
+        public static long DiskBytes() { try { return new DirectoryInfo(Dir).GetFiles().Sum(f => f.Length) + Scrub.Bytes(); } catch { return 0; } }
+        public static void Clear() { Scrub.Clear(); lock (_packs) _packs.Clear(); foreach (var f in Directory.GetFiles(Dir)) try { File.Delete(f); } catch { } lock (Mu) _proxy.Clear(); lock (_wave) _wave.Clear(); lock (_kf) _kf.Clear(); ProxyChanged?.Invoke(); }
         /// <summary>상한을 넘으면 오래 안 쓴 것부터 지운다</summary>
         public static void TrimDisk(IEnumerable<string> keep = null)
         {

@@ -141,7 +141,7 @@ FrameP VideoReader::decode(tick want)
             if (hw && !gotAny && frm->format != AV_PIX_FMT_D3D11) { logf("%s: 하드웨어 디코드 미지원 형식 → 소프트웨어", path.c_str()); av_frame_unref(frm); if (!openDec(true)) return nullptr; av_seek_frame(fmt, si, st->start_time == AV_NOPTS_VALUE ? 0 : st->start_time, AVSEEK_FLAG_BACKWARD); return want > TPS / 2 && seek(want) ? decode(want) : decode(want); }
             gotAny = true; gCnt.decoded++;
             int64_t ts = frm->best_effort_timestamp; tick p = ts == AV_NOPTS_VALUE ? genPts : av_rescale_q(ts, st->time_base, TB_TICK) - startT; tick d = frm->duration > 0 ? av_rescale_q(frm->duration, st->time_base, TB_TICK) : frameDur; if (d <= 0 || d > TPS * 10) d = frameDur; genPts = p + d;
-            if (p + d + TPS / 1000 < want) { if (!skipped) skipped = av_frame_alloc(); av_frame_unref(skipped); av_frame_move_ref(skipped, frm); skipped->opaque = nullptr; skipped->pts = p; skipped->duration = d; if (int us = paceUs) std::this_thread::sleep_for(std::chrono::microseconds(us)); continue; }
+            if (p + d + TPS / 1000 < want) { if (!skipped) skipped = av_frame_alloc(); av_frame_unref(skipped); av_frame_move_ref(skipped, frm); skipped->opaque = nullptr; skipped->pts = p; skipped->duration = d; if (int us = paceUs) std::this_thread::sleep_for(std::chrono::microseconds(us)); if (lim && lim->cut()) { part = true; return nullptr; } continue; }
             FrameP o = upload(frm); av_frame_unref(frm); if (!o) return nullptr; o->pts = p; o->dur = d; return o;
         }
         if (r == AVERROR_EOF) { eof = true; return nullptr; }
@@ -178,9 +178,20 @@ void VideoReader::keep(FrameP f, bool back)
     hist.push_back(f); histBytes += f->g->bytes; size_t cap = back ? gOpts.frameCache : std::min<size_t>(gOpts.frameCache, f->g->bytes * 4);
     while (hist.size() > 1 && histBytes > cap) { histBytes -= hist.front()->g->bytes; hist.pop_front(); }
 }
-FrameP VideoReader::at(tick t, bool back)
+/// 오래 풀지 않고 t 의 그림을 줄 수 있나 (다른 스레드가 쓰는 중이면 아니라고 한다)
+bool VideoReader::has(tick t)
 {
-    std::lock_guard<std::mutex> l(mu); if (state == 2 || !dec) return nullptr; if (t < 0) t = 0; const tick eps = TPS / 1000;
+    std::unique_lock<std::mutex> l(mu, std::try_to_lock); if (!l || state != 1 || !dec || !cur) return false; const tick eps = TPS / 1000; if (!hist.empty() && t + eps >= hist.front()->pts && t <= cur->pts) return true; if (t + eps < cur->pts) return false; return eof || t <= cur->pts + 8 * frameDur || (next && t < next->pts);
+}
+/// [a, b) 의 그림을 차례로 (훑기 파일 만들기). 이어지는 구간이면 다시 찾지 않는다
+bool VideoReader::scan(tick a, tick b, const std::function<int(FrameP)>& fn)
+{
+    std::lock_guard<std::mutex> l(mu); if (!dec) return false; FrameP f; if (scanEnd == a && next) f = next; else if (!seek(a)) return false; next = nullptr; scanEnd = -1;
+    for (;;) { if (!f) f = decode(a); if (!f) return true; if (f->pts >= b) { next = f; scanEnd = b; return true; } if (fn(f)) return false; f = nullptr; }
+}
+FrameP VideoReader::at(tick t, bool back, const Lim* lm)
+{
+    std::lock_guard<std::mutex> l(mu); lim = lm; part = false; struct Off { const Lim*& p; ~Off() { p = nullptr; } } off{lim}; if (state == 2 || !dec) return nullptr; if (t < 0) t = 0; const tick eps = TPS / 1000;
     if (!hist.empty() && t + eps < hist.back()->pts) for (auto it = hist.rbegin(); it != hist.rend(); ++it) if ((*it)->pts <= t + eps) return *it;
     bool sk = !cur && !eof && t > 2 * frameDur; if (cur && t + eps < cur->pts) sk = true;
     if (cur && !eof && t > cur->pts + TPS / 4)   // 멀리 앞으로: 그 사이에 키프레임이 있으면 건너뛰는 편이 빠르다
@@ -196,7 +207,7 @@ FrameP VideoReader::at(tick t, bool back)
         for (int a = 0; a < 5; a++)
         {
             if (sk || a) seek(want - backoff[a]);
-            next = decode(want);
+            next = decode(want); if (part && lim && lim->drop) return nullptr;
             if (!next && skipped && skipped->buf[0]) { tick p = skipped->pts, d = skipped->duration; next = upload(skipped); if (next) { next->pts = p; next->dur = d; } av_frame_unref(skipped); }
             if (!next) { if (a < 4 && t > 0) { sk = true; continue; } return nullptr; }
             if (next->pts <= want + eps || want <= 0) break;
@@ -209,7 +220,7 @@ FrameP VideoReader::at(tick t, bool back)
     // 다음 프레임이 t 이하인 동안 앞으로
     for (;;)
     {
-        if (!next && !eof) next = decode(back ? want : t);
+        if (!next && !eof && !part) { if (lim && lim->cut()) { part = true; break; } next = decode(back ? want : t); if (part && lim && lim->drop) return cur; }
         if (!next && skipped && skipped->buf[0]) { tick p = skipped->pts, d = skipped->duration; if (!cur || p > cur->pts) { FrameP s = upload(skipped); if (s) { s->pts = p; s->dur = d; cur = s; keep(s, back); } } av_frame_unref(skipped); }
         if (!next) break;
         if (next->pts > t + eps)
@@ -220,9 +231,11 @@ FrameP VideoReader::at(tick t, bool back)
         if (skipped) av_frame_unref(skipped);
         cur = next; keep(cur, back); next = nullptr;
     }
+    if (part && cur && cur->pts + std::max(cur->dur, frameDur) > t) part = false;   // 시간은 다 되었지만 이미 그 그림
     if (back) for (auto it = hist.rbegin(); it != hist.rend(); ++it) if ((*it)->pts <= t + eps) return *it;
     return cur;
 }
+std::shared_ptr<VideoReader> ReaderPool::peek(int64_t clip, const std::string& path) { std::lock_guard<std::mutex> l(mu); for (auto& i : items) if (i.first == clip && i.second->path == path) { i.second->used = clock; return i.second; } return nullptr; }
 std::shared_ptr<VideoReader> ReaderPool::get(int64_t clip, const std::string& path, tick want)
 {
     std::list<std::shared_ptr<VideoReader>> dead; std::shared_ptr<VideoReader> r;

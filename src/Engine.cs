@@ -30,6 +30,7 @@ namespace EditNow
 #endif
         [DllImport(D)] public static extern int en_timeline(IntPtr h, [MarshalAs(U8)] string json);
         [DllImport(D)] public static extern void en_seek(IntPtr h, long t);
+        [DllImport(D)] public static extern int en_scrub([MarshalAs(U8)] string src, [MarshalAs(U8)] string file); [DllImport(D)] public static extern void en_scrub_near([MarshalAs(U8)] string src, long t); [DllImport(D)] public static extern double en_scrub_share([MarshalAs(U8)] string src, long a, long b); [DllImport(D)] public static extern int en_shown(IntPtr h, out long pos, out double at, out int kind);
         [DllImport(D)] public static extern void en_play(IntPtr h, double rate);
         [DllImport(D)] public static extern void en_pause(IntPtr h);
         [DllImport(D)] public static extern void en_loop(IntPtr h, long a, long b);

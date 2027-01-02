@@ -1,5 +1,34 @@
 # Changelog
 
+## 1.17.1 (2027-01-02) — 선을 옮기면 화면이 바로 따라옵니다 · The picture follows the playhead at once
+**선 옮기기가 빨라졌습니다.** 화면 녹화처럼 키프레임이 드문 영상은 선을 옮길 때마다 앞쪽부터 다시 풀어야 해서 화면이 한참 늦게 따라왔습니다
+- 선을 움직이는 동안은 미리 만들어 둔 작은 그림을 바로 보여 주고, 멈추면 원본 화면으로 바뀝니다. 작은 그림도 정확히 그 장입니다
+- 작은 그림은 타임라인에 쓴 부분만, 지금 선에서 가까운 데부터 뒤에서 조용히 만듭니다(앞뒤 10분까지). 만든 만큼 곧바로 쓰고, 재생하거나 내보내는 동안에는 쉽니다
+- 아직 만들지 못한 곳도 0.03초쯤 안에 가까운 장면부터 보이고, 새 자리로 옮기면 하던 일을 바로 그만둡니다
+- 잰 값 (1080p 60프레임 5분 게임 녹화, 키프레임 2~5초마다, Radeon RX 6800):
+
+| | 1.17.0 | 1.17.1 |
+|---|---|---|
+| 뒤로 끌 때 보이는 그림 | 1초에 5~8장 | 1초에 95~101장 |
+| 앞으로 끌 때 | 1초에 9~47장 | 1초에 96~103장 |
+| 눌러 옮긴 뒤 그 장이 나올 때까지 | 보통 80, 길면 188 ms | 보통 14, 길면 17 ms |
+
+- **어디에 두나**: Windows 가 든 드라이브를 피해, 20 GB 넘게 남은 다른 드라이브의 `CutSmith Cache` 폴더에 둡니다(SSD 먼저). 그런 드라이브가 없으면 캐시 폴더입니다. 5분에 110~170 MB 쯤이고, 정해 둔 상한(기본 4 GB)을 넘거나 30일 동안 안 쓰면 오래된 것부터 지웁니다. 설정 › 미리보기 · 메모리에서 자리를 보고, 지우고, 끌 수 있습니다
+- 내보낸 결과는 그대로입니다. 재생과 내보내기, 장면 캡처는 언제나 원본(또는 고른 프록시)을 씁니다
+- **프록시 만들기** 를 타임라인의 클립을 오른쪽 클릭해도 할 수 있습니다
+- 처음 효과를 넣을 때 1초쯤 멈추던 것을 줄였습니다
+
+---
+**Moving the playhead is fast now.** Recordings with few key frames had to be decoded again from far back every time the playhead moved, so the picture lagged behind
+- While the playhead moves you see small pictures prepared beforehand; when it stops, the original picture takes their place. The small picture is exactly the same frame
+- They are made quietly in the background, only for the parts on the timeline and starting near the playhead (up to 10 minutes each way). Each part is used as soon as it is ready, and the work rests during playback and export
+- Where none exist yet, a nearby picture shows within about 0.03 seconds, and older work is dropped as soon as the playhead moves on
+- Measured (5 minutes of 1080p 60 fps game recording, a key frame every 2 to 5 seconds, Radeon RX 6800): dragging backwards 5 to 8 pictures per second before, 95 to 101 now; forwards 9 to 47 before, 96 to 103 now; the exact frame after a click 80 ms typical and 188 ms at worst before, 14 and 17 ms now
+- **Where they are kept**: in a `CutSmith Cache` folder on a drive other than the Windows drive with more than 20 GB free (SSD first), or in the cache folder if there is none. About 110 to 170 MB for 5 minutes. The oldest go when the limit (4 GB by default) is passed or after 30 days without use. Settings › Preview and memory shows the place and lets you delete them or turn them off
+- Exported results do not change. Playback, export and captures always use the original (or the proxy you chose)
+- **Create proxy** is now also in the right-click menu of a clip on the timeline
+- The pause of about a second when adding the first effect is shorter
+
 ## 1.17.0 (2027-01-01) — 화질 · 프레임 올리기 · 가변 프레임 · Better picture, more frames, variable frame rate
 **화질 · 프레임 올리기** (미디어나 클립을 오른쪽 클릭 › 화질 · 프레임 올리기…)
 - **좋게 (AI)**: 2배 · 4배로 키우면서 압축 얼룩을 지우고 윤곽을 다시 그립니다. 사이 장면을 만들어 30 → 60 fps 처럼 부드럽게도 합니다. 크기는 그대로 두고 얼룩만 지울 수도 있습니다

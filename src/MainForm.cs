@@ -38,13 +38,13 @@ namespace EditNow
         static Rectangle _bounds;
         public MainForm()
         {
-            Cache.Again();
+            Cache.Again(); Scrub.Again();
             Keymap.Load(); _ed0 = E.Edition; T.DpiScale = T.FormScale(this); var t = T.Cur; Text = "CutSmith"; try { Icon = Icon.ExtractAssociatedIcon(Kit.ExePath); } catch { } var wa = Screen.FromPoint(Cursor.Position).WorkingArea; ClientSize = new Size(Math.Min(T.Dpi(1320), wa.Width - 40), Math.Min(T.Dpi(840), wa.Height - 40)); MinimumSize = new Size(Math.Min(T.Dpi(980), wa.Width - 40), Math.Min(T.Dpi(620), wa.Height - 40)); StartPosition = FormStartPosition.CenterScreen; KeyPreview = true; AllowDrop = true;
             Padding = new Padding(0, TitleH, 0, 0); LoadLay(); if (!_bounds.IsEmpty) { StartPosition = FormStartPosition.Manual; Bounds = _bounds; } SuspendLayout(); E.OpenPlayer();
             Parts(); ResumeLayout(false); PlaceTop(); _ins.RailLeft(Lay.Swap); PlaceLeft(); _tl.RowScale = Lay.RowV / 100.0; _tl.RowChanged = v => { Lay.RowV = (int)Math.Round(v * 100); SaveLay(); }; Place();
             E.Changed += OnEd; E.SelChanged += OnSel; E.Notice += Note; Updater.StateChanged += OnUpd; Kit.RebuildRequested += OnRebuild; FormClosed += (s, e) => { E.Changed -= OnEd; E.SelChanged -= OnSel; E.Notice -= Note; Updater.StateChanged -= OnUpd; Kit.RebuildRequested -= OnRebuild; _tick.Dispose(); _coT?.Dispose(); E.Did -= OnDid; E.Changed -= RailTabs; }; OnEd(); _tick.Tick += (s, e) => Tick(); _tick.Start();
             Shown += (s, e) => { NowBoot.Play(this); if (KeyNow() != _layKey) { LoadLay(); Relay(); } if (Lay.Pop) PopOut(true); Moved_(); };
-            Shown += async (s, e) => { _pv.Attach(); await System.Threading.Tasks.Task.Delay(300); if (IsDisposed) return; if (E.Player == IntPtr.Zero && !DevShot.On) Dialogs.Error(this, I18n.T("영상 엔진을 시작하지 못했습니다.") + "\n\n" + (En.LoadError ?? "")); if (!DevShot.On) Welcome(); await System.Threading.Tasks.Task.Delay(1500); if (IsDisposed || DevShot.On) return; Hw.Start(); Cache.TrimDisk(E.P.Media.Select(m => m.Path)); Ed.SweepStills(); await Updater.CheckAsync(false); };
+            Shown += async (s, e) => { _pv.Attach(); FxCat.Warm(); await System.Threading.Tasks.Task.Delay(300); if (IsDisposed) return; if (E.Player == IntPtr.Zero && !DevShot.On) Dialogs.Error(this, I18n.T("영상 엔진을 시작하지 못했습니다.") + "\n\n" + (En.LoadError ?? "")); if (!DevShot.On) Welcome(); await System.Threading.Tasks.Task.Delay(1500); if (IsDisposed || DevShot.On) return; Hw.Start(); Cache.TrimDisk(E.P.Media.Select(m => m.Path)); Ed.SweepStills(); await Updater.CheckAsync(false); };
         }
         /// <summary>창 안의 것을 모두 만든다. 처음 한 번, 그리고 테마 · 언어 · 배율이 바뀌었을 때 같은 창 안에서 다시 (InPlace.cs)</summary>
         void Parts()
@@ -75,9 +75,9 @@ namespace EditNow
         // 재생이 계속 끊기면 한 번만 프록시를 권한다
         int _hv0; DateTime _hvAt; bool _hvSaid;
         void HeavyHint() { if (_hvSaid || !E.Playing || E.Rate != 1) { _hvAt = DateTime.MinValue; return; } if (_hvAt == DateTime.MinValue) { _hvAt = DateTime.UtcNow; En.en_state(E.Player, out var a); _hv0 = a.Dropped; return; } double s = (DateTime.UtcNow - _hvAt).TotalSeconds; if (s < 3) return; En.en_state(E.Player, out var b); E.PeakL = Math.Max(E.PeakL, b.L); E.PeakR = Math.Max(E.PeakR, b.R); int d = b.Dropped - _hv0; _hv0 = b.Dropped; _hvAt = DateTime.UtcNow; if (d > s * E.P.Fn / E.P.Fd * .3 && E.P.Media.Any(m => m.Kind == "video" && m.H > Prefs.ProxyH && Cache.ProxyOf(m) == null)) { _hvSaid = true; Note(I18n.T("이 PC 에는 무거운 화면이라 끊깁니다. 미디어 목록에서 오른쪽 클릭 › 프록시 만들기를 하면 부드러워집니다. 결과물은 원본으로 만듭니다.")); } }
-        void Tick()
+        int _scT; void Tick()
         {
-            if (_late && _idle % 20 == 0) RebuildHere(); E.Poll(); HeavyHint(); Cache.Hold = E.Playing; Levels.Poll(E); _tl.Tick(); if (_note.Visible && DateTime.UtcNow > _noteAt) _note.Visible = false; if (E.Playing || !ContainsFocus) { if (E.Playing) _idle = 0; } if (++_idle == 60 * 45 && E.Player != IntPtr.Zero && !E.Playing) En.en_trim(E.Player);   // 45초 쉬면 디코더와 텍스처를 놓아 준다
+            if (_late && _idle % 20 == 0) RebuildHere(); E.Poll(); HeavyHint(); Cache.Hold = E.Playing; if (++_scT % 20 == 0) Scrub.Tick(E); Levels.Poll(E); _tl.Tick(); if (_note.Visible && DateTime.UtcNow > _noteAt) _note.Visible = false; if (E.Playing || !ContainsFocus) { if (E.Playing) _idle = 0; } if (++_idle == 60 * 45 && E.Player != IntPtr.Zero && !E.Playing) En.en_trim(E.Player);   // 45초 쉬면 디코더와 텍스처를 놓아 준다
             if (_idle % 60 == 0) AutoSave.Tick(E);
         }
         void OnUpd() { if (InvokeRequired) { try { BeginInvoke(new Action(OnUpd)); } catch { } return; } if (IsDisposed || Updater.Pending == null) return; Note(I18n.F(Updater.AutoInstall ? "새 버전 v{0} 를 받아 두었습니다. 창을 닫으면 설치됩니다." : "새 버전 v{0} 를 받아 두었습니다. 도구 › 업데이트에서 설치할 수 있습니다.", Updater.Pending.VerText)); }
@@ -117,7 +117,7 @@ namespace EditNow
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             if (!_rebuild && e.CloseReason == CloseReason.UserClosing && !DevShot.On) { if (Queue.Running && !Dialogs.Confirm(this, "내보내기 대기열이 아직 끝나지 않았습니다. 닫으면 멈춥니다. 닫을까요?", "닫기")) { e.Cancel = true; return; } if (!Leave()) { e.Cancel = true; return; } } base.OnFormClosing(e); if (e.Cancel) return; if (e.CloseReason == CloseReason.WindowsShutDown && !_rebuild) { if (Unsaved) AutoSave.Now(E); return; }   // 다른 앱이 종료를 막으면 계속 써야 하므로 여기서는 담아 두기만
-            _closing = true; if (_rebuild) return; _tick.Stop(); E.Pause(); if (e.CloseReason != CloseReason.UserClosing && Unsaved && !DevShot.On) AutoSave.Now(E); else AutoSave.Clear(); Queue.Quit(); Cache.Quit(); if (E.Player != IntPtr.Zero) { En.en_close(E.Player); E.Player = IntPtr.Zero; } if (e.CloseReason == CloseReason.UserClosing && !Kit.Relaunching && Updater.Pending != null && Updater.AutoInstall && !DevShot.On) Updater.ApplyPending(false);
+            _closing = true; if (_rebuild) return; _tick.Stop(); E.Pause(); if (e.CloseReason != CloseReason.UserClosing && Unsaved && !DevShot.On) AutoSave.Now(E); else AutoSave.Clear(); Queue.Quit(); Scrub.Quit(); Cache.Quit(); if (E.Player != IntPtr.Zero) { En.en_close(E.Player); E.Player = IntPtr.Zero; } if (e.CloseReason == CloseReason.UserClosing && !Kit.Relaunching && Updater.Pending != null && Updater.AutoInstall && !DevShot.On) Updater.ApplyPending(false);
         }
 
         // ── 메뉴 ──

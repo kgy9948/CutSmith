@@ -249,6 +249,11 @@ AMD AMF (전용 디코더)	AMD AMF (dedicated decoder)
 지금 CutSmith 가 쓰는 메모리 {0}	CutSmith is using {0} of memory now
 디스크 캐시	Disk cache
 썸네일 · 파형 · 프록시	Thumbnails · waveforms · proxies
+썸네일 · 파형 · 프록시. 선을 옮길 때 쓰는 그림도 따로 이만큼까지만 둡니다	Thumbnails · waveforms · proxies. Playhead pictures get the same limit again
+작은 그림 {0} · {1}	Small pictures {0} · {1}
+선을 옮길 때 쓸 작은 그림을 미리 만들기	Prepare small pictures for moving the playhead
+타임라인에 쓴 부분만 뒤에서 조용히 만듭니다. 선을 멈추면 원본 화면으로 바뀝니다	Made quietly in the background, only for the parts on the timeline. When the playhead stops you see the original again
+빨리 넘겨 보게 준비 중 {0}%	Preparing for quick scrubbing {0}%
 상한	Limit
 지금 {0}	Now {0}
 비우기	Clear
