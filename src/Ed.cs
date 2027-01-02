@@ -83,14 +83,20 @@ namespace EditNow
             long d = m.Still != null ? StillLen : m.Kind == "image" ? En.TPS * 5 : m.Dur; d = P.FrameT(Math.Max(1, P.FrameAt(d + P.Frame / 50))); return new Clip { Id = P.NextId++, Type = m.Kind, Media = m.Id, Name = StillName(m), Dur = d };
         }
         /// <summary>여러 파일을 한 번에. at = 본편의 몇 번째 자리에 넣을지 (-1 = 끝, -2 = 미디어에만)</summary>
-        public List<string> AddFiles(IEnumerable<string> files, int at = -1)
+        public List<string> AddFiles(IEnumerable<string> files, int at = -1, long lead = 0)
         {
             var errs = new List<string>(); var ms = new List<Media>(); foreach (var f in files) { var m = Import(f, out string e); if (m == null) errs.Add(e); else ms.Add(m); } if (ms.Count == 0) return errs;
-            Do("가져오기", () => { if (at == -2) return; PutMedia(ms, at); }); return errs;
+            Do("가져오기", () => { if (at == -2) return; PutMedia(ms, at, lead); }); return errs;
         }
-        public void PutMedia(List<Media> ms, int at)
+        public void PutMedia(List<Media> ms, int at, long lead = 0)
         {
-            var vis = ms.Where(m => m.Video).Select(NewClip).ToList(); if (vis.Count > 0) InsertMain(vis, at < 0 ? P.Main.Clips.Count : at); var au = ms.Where(m => !m.Video).ToList(); foreach (var m in au) PutFree(NewClip(m), _now); Fresh.AddRange(vis.Select(c => c.Id));
+            var vis = ms.Where(m => m.Video).Select(NewClip).ToList(); if (lead > 0 && P.Main.Clips.Count == 0 && !P.Main.Lock && vis.Count > 0 && P.Snap(lead) > 0)
+            {
+                P.Main.Clips.Add(Blank(P.Snap(lead)));
+                Pack();
+                at = 1;
+            }
+            if (vis.Count > 0) InsertMain(vis, at < 0 ? P.Main.Clips.Count : at); var au = ms.Where(m => !m.Video).ToList(); foreach (var m in au) PutFree(NewClip(m), lead > 0 ? P.Snap(lead) : _now); Fresh.AddRange(vis.Select(c => c.Id));
             Sel.Clear(); foreach (var c in vis) Sel.Add(c.Id); SelChanged?.Invoke();
         }
         public void RemoveMedia(IEnumerable<Media> ms) { var ids = new HashSet<int>(ms.Select(m => m.Id)); Do("미디어 제거", () => { foreach (var t in P.Tracks) { bool main = t == P.Main; foreach (var c in t.Clips.Where(c => ids.Contains(c.Media)).ToList()) if (main) RemoveMain(c); else t.Clips.Remove(c); } foreach (var q in P.Seqs.Where(q => q != P.Cur)) foreach (var t in q.Tracks) if (t.Clips.RemoveAll(c => ids.Contains(c.Media)) > 0 && t == q.Main) { long z = 0; foreach (var c in t.Clips) { c.Start = z; z += c.Dur; } } foreach (var c in P.Seqs.SelectMany(q => q.Clips)) c.Takes?.RemoveAll(k => ids.Contains(k.Media)); P.Media.RemoveAll(m => ids.Contains(m.Id)); DropRefs(); }); foreach (var m in ms) if (Player != IntPtr.Zero) En.en_forget(Player, m.Path); }
@@ -123,6 +129,21 @@ namespace EditNow
         public bool Split(bool all = false)
         {
             long at = P.Snap(_now); var ts = P.Tracks.Where(t => !t.Lock && t.At(at) is Clip c && at > c.Start && at < c.End).ToList(); var s = ts.Where(t => Sel.Contains(t.At(at).Id)).ToList(); if (!all) ts = s.Count > 0 ? s : ts.Contains(P.Main) ? new List<Track> { P.Main } : ts; if (ts.Count == 0) { Say(I18n.T("지금 선이 클립 사이에 있어 나눌 것이 없습니다.")); return false; }
+            if (LinkSound)
+            {
+                foreach (var track in ts.ToArray())
+                {
+                    var pair = SoundPair(track.At(at));
+                    if (pair == null) continue;
+                    if (pair.Any(x => TrackOf(x).Lock))
+                    {
+                        Say(I18n.T("연결된 트랙이 잠겨 있습니다."));
+                        return false;
+                    }
+                    foreach (var x in pair)
+                        if (!ts.Contains(TrackOf(x))) ts.Insert(0, TrackOf(x));
+                }
+            }
             Clip last = null; Do("나누기", () => { foreach (var t in ts) last = SplitAt(t, at); }); Select(last.Id); return true;
         }
         Track SelTrackAtNow(long at) { foreach (var t in P.Tracks) if (t != P.Main && !t.Lock) { var c = t.At(at); if (c != null && Sel.Contains(c.Id)) return t; } return P.Main; }
@@ -146,6 +167,24 @@ namespace EditNow
         }
         /// <summary>비어 버린 덧붙임 트랙은 지운다</summary>
         void DropEmpty() { P.Tracks.RemoveAll(t => t != P.Main && t.Clips.Count == 0 && !t.Lock && t.Name == "" && !t.Dsp.On && t.Vol.V == 1); }
+        public void PlaceMain(Clip clip, long start)
+        {
+            var m = P.Main.Clips;
+            int i = m.IndexOf(clip);
+            if (P.Main.Lock || i < 0 || IsBlank(clip)) return;
+            int gap = i;
+            while (gap > 0 && IsBlank(m[gap - 1])) gap--;
+            long anchor = gap == 0 ? 0 : m[gap - 1].End;
+            start = Math.Max(anchor, P.Snap(start));
+            if (start == clip.Start) return;
+            Do("본편 클립 이동", () =>
+            {
+                foreach (var b in m.Skip(gap).Take(i - gap)) Sel.Remove(b.Id);
+                m.RemoveRange(gap, i - gap);
+                if (start > anchor) m.Insert(gap, Blank(start - anchor));
+                Pack();
+            });
+        }
         /// <summary>본편에서 고른 클립들을 to 번째 자리로 (to 는 옮기기 전 순서 기준의 틈 번호)</summary>
         public void MoveMain(List<long> ids, int to)
         {

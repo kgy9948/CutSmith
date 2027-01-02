@@ -99,7 +99,26 @@ namespace EditNow
             ActsCards(f, c); if (E.P.HasAudio(c)) Card(f, "audio", "소리", k =>
             {
                 Keyed(D(k, id, "음량", -60, 12, 0, DbS, x => Math.Max(-60, Db(x.Vol.At(Lt(x)))), (x, v) => x.Vol.Set(Lt(x), Lin(v), E.P.Frame / 2), .5, .5), id, x => x.Vol); Keyed(D(k, id, "좌우", -100, 100, 0, v => v == 0 ? I18n.T("가운데") : Sg(v), x => x.Pan.At(Lt(x)) * 100, (x, v) => x.Pan.Set(Lt(x), v / 100, E.P.Frame / 2)), id, x => x.Pan); D(k, id, "점점 크게", 0, 10, 0, Sec, x => x.AIn / (double)En.TPS, (x, v) => x.AIn = Math.Min(x.Dur, (long)(v * En.TPS)), .1, 1.6); D(k, id, "점점 작게", 0, 10, 0, Sec, x => x.AOut / (double)En.TPS, (x, v) => x.AOut = Math.Min(x.Dur, (long)(v * En.TPS)), .1, 1.6); Chk(k, id, "소리 끄기", x => x.Mute, (x, v) => x.Mute = v);
-                int na = E.P.MediaOf(c)?.Audio ?? 0; if (na > 1) Cmb(k, id, "소리 줄기", Enumerable.Range(1, na).Select(i => I18n.F("소리 줄기 {0}", i)).ToArray(), x => Math.Max(0, x.AStream), (x, i) => x.AStream = i); { var lb = new TButton("음량을 목표에 맞추기 (LUFS)…"); lb.Click += (s, e) => Run?.Invoke("loud"); KitForm.Full(k, lb); } if (c.Type == "video") { var b = new TButton("소리 떼어 내기"); b.Click += (s, e) => { var x = E.P.Find(id, out _); if (x != null) E.DetachAudio(x); }; KitForm.Full(k, b); }
+                var reset = new TButton("소리 초기화…"); reset.Click += (s,e) => ResetMenu(reset); KitForm.Full(k,reset);
+                var link = new TCheck("분리 소리 연동") { Checked = Ed.LinkSound };
+                link.CheckedChanged += (s, e) => Ed.LinkSound = link.Checked;
+                KitForm.Full(k, link);
+                var media = E.P.MediaOf(c);
+                int na = media?.Audio ?? 0;
+                if (na > 0 && media.SoundInfo.Length > 0) KitForm.Full(k, KitForm.Sub(media.SoundInfo));
+                if (na > 1)
+                {
+                    var split = new TButton("소리 줄기별로 나누기") { Enabled = !c.Mute && !E.TrackOf(c).Lock };
+                    split.Click += (s, e) => { var x = E.P.Find(id, out _); if (x != null) E.SplitStreams(x); };
+                    KitForm.Full(k, split);
+                }
+                foreach (int dir in new[] { -1, 1 })
+                {
+                    var match = new TButton(dir < 0 ? "앞 클립에 음량 맞추기" : "뒤 클립에 음량 맞추기");
+                    match.Click += (s, e) => (FindForm() as MainForm)?.MatchNeighbor(id, dir);
+                    KitForm.Full(k, match);
+                }
+                if (na > 1) Cmb(k, id, "소리 줄기", Enumerable.Range(1, na).Select(i => media.StreamLabel(i - 1)).ToArray(), x => Math.Max(0, x.AStream), (x, i) => x.AStream = i); { var lb = new TButton("음량을 목표에 맞추기 (LUFS)…"); lb.Click += (s, e) => Run?.Invoke("loud"); KitForm.Full(k, lb); } if (c.Type == "video") { var b = new TButton("소리 떼어 내기"); b.Click += (s, e) => { var x = E.P.Find(id, out _); if (x != null) E.DetachAudio(x); }; KitForm.Full(k, b); }
             });
         }
         void FitTo(long id, int fit) { var x = E.P.Find(id, out _); if (x == null) return; foreach (var y in Same(x).ToList()) E.Fit_(y, fit); }

@@ -59,6 +59,41 @@ namespace EditNow
             }); if (r != 0) return; Kit.Set("beat.how", how.SelectedIndex); Kit.Set("beat.every", every.SelectedIndex); int got = E.CutToBeat(bm, how.SelectedIndex, ev[every.SelectedIndex]); _tl.Invalidate(); Note(got == 0 ? I18n.T("바꿀 자리가 없습니다.") : I18n.F("이음매 {0}곳을 박자에 맞췄습니다.", got));
         }
         // ── 클립 음량 ──
+        public void MatchNeighbor(long id, int direction)
+        {
+            var c = E.P.Find(id, out _);
+            if (c == null || E.One != c || E.TrackOf(c).Lock || c.Mute || !E.P.HasAudio(c)) return;
+            var clips = E.TrackOf(c).Clips;
+            var other = direction < 0 ? clips.LastOrDefault(x => x.End <= c.Start && !Ed.IsBlank(x)) :
+                clips.FirstOrDefault(x => x.Start >= c.End && !Ed.IsBlank(x));
+            if (other == null || other.Mute || !E.P.HasAudio(other))
+            {
+                Note(I18n.T("옆 클립에 사용할 수 있는 소리가 없습니다."));
+                return;
+            }
+            E.Pause();
+            Dictionary<long, double> plan = null;
+            int held = 0;
+            if (!Busy("음량 재는 중", p =>
+            {
+                double target = E.LufsOf(other, out _);
+                if (double.IsNaN(target)) return true;
+                if (!p(.5, null)) return false;
+                plan = E.LoudPlan(target, f => p(.5 + .5 * f, null), out _, out held);
+                return plan != null;
+            }, out string error))
+            {
+                if (error != null) Dialogs.Error(this, error);
+                return;
+            }
+            if (plan == null || !plan.ContainsKey(id) || plan.Count != 1)
+            {
+                Note(I18n.T("소리가 너무 작거나 짧아 잴 수 없습니다."));
+                return;
+            }
+            E.PutLoud(plan);
+            Note(held > 0 ? I18n.F("{0}개는 소리가 넘치지 않게 덜 올렸습니다.", 1) : I18n.F("클립 {0}개의 음량을 맞췄습니다.", 1));
+        }
         public void LoudDlg()
         {
             E.Pause(); var cs = E.SelClips.Where(c => E.P.HasAudio(c) && !c.Mute).ToList(); if (cs.Count == 0) { Note(I18n.T("소리가 있는 클립을 먼저 고르세요.")); return; } var names = new List<string> { I18n.T("유튜브 · 스포티파이") + "  −14", I18n.T("팟캐스트") + "  −16", I18n.T("유럽 방송 (EBU R128)") + "  −23", I18n.T("한국 · 미국 방송") + "  −24" }; if (cs.Count > 1) names.Insert(0, I18n.T("고른 클립끼리 비슷하게 (가운데 값에)")); int k = Dialogs.Pick(this, I18n.F("소리가 있는 클립 {0}개의 음량을 하나씩 재서 맞춥니다. 어디에 맞출까요?", cs.Count) + "\n" + I18n.T("소리가 넘치지 않는 데까지만 올립니다."), names, 0, "클립 음량 맞추기 (LUFS)"); if (k < 0) return;

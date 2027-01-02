@@ -13,6 +13,37 @@ namespace EditNow
     {
         // ── 빈자리 ──
         /// <summary>본편의 빈자리 클립 수</summary>
+        public bool CloseGapHere()
+        {
+            var selected = One == null ? null : TrackOf(One);
+            foreach (var t in P.Tracks.Where(x => selected == null || x == selected))
+            {
+                if (t.Lock) continue;
+                if (t == P.Main)
+                {
+                    var blank = t.At(Now);
+                    if (blank == null || !IsBlank(blank)) continue;
+                    if (P.Tracks.Any(x => x != t && x.Video && x.Role == "" && x.Over(blank.Start, blank.End).Any())) continue;
+                    var pos = blank.Start;
+                    Do("빈자리 닫기", () => { Sel.Remove(blank.Id); RemoveMain(blank); });
+                    Seek(pos);
+                    return true;
+                }
+                var right = t.Clips.FirstOrDefault(x => x.Start > Now);
+                if (right == null || t.At(Now) != null) continue;
+                var left = t.Clips.LastOrDefault(x => x.End <= Now);
+                if (left == null && selected != t) continue;
+                long start = left?.End ?? 0;
+                var tail = t.Clips.SkipWhile(x => x != right).ToList();
+                if (tail.Any(IsLinked)) continue;
+                long delta = right.Start - start;
+                Do("빈자리 닫기", () => { foreach (var x in tail) x.Start -= delta; });
+                Seek(start);
+                return true;
+            }
+            Say(I18n.T("지금 선에 닫을 수 있는 빈자리가 없습니다."));
+            return false;
+        }
         public int Blanks => P.Main.Clips.Count(IsBlank);
         /// <summary>본편의 빈자리를 모두 없앤다. 그 위에 겹친 것이 있으면 그 자리는 남긴다. 돌려주는 값: 닫은 수와 남긴 수</summary>
         public int CloseGaps(out int kept)

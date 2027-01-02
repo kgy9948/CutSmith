@@ -71,7 +71,7 @@ namespace EditNow
 
     public sealed partial class MainForm
     {
-        Rail _rail; Panel _subP, _pages; Mixer _mix; FxBrowser _fxb; Control _medP; MediaFind _find; public MediaFind Find_ => _find; OfferPane _off; static int _tab; static readonly string[] TabKey = { "media", "subs", "mixer", "fx", "stills" };
+        Rail _rail; Panel _subP, _pages; Mixer _mix; FxBrowser _fxb; Control _medP; MediaFind _find; public MediaFind Find_ => _find; OfferPane _off; static int _tab; static readonly string[] TabKey = { "media", "subs", "mixer", "fx", "stills", "creator" };
         partial void BuildLeft()
         {
             TButton Bt(string s, string gl, Action a, BtnKind k = BtnKind.Normal) { var b = new TButton(s, k, gl) { AutoWidth = false, Margin = new Padding(0) }; b.Click += (x, y) => { a(); _tl.Focus(); }; return b; }
@@ -79,11 +79,18 @@ namespace EditNow
             _subP = new Panel { Dock = DockStyle.Fill, BackColor = T.Cur.Window, Visible = false }; var sl = new SubList(E) { Edit = () => { _ins.Show_("text"); _ins.TextBox_?.Focus(); } }; var sh = new Panel { Dock = DockStyle.Top, Height = T.Dpi(90), BackColor = T.Cur.Window }; var a0 = Bt("말소리로 자막 만들기", "\uE720", SpeechDlg, BtnKind.Primary); sh.Controls.Add(a0); var a1 = Bt("자막 넣기", "\uE710", AddTitle); var a2 = Bt("", "\uE712", () => { }); a2.Click += (s, e) => SubMenu().Show(a2, new Point(0, a2.Height)); sh.Controls.Add(a1); sh.Controls.Add(a2); sh.Resize += (s, e) => { a0.SetBounds(T.Dpi(10), T.Dpi(8), sh.Width - T.Dpi(20), T.Dpi(34)); a2.SetBounds(sh.Width - T.Dpi(10) - T.Dpi(40), T.Dpi(50), T.Dpi(40), T.Dpi(34)); a1.SetBounds(T.Dpi(10), T.Dpi(50), a2.Left - T.Dpi(16), T.Dpi(34)); }; _subP.Controls.Add(sl); _subP.Controls.Add(sh); sl.BringToFront(); _mix = new Mixer(E) { Visible = false };
             _pages = new Panel { Dock = DockStyle.Fill, BackColor = T.Cur.Window }; foreach (Control c in new Control[] { med, _tray, _subP, _mix, _off }) _pages.Controls.Add(c); _rail = new Rail { Dock = DockStyle.Left, Pick = k => Tab(Array.IndexOf(TabKey, k)), Fold = () => ToggleSide(true) }; _left.Controls.Add(_pages); _left.Controls.Add(_rail); _pages.BringToFront(); RailTabs(); E.Changed -= RailTabs; E.Changed += RailTabs; Tab(_tab);
         }
-        void RailTabs() { if (IsDisposed) return; bool cuts = E.Edition == Edition.Cuts; Rail.Tab A(int i, string g, string n, int badge = 0, bool dim = false) => new Rail.Tab { Key = TabKey[i], Glyph = g, Name = n, Badge = badge, Dim = dim }; _rail.Set(new[] { A(0, "\uE8B7", "미디어"), A(4, "\uE722", "장면", E.P.Media.Count(m => m.Still != null)), A(3, "\uE794", "효과", 0, cuts), A(1, "\uE8D2", "자막", 0, cuts), A(2, "\uE9E9", "믹서", 0, cuts) }); }
+        CreatorPane _creator;
+        void RailTabs() { if (IsDisposed) return; bool cuts = E.Edition == Edition.Cuts; Rail.Tab A(int i, string g, string n, int badge = 0, bool dim = false) => new Rail.Tab { Key = TabKey[i], Glyph = g, Name = n, Badge = badge, Dim = dim }; _rail.Set(new[] { A(0, "\uE8B7", "미디어"), A(5, "\uE790", "만들기", 0, cuts), A(4, "\uE722", "장면", E.P.Media.Count(m => m.Still != null)), A(3, "\uE794", "효과", 0, cuts), A(1, "\uE8D2", "자막", 0, cuts), A(2, "\uE9E9", "믹서", 0, cuts) }); }
         void PlaceLeft() { _rail.Dock = Lay.Swap ? DockStyle.Right : DockStyle.Left; _rail.RightSide = Lay.Swap; }
         public void Tab(int i)
         {
-            if (i < 0 || i >= TabKey.Length) i = 0; _tab = i; bool cuts = E.Edition == Edition.Cuts, no = cuts && i != 0 && i != 4; if (no) _off.Say(Edition.Edits, i == 3 ? "전환과 글자 모양, 그리고 화면 · 소리 효과입니다." : i == 1 ? "자막을 넣고 고치고, 말소리를 받아 적는 기능입니다." : "트랙마다 음량과 좌우를 맞추는 기능입니다."); _medP.Visible = i == 0; _tray.Visible = i == 4; _subP.Visible = i == 1 && !no; _mix.Visible = i == 2 && !no; if (i == 3 && !no && _fxb == null) { _fxb = new FxBrowser(E) { Visible = false, Switch = SetEdition, Added = k => { if (!_ins.IsFold) _ins.Show_(k != "move" ? k : E.One?.Type == "title" ? "text" : "pic"); } }; _pages.Controls.Add(_fxb); I18n.Apply(_fxb); } if (_fxb != null) _fxb.Visible = i == 3; _off.Visible = no; _rail.Sel = TabKey[i];
+            if (i < 0 || i >= TabKey.Length) i = 0; _tab = i; bool cuts = E.Edition == Edition.Cuts, no = cuts && i != 0 && i != 4; if (i == 5 && !no && _creator == null)
+            {
+                _creator = new CreatorPane(E, () => { _list.Bin = null; _list.Show = ""; _find.Box.Box.Clear(); _find.AllKinds(); Tab(0); });
+                _pages.Controls.Add(_creator);
+            }
+            if (_creator != null) _creator.Visible = i == 5 && !no;
+            if (no) _off.Say(Edition.Edits, i == 5 ? "배경과 교정 이미지는 Edits 판부터 쓸 수 있습니다." : i == 3 ? "전환과 글자 모양, 그리고 화면 · 소리 효과입니다." : i == 1 ? "자막을 넣고 고치고, 말소리를 받아 적는 기능입니다." : "트랙마다 음량과 좌우를 맞추는 기능입니다."); _medP.Visible = i == 0; _tray.Visible = i == 4; _subP.Visible = i == 1 && !no; _mix.Visible = i == 2 && !no; if (i == 3 && !no && _fxb == null) { _fxb = new FxBrowser(E) { Visible = false, Switch = SetEdition, Added = k => { if (!_ins.IsFold) _ins.Show_(k != "move" ? k : E.One?.Type == "title" ? "text" : "pic"); } }; _pages.Controls.Add(_fxb); I18n.Apply(_fxb); } if (_fxb != null) _fxb.Visible = i == 3; _off.Visible = no; _rail.Sel = TabKey[i];
         }
         /// <summary>판이 바뀐 뒤: 효과 목록의 묶음과 안내를 다시</summary>
         void SideEdition() { RailTabs(); _fxb?.Again(); Tab(_tab); }

@@ -47,6 +47,7 @@ nudger10	자르기	Edits	고른 클립을 10프레임 뒤로	밀기 10 ▶	Nudge
 mvl	자르기	Cuts	순서를 앞으로 옮기기	◀ 순서	◀ Move	Alt+Left	Alt+Z / Alt+Left
 mvr	자르기	Cuts	순서를 뒤로 옮기기	순서 ▶	Move ▶	Alt+Right	Alt+C / Alt+Right
 swap	자르기	Edits	두 클립 서로 자리 바꾸기	서로 바꾸기	Swap		
+gapnow	자르기	Edits	지금 선의 빈자리 닫기	이 빈자리 닫기	Close gap at playhead	Ctrl+Shift+Delete	Ctrl+Shift+Delete
 gaps	자르기	Edits	본편 빈자리 모두 닫기	빈자리 닫기	Close gaps		
 snap	자르기	Cuts	자석(달라붙기) 켜기 · 끄기	자석	Magnet	N	N
 in	구간 · 표시	Edits	시작 표시	시작 표시	Mark in	I	I

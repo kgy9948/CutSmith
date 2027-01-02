@@ -89,6 +89,26 @@ namespace EditNow
         {
             speed = Math.Max(.1, Math.Min(60, speed)); if (!c.Timed || Math.Abs(speed - c.Speed) < 1e-9) return; var t = TrackOf(c); long src = c.SrcLen, old = c.End; if (c.SrcKeep > 0 && Math.Abs(src - c.SrcKeep) <= P.Frame * 2 * Math.Max(1, c.Speed)) src = c.SrcKeep; else c.SrcKeep = src; bool main = t == P.Main; long s = c.Start, dur0 = c.Dur; c.Speed = speed; c.Dur = Math.Max(P.Frame, P.FrameT(P.FrameAt((long)(src / speed) + P.Frame / 50))); if (c.Dur != dur0) foreach (var p in c.Params) if (p.K != null) for (int q = 0; q < p.K.Count; q++) { var kf = p.K[q]; kf.T = (long)Math.Round(kf.T * (double)c.Dur / dur0); p.K[q] = kf; } if (main) { Pack(); if (c.End < old) ShiftOut(c.End, old); else if (c.End > old) ShiftIn(old, c.End - old); } else { int i = t.Clips.IndexOf(c); if (i + 1 < t.Clips.Count && t.Clips[i + 1].Start < c.End) { long d = c.End - t.Clips[i + 1].Start; for (int k = i + 1; k < t.Clips.Count; k++) t.Clips[k].Start += d; } }
         }
+        public void SplitStreams(Clip c)
+        {
+            var m = P.MediaOf(c);
+            if (m == null || m.Audio < 2 || TrackOf(c).Lock || c.Mute) return;
+            Do("소리 줄기별로 나누기", () =>
+            {
+                for (int i = 0; i < m.Audio; i++)
+                {
+                    var a = c.Copy(P.NextId++);
+                    a.Type = "audio";
+                    a.Name = m.StreamLabel(i);
+                    a.AStream = i;
+                    a.Fx.Clear();
+                    a.TIn = a.TOut = "";
+                    a.Mask = null;
+                    PutFree(a, c.Start);
+                }
+                c.Mute = true;
+            });
+        }
         public void DetachAudio(Clip c) { var m = P.MediaOf(c); if (c.Type != "video" || m == null || m.Audio == 0 || c.Mute) return; Do("소리 떼어 내기", () => { var a = c.Copy(P.NextId++); a.Type = "audio"; a.Fx.Clear(); a.TIn = a.TOut = ""; a.Mask = null; c.Mute = true; PutFree(a, c.Start); }); }
         /// <summary>전환을 놓을 자리: 고른 클립의 앞 이음매, 없으면 지금 선에서 가장 가까운 본편 이음매</summary>
         public Clip SeamClip() { var o = One; if (o != null && o.Visual && TrackOf(o).Role != "sub") return o; var m = P.Main.Clips; return m.Count == 0 ? null : m.OrderBy(c => Math.Abs(c.Start - _now)).First(); }

@@ -16,7 +16,7 @@ namespace EditNow
         public Func<Clip, ContextMenuStrip> ClipMenu; public Action ZoomChanged; int _scrollY;
         enum Hit { None, Ruler, Empty, Clip, Head, Tail, Blade, Map, TrackHead, FadeIn, FadeOut, RowEdge, VBar }
         sealed class Row { public Track T; public int Y, H; }
-        readonly List<Row> _rows = new List<Row>(); Hit _hot; Clip _hotClip; Hit _drag; Clip _dClip; Point _d0; long _t0; bool _moved, _multi; int _drop = -1; long _dropT; Track _dropTrack; bool _dropNew; string _snap; long _trimD; int _sx;
+        readonly List<Row> _rows = new List<Row>(); Hit _hot; Clip _hotClip; Hit _drag; Clip _dClip; Point _d0; long _t0; bool _moved, _multi; int _drop = -1; bool _placeMain; long _dropT; Track _dropTrack; bool _dropNew; string _snap; long _trimD; int _sx;
         public TimelineView(Ed e)
         {
             E = e; SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.Selectable, true); Font = T.Cur.Font; BackColor = T.Cur.Window; AllowDrop = true; _view = e.Now; _pps = Kit.GetNum("zoom", 60);
@@ -130,8 +130,25 @@ namespace EditNow
         void DragClip(Point p)
         {
             var tr = E.TrackOf(_dClip); if (tr == null || tr.Lock) return; if (!E.Sel.Contains(_dClip.Id)) E.Select(_dClip.Id); _hold = true; _auto = p.X > Width - T.Dpi(40) ? T.Dpi(12) : p.X < HeadW + T.Dpi(40) ? -T.Dpi(12) : 0; Cursor = Cursors.SizeAll; Rows();
-            var row = _rows.FirstOrDefault(r => p.Y >= r.Y && p.Y < r.Y + r.H); bool vis = _dClip.Visual; _dropTrack = null; _dropNew = false; _drop = -1; long len = _dClip.Dur, st = _dClip.Start + (long)((p.X - _d0.X) / K) + (_view - _view0());
-            if (E.Edition == Edition.Cuts || (row != null && row.T == E.P.Main && vis)) { var m = E.P.Main.Clips; long t = At(p.X); int i = 0; while (i < m.Count && t > m[i].Start + m[i].Dur / 2) i++; _drop = i; _dropT = i < m.Count ? m[i].Start : E.P.Main.End; }
+            var row = _rows.FirstOrDefault(r => p.Y >= r.Y && p.Y < r.Y + r.H); _placeMain = false; bool vis = _dClip.Visual; _dropTrack = null; _dropNew = false; _drop = -1; long len = _dClip.Dur, st = _dClip.Start + (long)((p.X - _d0.X) / K) + (_view - _view0());
+            if (E.Edition == Edition.Cuts || (row != null && row.T == E.P.Main && vis)) { var m = E.P.Main.Clips; long t = At(p.X);
+                int ix = m.IndexOf(_dClip);
+                if (ix >= 0 && !Ed.IsBlank(_dClip) && E.Sel.Count <= 1)
+                {
+                    int before = ix - 1, after = ix + 1;
+                    while (before >= 0 && Ed.IsBlank(m[before])) before--;
+                    while (after < m.Count && Ed.IsBlank(m[after])) after++;
+                    // Reorder only after crossing a neighbor's midpoint.
+                    if (E.IsLinked(_dClip) || ((before < 0 || t > m[before].Start + m[before].Dur / 2) &&
+                        (after == m.Count || t < m[after].Start + m[after].Dur / 2)))
+                    {
+                        _placeMain = true;
+                        _drop = ix;
+                        _dropT = Math.Max(before < 0 ? 0 : m[before].End, E.P.Snap(SnapClip(st)));
+                        return;
+                    }
+                }
+                int i = 0; while (i < m.Count && t > m[i].Start + m[i].Dur / 2) i++; _drop = i; _dropT = i < m.Count ? m[i].Start : E.P.Main.End; }
             else { long a = SnapClip(st); _dropT = Math.Max(0, E.P.Snap(a)); if (row != null && row.T.Video == vis && !row.T.Lock && !row.T.Over(_dropT, _dropT + len).Any(c => c != _dClip && !E.Sel.Contains(c.Id))) _dropTrack = row.T; else _dropNew = true; }
             Invalidate();
         }
@@ -150,7 +167,8 @@ namespace EditNow
                     break;
                 case Hit.Clip:
                     if (!_moved) { if (!_multi) { E.Select(_dClip.Id); if ((ModifierKeys & Keys.Alt) == 0) E.Mates(); } }
-                    else if (_drop >= 0) { var ids = E.P.Main.Clips.Where(c => E.Sel.Contains(c.Id)).Select(c => c.Id).ToList(); if (E.P.Main.Clips.Contains(_dClip)) { E.MoveMain(ids, _drop); E.Seek(E.P.Find(_dClip.Id, out _).Start); } else E.ToMain(_dClip, _drop); }
+                    else if (Ed.LinkSound && E.Sel.Count <= 1 && E.MoveLinked(_dClip, _dropT)) { E.Seek(_dClip.Start); }
+                    else if (_drop >= 0) { var ids = E.P.Main.Clips.Where(c => E.Sel.Contains(c.Id)).Select(c => c.Id).ToList(); if (E.P.Main.Clips.Contains(_dClip)) { if (_placeMain) E.PlaceMain(_dClip, _dropT); else E.MoveMain(ids, _drop); E.Seek(E.P.Find(_dClip.Id, out _).Start); } else E.ToMain(_dClip, _drop); }
                     else if (E.Sel.Count > 1 && E.Sel.Contains(_dClip.Id) && E.TrackOf(_dClip) != E.P.Main && E.MoveTogether(_dropT - _dClip.Start)) { }
                     else if (_dropTrack != null || _dropNew) E.MoveFree(_dClip, _dropT, _dropNew ? null : _dropTrack);
                     break;
@@ -163,12 +181,12 @@ namespace EditNow
         protected override void OnDragEnter(DragEventArgs e) { e.Effect = e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetDataPresent("CutSmith.Media") ? DragDropEffects.Copy : DragDropEffects.None; base.OnDragEnter(e); }
         List<Media> DragMs(DragEventArgs e) => e.Data.GetData("CutSmith.Media") is int[] ids ? ids.Select(i => E.P.Media.FirstOrDefault(m => m.Id == i)).Where(m => m != null).ToList() : e.Data.GetData(DataFormats.FileDrop) is string[] fs ? fs.Select(f => new Media { Path = f, Video = !AudExt.Contains(System.IO.Path.GetExtension(f).ToLowerInvariant()) }).ToList() : new List<Media>();
         static readonly HashSet<string> AudExt = new HashSet<string>(".mp3 .m4a .aac .wav .flac .ogg .opus .wma .aiff .aif .ac3 .mka".Split(' ')); bool _free; Clip _swap;
-        protected override void OnDragOver(DragEventArgs e) { var p = PointToClient(new Point(e.X, e.Y)); Rows(); _swap = null; if ((e.KeyState & 32) != 0 && E.Edition != Edition.Cuts) { HitTest(p, out var hc, out _); var dm = DragMs(e); if (hc != null && dm.Count == 1 && !E.TrackOf(hc).Lock && (hc.Type == "audio" || dm[0].Video)) { _swap = hc; _free = false; _drop = -1; e.Effect = DragDropEffects.Copy; Invalidate(); return; } } if (_free = FreeDrop(p, DragMs(e))) { _drop = -1; e.Effect = DragDropEffects.Copy; Invalidate(); return; } long t = At(p.X); var m = E.P.Main.Clips; int i = 0; while (i < m.Count && t > m[i].Start + m[i].Dur / 2) i++; _drop = i; _dropT = i < m.Count ? m[i].Start : E.P.Main.End; e.Effect = DragDropEffects.Copy; Invalidate(); base.OnDragOver(e); }
+        protected override void OnDragOver(DragEventArgs e) { var p = PointToClient(new Point(e.X, e.Y)); Rows(); _swap = null; if ((e.KeyState & 32) != 0 && E.Edition != Edition.Cuts) { HitTest(p, out var hc, out _); var dm = DragMs(e); if (hc != null && dm.Count == 1 && !E.TrackOf(hc).Lock && (hc.Type == "audio" || dm[0].Video)) { _swap = hc; _free = false; _drop = -1; e.Effect = DragDropEffects.Copy; Invalidate(); return; } } if (_free = FreeDrop(p, DragMs(e))) { _drop = -1; e.Effect = DragDropEffects.Copy; Invalidate(); return; } long t = At(p.X); var m = E.P.Main.Clips; int i = 0; while (i < m.Count && t > m[i].Start + m[i].Dur / 2) i++; _drop = i; _dropT = i < m.Count ? m[i].Start : E.P.Main.End; if (m.Count == 0) _dropT = Math.Max(0, E.P.Snap(t)); e.Effect = DragDropEffects.Copy; Invalidate(); base.OnDragOver(e); }
         protected override void OnDragLeave(EventArgs e) { _drop = -1; _free = false; _swap = null; _dropTrack = null; SnapOff(); Invalidate(); base.OnDragLeave(e); }
-        public Action<string[], int> FilesDropped;
+        public Action<string[], int> FilesDropped; public Action<string[], int, long> DropFirst;
         protected override void OnDragDrop(DragEventArgs e)
         {
-            int at = _drop; _drop = -1; Invalidate(); if (_swap != null) { var sc = E.P.Find(_swap.Id, out _); _swap = null; var one = DragMs(e).FirstOrDefault(); if (sc == null || one == null) return; if (one.Id == 0 && !E.P.Media.Contains(one)) { one = E.Import(one.Path, out string er); if (one == null) { E.Say(er); return; } } (FindForm() as MainForm)?.Swap_(sc, one); return; } if (_free) { _free = false; SnapOff(); long t0 = _dropT; var tk = _dropTrack; _dropTrack = null; var l = e.Data.GetData("CutSmith.Media") is int[] ? DragMs(e) : null; if (l == null && e.Data.GetData(DataFormats.FileDrop) is string[] fq) { if (fq.Any(f => !Ed.CanOpen(f))) { FilesDropped?.Invoke(fq, -2); return; } var had = new HashSet<int>(E.P.Media.Select(m => m.Id)); FilesDropped?.Invoke(fq, -2); l = fq.Select(f => E.P.Media.FirstOrDefault(m => m.Path.Equals(f, StringComparison.OrdinalIgnoreCase))).Where(m => m != null).ToList(); } if (l != null && l.Count > 0) E.PutAt(l, t0, tk); return; } if (e.Data.GetData("CutSmith.Media") is int[] ids) { var ms = ids.Select(i => E.P.Media.FirstOrDefault(m => m.Id == i)).Where(m => m != null).ToList(); if (ms.Count > 0) E.Do("넣기", () => E.PutMedia(ms, at)); } else if (e.Data.GetData(DataFormats.FileDrop) is string[] fs) FilesDropped?.Invoke(fs, at); base.OnDragDrop(e);
+            long lead = E.P.Main.Clips.Count == 0 ? _dropT : 0; int at = _drop; _drop = -1; Invalidate(); if (_swap != null) { var sc = E.P.Find(_swap.Id, out _); _swap = null; var one = DragMs(e).FirstOrDefault(); if (sc == null || one == null) return; if (one.Id == 0 && !E.P.Media.Contains(one)) { one = E.Import(one.Path, out string er); if (one == null) { E.Say(er); return; } } (FindForm() as MainForm)?.Swap_(sc, one); return; } if (_free) { _free = false; SnapOff(); long t0 = _dropT; var tk = _dropTrack; _dropTrack = null; var l = e.Data.GetData("CutSmith.Media") is int[] ? DragMs(e) : null; if (l == null && e.Data.GetData(DataFormats.FileDrop) is string[] fq) { if (fq.Any(f => !Ed.CanOpen(f))) { FilesDropped?.Invoke(fq, -2); return; } var had = new HashSet<int>(E.P.Media.Select(m => m.Id)); FilesDropped?.Invoke(fq, -2); l = fq.Select(f => E.P.Media.FirstOrDefault(m => m.Path.Equals(f, StringComparison.OrdinalIgnoreCase))).Where(m => m != null).ToList(); } if (l != null && l.Count > 0) E.PutAt(l, t0, tk); return; } if (e.Data.GetData("CutSmith.Media") is int[] ids) { var ms = ids.Select(i => E.P.Media.FirstOrDefault(m => m.Id == i)).Where(m => m != null).ToList(); if (ms.Count > 0) E.Do("넣기", () => E.PutMedia(ms, at, lead)); } else if (e.Data.GetData(DataFormats.FileDrop) is string[] fs) { if (lead > 0 && DropFirst != null) DropFirst(fs, at, lead); else FilesDropped?.Invoke(fs, at); } base.OnDragDrop(e);
         }
 
         // ── 그리기 ──

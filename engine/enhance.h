@@ -2,6 +2,7 @@
 #pragma once
 #include "en.h"
 #include <chrono>
+#include "upcheck.h"
 #ifdef __linux__
 #include <dlfcn.h>
 #else
@@ -49,7 +50,8 @@ struct Enhancer
     /// 그림을 메모리로. 줄 사이 빈칸 없이
     bool read(GTex& t, std::vector<uint8_t>& o)
     {
-        D3D11_TEXTURE2D_DESC d; t.tex[0]->GetDesc(&d); int b = d.Format == DXGI_FORMAT_R16G16B16A16_FLOAT ? 8 : 4; d.Usage = D3D11_USAGE_STAGING; d.BindFlags = 0; d.MiscFlags = 0; d.CPUAccessFlags = D3D11_CPU_ACCESS_READ; if (!stg || sd.Width != d.Width || sd.Height != d.Height || sd.Format != d.Format) { stg.Reset(); if (FAILED(g->dev->CreateTexture2D(&d, nullptr, &stg))) { setErr("AI_MEMORY"); return false; } sd = d; }
+        D3D11_TEXTURE2D_DESC d; t.tex[0]->GetDesc(&d); if (d.Format != F() || d.Width != (UINT)t.w || d.Height != (UINT)t.h) { setErr("AI_FORMAT"); return false; }
+        int b = deep ? 8 : 4; d.Usage = D3D11_USAGE_STAGING; d.BindFlags = 0; d.MiscFlags = 0; d.CPUAccessFlags = D3D11_CPU_ACCESS_READ; if (!stg || sd.Width != d.Width || sd.Height != d.Height || sd.Format != d.Format) { stg.Reset(); if (FAILED(g->dev->CreateTexture2D(&d, nullptr, &stg))) { setErr("AI_MEMORY"); return false; } sd = d; }
         std::lock_guard<std::recursive_mutex> l(g->mu); g->ctx->CopyResource(stg.Get(), t.tex[0].Get()); D3D11_MAPPED_SUBRESOURCE m; HRESULT hr = g->ctx->Map(stg.Get(), 0, D3D11_MAP_READ, 0, &m); if (FAILED(hr)) { setErr("AI_LOST"); return false; } o.resize((size_t)d.Width * d.Height * b); for (UINT y = 0; y < d.Height; y++) memcpy(o.data() + (size_t)y * d.Width * b, (uint8_t*)m.pData + (size_t)y * m.RowPitch, (size_t)d.Width * b); g->ctx->Unmap(stg.Get(), 0); return true;
     }
     GP write(const std::vector<uint8_t>& s, int w, int h) { auto t = g->get(0, F(), w, h); if (!t) return nullptr; std::lock_guard<std::recursive_mutex> l(g->mu); g->ctx->UpdateSubresource(t->tex[0].Get(), 0, nullptr, s.data(), w * (deep ? 8 : 4), 0); return t; }
@@ -61,7 +63,13 @@ struct Enhancer
         if (up == "ai")
         {
             int want = z > 2.6 && kind != "faithful" ? 4 : 2; if (!hUp) { k = want; hUp = openAi(kind.c_str(), k); if (!hUp) return nullptr; }
-            for (int pass = 0; pass < (kind == "faithful" && z > 2.6 ? 2 : 1); pass++) { int w = r->w, h = r->h, b = deep ? 8 : 4; if (!read(*r, ba)) return nullptr; bo.resize((size_t)w * k * h * k * b); char e[256] = ""; int q = AiApi::get()->up(hUp, ba.data(), w * b, w, h, bo.data(), w * k * b, e, 256); if (q == -3) { aiErr(q, e, hUp); AiApi::get()->reset(); hUp = openAi(kind.c_str(), k); if (!hUp) return nullptr; q = AiApi::get()->up(hUp, ba.data(), w * b, w, h, bo.data(), w * k * b, e, 256); } if (q) { aiErr(q, e, hUp); return nullptr; } r = write(bo, w * k, h * k); if (!r) return nullptr; }
+            for (int pass = 0; pass < (kind == "faithful" && z > 2.6 ? 2 : 1); pass++) { int w = r->w, h = r->h, b = deep ? 8 : 4; if (!read(*r, ba)) return nullptr; bo.resize((size_t)w * k * h * k * b); char e[256] = ""; int q = AiApi::get()->up(hUp, ba.data(), w * b, w, h, bo.data(), w * k * b, e, 256); if (q == -3) { aiErr(q, e, hUp); AiApi::get()->reset(); hUp = openAi(kind.c_str(), k); if (!hUp) return nullptr; q = AiApi::get()->up(hUp, ba.data(), w * b, w, h, bo.data(), w * k * b, e, 256); } if (q) { aiErr(q, e, hUp); return nullptr; }
+                if (!upValid(ba.data(), bo.data(), w, h, k, deep)) {
+                    ++nDoubt;
+                    r = in;
+                    break; // Use the normal final resize from the original frame.
+                }
+                r = write(bo, w * k, h * k); if (!r) return nullptr; }
         }
 #ifndef __linux__
         else { r = net2(r); if (r && z > 2.6) r = net2(r); }

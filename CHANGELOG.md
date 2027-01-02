@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.19.0
+- 처음 안내에 편집 입문, CutSmith 둘러보기, 넘기기를 추가했습니다. 설정의 정보에서 다시 열 수 있습니다.
+- 본편 첫 클립 앞과 클립 사이에 여백을 둘 수 있습니다. Edits·Acts에서는 재생선을 빈자리에 놓고 Ctrl+Shift+Delete로 닫습니다.
+- 소리 줄기별 채널 수와 분리, 앞뒤 클립 기준 음량 맞추기, 분리 소리 연동(기본 끔)을 추가했습니다. 연동은 같은 원본에서 시작점과 길이, 속도가 일치하는 음소거된 영상과 소리에 적용됩니다.
+- AI 확대 결과의 색상이 원본과 크게 달라진 프레임은 일반 확대를 사용합니다.
+- Windows Edits·Acts의 소리 조절판에서 음량, 좌우, 페이드, 음소거를 따로 또는 한꺼번에 초기화합니다. 선택한 클립, 표시한 구간, 현재 타임라인 전체 중 고릅니다. 잠긴 트랙은 제외됩니다. 표시 구간의 경계에서는 클립을 나누며 한 번에 되돌릴 수 있습니다.
+- 왼쪽 만들기에 단색 24개, 그라데이션 16개, 일러스트 12개, 교정용 패턴 12개를 추가했습니다. 미디어에 저장하거나 현재 위치, 표시 구간, 본편 끝에 넣을 수 있습니다.
+- 미디어 탭에서 영상·소리·이미지·생성 샘플과 사용 여부로 거릅니다.
+
+---
+
+- First-run choices for beginners, experienced editors and skipping the tour.
+- Drag to leave gaps before or between main clips. Close a gap at the playhead with Ctrl+Shift+Delete in Edits or Acts.
+- Inspect channel counts, separate audio streams, match adjacent loudness and optionally link cuts and moves of aligned detached audio (off by default).
+- Fall back to conventional resizing when sampled AI output colors deviate severely from the source.
+- Windows Edits and Acts can reset volume, pan, fades and mute individually or together for selected clips, a marked range or the current timeline. Locked tracks are skipped. Range edges split clips in one undoable action.
+- Create adds 64 backgrounds and test patterns. Import to the library, place at the playhead, fill a marked range or append to the main track.
+- Filter media by type or timeline usage.
+
 ## 1.18.0 (2027-01-02) — 자석과 휠 · Magnet and wheel
 **자석** (클립 자석 · 스냅)
 - 타임라인 위쪽 띠에 **자석 단추**가 생겼습니다. `N` 으로도 켜고 끕니다. 처음에는 켜져 있습니다

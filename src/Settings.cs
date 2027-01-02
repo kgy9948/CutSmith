@@ -87,7 +87,7 @@ namespace EditNow
     public sealed class SetupWizard : ThemedForm
     {
         protected override bool ShowWithoutActivation => DevShot.On;
-        static readonly string[] Steps = { "반갑습니다", "어떻게 시작할까요?" }, Descs = { "그대로 넘어가도 괜찮습니다. 모두 나중에 바꿀 수 있습니다.", "" }; int _step; readonly bool _again; public static bool Changed, NeedRebuild; readonly Panel _host; readonly Label _no, _ti, _de; readonly TButton _back, _next; public int RestartAt = -1, Pick; public static int Pending;
+        static readonly string[] Steps = { "반갑습니다", "어떻게 시작할까요?" }, Descs = { "그대로 넘어가도 괜찮습니다. 모두 나중에 바꿀 수 있습니다.", "" }; bool quick; int _step; readonly bool _again; public static bool Changed, NeedRebuild; readonly Panel _host; readonly Label _no, _ti, _de; readonly TButton _back, _next; public int RestartAt = -1, Pick; public static int Pending;
         public static void FirstRun(Form owner)
         {
             int at = (int)Kit.GetNum("setup.step", -1); if (Kit.GetBool("setup.done", false) && at < 0) return; if (at < 0) { Kit.Set("tips", true); Kit.Set("lay.told", true); } Kit.Set("setup.done", true); Kit.Set("setup.step", null); using (var w = new SetupWizard(Math.Max(0, at))) { w.ShowDialog(owner); if (w.RestartAt >= 0) { Kit.Set("setup.step", w.RestartAt); Kit.RequestRebuild(); return; } Pending = w.Pick; if (NeedRebuild) { NeedRebuild = false; Kit.RequestRebuild(); } }
@@ -96,20 +96,36 @@ namespace EditNow
         public SetupWizard(int step = 0, bool again = false)
         {
             _step = Math.Min(step, Steps.Length - 1); _again = again; Changed = false; T.DpiScale = T.FormScale(this); var t = T.Cur; Padding = new Padding(0, TitleH, 0, 0); Text = I18n.T(again ? "처음 안내" : "CutSmith 처음 설정"); try { Icon = Icon.ExtractAssociatedIcon(Kit.ExePath); } catch { } ShowMinMax = false; MaximizeBox = MinimizeBox = false; ShowInTaskbar = false; StartPosition = FormStartPosition.CenterParent; KeyPreview = true; var wa = Screen.FromPoint(Cursor.Position).WorkingArea; ClientSize = new Size(Math.Min(T.Dpi(680), wa.Width - 40), Math.Min(T.Dpi(620), wa.Height - 40)); var head = new Panel { Dock = DockStyle.Top, Height = T.Fh(104), BackColor = t.Window }; Label Lb(Font f, Color c, int y) => new Label { AutoSize = true, Font = f, ForeColor = c, BackColor = Color.Transparent, Location = new Point(T.Dpi(28), T.Fh(y)) }; _no = Lb(t.Small, t.Accent, 8); _ti = Lb(t.Header, t.Text, 28); _de = Lb(t.Font, t.SubText, 66); head.Controls.AddRange(new Control[] { _no, _ti, _de });
-            var foot = new Panel { Dock = DockStyle.Bottom, Height = T.Fh(62), BackColor = Kit.Mix(t.Window, t.Surface, .5) }; _back = new TButton("이전"); _next = new TButton("다음", BtnKind.Primary); foot.Controls.Add(_back); foot.Controls.Add(_next); foot.Resize += (s, e) => Foot(foot); _back.Click += (s, e) => { _step--; Build(); }; _next.Click += (s, e) => Next(); _host = new Panel { Dock = DockStyle.Fill, BackColor = t.Window }; Controls.Add(_host); Controls.Add(foot); Controls.Add(head); Build(); Shown += (s, e) => Hw.Start(); KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) Close(); };
+            var foot = new Panel { Dock = DockStyle.Bottom, Height = T.Fh(62), BackColor = Kit.Mix(t.Window, t.Surface, .5) }; _back = new TButton("이전"); _next = new TButton("다음", BtnKind.Primary); foot.Controls.Add(_back); foot.Controls.Add(_next); foot.Resize += (s, e) => Foot(foot); _back.Click += (s, e) => { if (quick) quick = false; else _step--; Build(); }; _next.Click += (s, e) => Next(); _host = new Panel { Dock = DockStyle.Fill, BackColor = t.Window }; Controls.Add(_host); Controls.Add(foot); Controls.Add(head); Build(); Shown += (s, e) => Hw.Start(); KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) Close(); };
         }
         void Foot(Panel f) { _next.Location = new Point(f.Width - T.Dpi(28) - _next.Width, (f.Height - _next.Height) / 2); _back.Location = new Point((_next.Visible ? _next.Left - T.Dpi(8) : f.Width - T.Dpi(28)) - _back.Width, _next.Top); }
         void Next() { if (_step == Steps.Length - 1) Close(); else { _step++; Build(); } } void Restart() { Changed = true; RestartAt = _step; Close(); } public void Go(int s) { _step = Math.Min(s, Steps.Length - 1); Build(); } void Choose(int p) { Pick = p; Close(); }
         void Build()
         {
-            foreach (Control c in _host.Controls.Cast<Control>().ToArray()) { _host.Controls.Remove(c); c.Dispose(); } _no.Text = _again ? "" : I18n.F("{0} / {1} 단계", _step + 1, Steps.Length); _ti.Text = I18n.T(Steps[_step]); _de.Text = Descs[_step] == "" ? I18n.T(_again ? "언제든 여기로 다시 올 수 있습니다." : "이 화면은 한 번만 나옵니다. 설정 › 정보에서 다시 볼 수 있습니다.") : I18n.T(Descs[_step]); _back.Visible = _step > 0 && !_again; _next.Visible = _step < Steps.Length - 1; Control first = null; var page = KitForm.CardHost(f =>
+            foreach (Control c in _host.Controls.Cast<Control>().ToArray()) { _host.Controls.Remove(c); c.Dispose(); } _no.Text = _again ? "" : I18n.F("{0} / {1} 단계", _step + 1, Steps.Length); _ti.Text = I18n.T(Steps[_step]); _de.Text = Descs[_step] == "" ? I18n.T(_again ? "언제든 여기로 다시 올 수 있습니다." : "이 화면은 한 번만 나옵니다. 설정 › 정보에서 다시 볼 수 있습니다.") : I18n.T(Descs[_step]); _back.Visible = quick || (_step > 0 && !_again); _next.Visible = _step < Steps.Length - 1; Control first = null; var page = KitForm.CardHost(f =>
             {
                 if (_step == 0)
                 {
                     var w = new TCard("무엇을 하려고 하나요?", "창 위쪽에서 언제든 바꿀 수 있습니다. 프로젝트는 그대로 이어집니다"); for (int q = 0; q <= (int)EditionInfo.Max; q++) { int e0 = q; var r = new TCheck(EditionInfo.Names[q] + "  —  " + I18n.T(EditionInfo.Desc[q]), true, "ed") { Checked = (int)Prefs.Edition == q }; r.CheckedChanged += (s, e) => { if (r.Checked && (int)Prefs.Edition != e0) { Prefs.Edition = (Edition)e0; Ed.I.Edition = (Edition)e0; Changed = true; NeedRebuild = true; } }; KitForm.Full(w, r); } if (EditionInfo.Max > Edition.Cuts) f.Controls.Add(w);
                     var c = new TCard("모양과 단축키"); var ts = new[] { "auto", "light", "dark" }; SettingsForm.Combo(c, "테마", ts.Select(Kit.ThemeLabel).ToArray(), Array.IndexOf(ts, Kit.Get("theme", "auto")), i => { Kit.Set("theme", ts[i]); Restart(); }); var ls = new[] { "auto", "ko", "en" }; SettingsForm.Combo(c, "언어", new[] { Names.AutoLang, "한국어", "English" }, Array.IndexOf(ls, Kit.Get("lang", "auto")), i => { Kit.Set("lang", ls[i]); Restart(); }); var ks = Keymap.Sets.ToList(); SettingsForm.Combo(c, "쓸 단축키", ks.Select(x => Names.Keep(x.Label)).ToArray(), ks.IndexOf(Keymap.Cur), i => { Keymap.Use(ks[i].Id); BeginInvoke(new Action(Build)); }); KitForm.Full(c, KitForm.Sub("쓰던 편집기가 있으면 그 단축키를 그대로 고르세요.")); if (Keymap.Cur.Id == "cutsmith") KitForm.Full(c, new KeyIdea()); f.Controls.Add(c);
                 }
-                else { void S(string g, string h, string d, int p) { var k = new StartCard(g, h, d, () => Choose(p)); f.Controls.Add(k); if (first == null) first = k; } if (Guide.Saved > 0) S("\uE72A", "하던 따라 하기 이어서", "멈춘 단계부터 다시 합니다.", 5); S("\uE82D", "짧은 따라 하기 (2~3분)", "준비된 영상으로 자르고, 지우고, 순서를 바꾸고, 내보내기까지 직접 해 봅니다. 언제든 그만둘 수 있습니다.", 1); S("\uE8A9", "샘플 타임라인 열어 보기", "전환 · 제목 · 음악이 들어간 작은 완성품입니다. 마음껏 만져 보세요.", 2); S("\uE8B5", "내 영상으로 바로 시작", "가지고 있는 영상을 골라 엽니다.", 3); S("\uE7C3", "빈 화면", "아무것도 열지 않습니다.", 4); }
+                else { void S(string g, string h, string d, int p) { var k = new StartCard(g, h, d, () => Choose(p)); f.Controls.Add(k); if (first == null) first = k; } if (!quick)
+                    {
+                        S("\uE82D", "영상 편집이 처음", "준비된 영상으로 자르기부터 내보내기까지 직접 해 봅니다.", 1);
+                        var tour = new StartCard("\uE8A9", "이 프로그램이 처음", "화면 구성과 단축키를 알아보고 샘플을 열어 봅니다.", () => { quick = true; Build(); });
+                        f.Controls.Add(tour);
+                        S("\uE72A", "넘기기", "따라 하기 없이 편집기로 이동합니다.", 4);
+                        if (Guide.Saved > 0) S("\uE72A", "하던 따라 하기 이어서", "멈춘 단계부터 다시 합니다.", 5);
+                        return;
+                    }
+                    _ti.Text = I18n.T("이 프로그램이 처음");
+                    _de.Text = I18n.T("샘플을 열거나 내 영상으로 시작하세요.");
+                    var card = new TCard("편집 화면 둘러보기");
+                    KitForm.Full(card, KitForm.Sub("왼쪽 미디어에서 가져온 파일을 아래 타임라인으로 끌어 놓으세요."));
+                    KitForm.Full(card, KitForm.Sub("클립을 선택하면 오른쪽에서 화면과 소리를 조절할 수 있습니다."));
+                    KitForm.Full(card, KitForm.Sub(I18n.F("재생선을 옮겨 나누기  {0}   ·   완성한 영상은 내보내기로 저장합니다.", Keymap.Of("split"))));
+                    f.Controls.Add(card);
+                    S("\uE8A9", "샘플 타임라인 열어 보기", "전환 · 제목 · 음악이 들어간 작은 완성품입니다. 마음껏 만져 보세요.", 2); S("\uE8B5", "내 영상으로 바로 시작", "가지고 있는 영상을 골라 엽니다.", 3); S("\uE7C3", "빈 화면", "아무것도 열지 않습니다.", 4); }
             }); page.HandleCreated += (a, b) => Native.DarkScroll(page); _host.Controls.Add(page); page.PerformLayout(); if (page.Tag is Action r2) r2(); if (_next.Parent is Panel p2) Foot(p2); if (IsHandleCreated) I18n.Apply(page); if (first != null) ActiveControl = first;
         }
     }

@@ -2302,3 +2302,77 @@ Ctrl + Shift + 휠	Ctrl + Shift + wheel
 아무것도 안 함	Nothing
 타임라인 위에서	Over the timeline
 Ctrl + 휠: {0} · Shift + 휠: {1} · Alt + 휠: {2}. 설정 › 화면에서 바꿀 수 있습니다.	Ctrl + wheel: {0} · Shift + wheel: {1} · Alt + wheel: {2}. Change them in Settings › Screen.
+소리 초기화…	Reset audio…
+소리 초기화	Reset audio
+초기화할 소리가 없습니다.	No unlocked audio needs resetting.
+선택한 클립	Selected clips
+표시한 구간만 (경계 나누기)	Marked range (split at edges)
+현재 타임라인 전체	Entire current timeline
+모든 소리 조절값	All clip audio controls
+페이드	Fades
+음소거 해제	Unmute
+잠긴 트랙 제외 · 키프레임 포함	Skips locked tracks · Includes keyframes
+미디어 크리에이터	Media Creator
+모든 미디어	All media
+이미지	Images
+생성 샘플	Generated samples
+사용 중	In use
+미사용	Unused
+배경과 교정 이미지는 Edits 판부터 쓸 수 있습니다.	Backgrounds and test patterns are available in Edits and above.
+그라데이션	Gradient
+일러스트	Illustration
+화면 교정	Test patterns
+미디어에 추가	Add to media
+현재 위치에 3초	3 s at playhead
+현재 위치에 5초	5 s at playhead
+현재 위치에 10초	10 s at playhead
+표시한 구간 채우기	Fill marked range
+생성 샘플 추가	Add generated sample
+샘플을 만들 수 없습니다.	Could not generate the sample.
+노을 산맥	Sunset peaks
+민트 숲	Mint woods
+푸른 도시	Blue city
+황혼 파도	Dusk waves
+달빛 산맥	Moonlit peaks
+살구 숲	Apricot woods
+바닷가 도시	Coastal city
+보랏빛 파도	Violet waves
+새벽 산맥	Dawn peaks
+가을 숲	Autumn woods
+저녁 도시	Dusk city
+밤바다	Night sea
+색 막대 100%	100% bars
+색 막대 75%	75% bars
+회색 11단계	11-step gray
+회색 연속	Gray ramp
+안전 영역 90·80%	Safe 90/80%
+정사각 격자	Square grid
+원과 십자선	Circle and cross
+검정 단계	Black steps
+흰색 단계	White steps
+체커보드	Checkerboard
+가로선 1px	1px horizontal
+세로선 1px	1px vertical
+본편 끝에 5초 추가	Append 5 s to main track
+영상 편집이 처음	I'm new to video editing
+준비된 영상으로 자르기부터 내보내기까지 직접 해 봅니다.	Practice cutting and exporting with sample footage.
+이 프로그램이 처음	I'm new to CutSmith
+화면 구성과 단축키를 알아보고 샘플을 열어 봅니다.	Explore the workspace and shortcuts, then open a sample.
+넘기기	Skip
+따라 하기 없이 편집기로 이동합니다.	Go directly to the editor.
+샘플을 열거나 내 영상으로 시작하세요.	Open a sample or start with your own video.
+편집 화면 둘러보기	Explore the editor
+왼쪽 미디어에서 가져온 파일을 아래 타임라인으로 끌어 놓으세요.	Drag files from Media on the left to the timeline below.
+클립을 선택하면 오른쪽에서 화면과 소리를 조절할 수 있습니다.	Select a clip to adjust its picture and sound on the right.
+재생선을 옮겨 나누기  {0}   ·   완성한 영상은 내보내기로 저장합니다.	Move the playhead and split with {0}. Use Export to save your video.
+본편 클립 이동	Move main clip
+{0}개 줄기	{0} streams
+소리 줄기별로 나누기	Split audio into tracks
+앞 클립에 음량 맞추기	Match previous clip loudness
+뒤 클립에 음량 맞추기	Match next clip loudness
+옆 클립에 사용할 수 있는 소리가 없습니다.	The adjacent clip has no usable audio.
+분리 소리 연동	Link audio
+영상과 소리 함께 이동	Move video and audio together
+잠금이나 겹치는 클립 때문에 함께 이동할 수 없습니다.	Cannot move together due to a locked track or an overlap.
+연결된 트랙이 잠겨 있습니다.	A linked track is locked.
+지금 선에 닫을 수 있는 빈자리가 없습니다.	No gap can be closed at the playhead.

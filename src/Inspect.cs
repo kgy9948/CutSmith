@@ -47,7 +47,14 @@ namespace EditNow
                 }
                 FillClip(f, one); if (_tab == "sound" && E.Edition == Edition.Edits) Offer(f, Edition.Acts, "울림 · 이퀄라이저 · 잡음 줄이기 같은 소리 효과입니다."); return;
             }
-            if (E.Sel.Count > 1) { var c = new TCard(I18n.T("고른 클립")); Val(c, null, () => I18n.F("클립 {0}개 · 모두 {1}", E.Sel.Count, MediaList.Dur(E.SelClips.Sum(x => x.Dur)))); var b = new TButton("이음매 합치기"); b.Click += (s, a) => { int n = E.Join(); E.Say(n == 0 ? I18n.T("그대로 이어지는 조각이 아니라 합칠 수 없습니다.") : I18n.F("이음매 {0}곳을 합쳤습니다.", n)); }; KitForm.Full(c, b); f.Controls.Add(c); }
+            if (E.Sel.Count > 1) { var c = new TCard(I18n.T("고른 클립")); Val(c, null, () => I18n.F("클립 {0}개 · 모두 {1}", E.Sel.Count, MediaList.Dur(E.SelClips.Sum(x => x.Dur)))); var b = new TButton("이음매 합치기"); b.Click += (s, a) => { int n = E.Join(); E.Say(n == 0 ? I18n.T("그대로 이어지는 조각이 아니라 합칠 수 없습니다.") : I18n.F("이음매 {0}곳을 합쳤습니다.", n)); }; KitForm.Full(c, b);
+                if (E.Edition != Edition.Cuts && E.SelClips.Any(E.P.HasAudio))
+                {
+                    var reset = new TButton("소리 초기화…");
+                    reset.Click += (s,e) => ResetMenu(reset);
+                    KitForm.Full(c, reset);
+                }
+                f.Controls.Add(c); }
             if (one == null) NextCard(f);
             if (E.P.Dur > 0 && E.Edition == Edition.Cuts) { var x = new TCard(I18n.T("내보내기")); var l = Val(x, null, () => { var w = E.WhyNotLossless(); return w == null ? I18n.T("✓ 화질 손실 없이 내보낼 수 있습니다.") : I18n.T(w); }); _live.Add(() => l.ForeColor = E.WhyNotLossless() == null ? T.Cur.Good : T.Cur.SubText); f.Controls.Add(x); }
             var p = new TCard(I18n.T("프로젝트")); Val(p, "길이", () => E.P.Tc(E.P.Dur) + " · " + I18n.F("클립 {0}개", E.P.Tracks.Sum(t => t.Clips.Count))); var sizes = new List<Size>(); void Add(int w, int h) { if (w > 0 && !sizes.Contains(new Size(w, h))) sizes.Add(new Size(w, h)); } Add(E.P.W, E.P.H); foreach (var m in E.P.Media.Where(m => m.Kind == "video")) Add(m.W & ~1, m.H & ~1); Add(3840, 2160); Add(1920, 1080); Add(1280, 720); Add(1080, 1920); Add(1080, 1080);
