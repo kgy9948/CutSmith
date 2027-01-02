@@ -61,6 +61,7 @@ clearout	구간 · 표시	Edits	끝 표시 지우기	끝 해제	Clear out
 marks0	구간 · 표시	Edits	시작 · 끝 표시 지우기	구간 해제	Clear range	Shift+X	Shift+R
 rangedel	구간 · 표시	Edits	표시한 구간 지우고 당기기	구간 지우기	Cut range		Alt+X
 rangelift	구간 · 표시	Edits	표시한 구간 비우기	구간 비우기	Lift range		Alt+Shift+X
+labelname	구간 · 표시	Cuts	라벨 추가 · 이름 변경	라벨	Name marker	Ctrl+Alt+M	Ctrl+Alt+M
 mark	구간 · 표시	Cuts	표시 넣기 · 빼기	깃발	Marker	M	F / M
 note	구간 · 표시	Cuts	고른 클립에 메모 붙이기	메모	Note	Alt+M	Alt+M
 nextmark	구간 · 표시	Cuts	다음 표시로	깃발 ▶	Marker ▶		Shift+F

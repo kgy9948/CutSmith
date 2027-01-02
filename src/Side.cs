@@ -114,6 +114,12 @@ namespace EditNow
         {
             var m = Menu_(); bool main = E.P.Main.Clips.Contains(c), cuts = E.Edition == Edition.Cuts; long at = E.P.Snap(E.Now); bool on = at > c.Start && at < c.End; Add(m, "지금 선에서 나누기", () => E.Split(), "S", on); Add(m, "지금 선 앞쪽 지우기", () => E.CutHead(), "Q", on); Add(m, "지금 선 뒤쪽 지우기", () => E.CutTail(), "W", on); m.Items.Add(new ToolStripSeparator()); if (c.Visual && c.Type != "adjust" && !Ed.IsBlank(c)) { Add(m, cuts ? "영상 확대 · 이동 (Edits 판)…" : "확대 · 이동", () => ZoomClip(c)); if (!cuts && c.Type != "title") Add(m, "천천히 확대…", () => { AtClip(c); _pv.Ken(); }); } if (c.Type == "title") Add(m, "글 고치기", () => { AtClip(c); _pv.Edit(); }); if (!cuts) Add(m, "장면 캡처", () => CaptureNow(Prefs.StillAt), "F"); m.Items.Add(new ToolStripSeparator()); Add(m, "복사", E.Copy, "Ctrl+C"); Add(m, "복제", E.Duplicate, "Ctrl+D"); Add(m, "지우기", () => E.Delete(), "Delete"); m.Items.Add(new ToolStripSeparator());
             ToolStripMenuItem Grp(string n) { var i = new ToolStripMenuItem(I18n.T(n)); var d = (ToolStripDropDownMenu)i.DropDown; d.ShowImageMargin = false; d.Renderer = m.Renderer; d.Font = m.Font; return i; } void S(ToolStripMenuItem p, string n, Action a, string k = null, bool en = true) => SubItem(p, n, a, k, en); void End(ToolStripMenuItem p) { if (p.DropDownItems.Count > 0) m.Items.Add(p); }
+            var label = Grp("라벨");
+            S(label, "라벨 추가 · 이름 변경", () => NameLabel(E.Now), Keymap.Of("labelname"));
+            bool canAlign = E.P.Markers.Count > 0 && !E.TrackOf(c).Lock && !Ed.IsBlank(c);
+            S(label, "클립 시작을 라벨에 맞추기", () => PickLabel(c, false), null, canAlign);
+            S(label, "클립 끝을 라벨에 맞추기", () => PickLabel(c, true), null, canAlign);
+            m.Items.Add(label);
             Menu14(c, m, Grp, S); var od = Grp("순서 · 이음매"); if (main) { S(od, "앞으로 옮기기", () => E.MoveBy(-1), "Alt+←"); S(od, "뒤로 옮기기", () => E.MoveBy(1), "Alt+→"); } S(od, "이음매 합치기", () => E.Join(), "J"); if (!cuts) { if (c.Visual && c.Type != "title") S(od, "여기에 겹쳐 바꾸기 넣기", () => E.SetTrans(c, "t-dissolve", En.TPS * 3 / 4)); if (c.TIn != "") S(od, "전환 빼기", () => E.SetTrans(c, "", 0)); if (main) S(od, "위에 겹치는 트랙으로 올리기", () => E.MoveFree(c, c.Start, null)); else if (c.Visual && E.TrackOf(c).Role == "") S(od, "본편으로 내리기", () => E.ToMain(c, E.P.Main.Clips.Count(x => x.Start + x.Dur / 2 < c.Start))); } End(od);
             if (!cuts)
             {

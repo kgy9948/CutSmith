@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.19.1
+- Windows에서 눈금자를 우클릭하거나 Ctrl+Alt+M으로 라벨을 만들고 이름을 바꿉니다. 클립 우클릭 → 라벨에서 시작 또는 끝을 맞출 수 있습니다. 기존 표시와 같은 형식으로 저장됩니다.
+
+---
+
+- Right-click the ruler or press Ctrl+Alt+M to name a label. Right-click a clip to align its start or end to a label. Labels use the existing project marker format.
+
 ## 1.19.0
 - 처음 안내에 편집 입문, CutSmith 둘러보기, 넘기기를 추가했습니다. 설정의 정보에서 다시 열 수 있습니다.
 - 본편 첫 클립 앞과 클립 사이에 여백을 둘 수 있습니다. Edits·Acts에서는 재생선을 빈자리에 놓고 Ctrl+Shift+Delete로 닫습니다.

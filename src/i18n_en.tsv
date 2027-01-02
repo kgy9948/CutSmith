@@ -2376,3 +2376,11 @@ Ctrl + 휠: {0} · Shift + 휠: {1} · Alt + 휠: {2}. 설정 › 화면에서 �
 잠금이나 겹치는 클립 때문에 함께 이동할 수 없습니다.	Cannot move together due to a locked track or an overlap.
 연결된 트랙이 잠겨 있습니다.	A linked track is locked.
 지금 선에 닫을 수 있는 빈자리가 없습니다.	No gap can be closed at the playhead.
+라벨	Label
+라벨 이름	Label name
+라벨 추가 · 이름 변경	Add or rename label
+라벨에 맞추기	Align to label
+클립 시작을 라벨에 맞추기	Align clip start to label
+클립 끝을 라벨에 맞추기	Align clip end to label
+맞출 라벨을 선택하세요.	Choose a label to align to.
+잠금, 겹침 또는 시작 위치를 확인하세요.	Check for locked tracks, overlaps or a negative start.

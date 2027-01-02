@@ -31,7 +31,7 @@ namespace EditNow
         // ── 자리 ──
         public int HeadW => E.Edition == Edition.Cuts ? 0 : T.Dpi(112);
         public int CenterX => HeadW + (Width - HeadW) / 2;
-        int RulerH => T.Dpi(28);
+        int RulerH => T.Dpi(E.P.Markers.Any(m => !string.IsNullOrWhiteSpace(m.Name)) ? 48 : 28);
         int MapH => T.Dpi(26);
         double K => _pps / En.TPS;
         int X(long t) => CenterX + (int)Math.Round((t - _view) * K);
@@ -64,7 +64,7 @@ namespace EditNow
         bool Fades(Clip c, Rectangle q) => E.Edition != Edition.Cuts && c.Type != "adjust" && !Ed.IsBlank(c) && q.Width > T.Dpi(46) && q.Height > T.Dpi(34) && (E.Sel.Contains(c.Id) || c == _hotClip); static long Fd(Clip c, bool head) => c.Visual ? head ? c.VIn : c.VOut : head ? c.AIn : c.AOut; static void SetFd(Clip c, bool head, long v) { if (c.Visual) { if (head) c.VIn = v; else c.VOut = v; } else if (head) c.AIn = v; else c.AOut = v; }
         Point FadeP(Clip c, Rectangle q, bool head) { int d = Math.Max(T.Dpi(13), (int)(Fd(c, head) * K)); return new Point(head ? q.Left + Math.Min(d, q.Width - T.Dpi(10)) : q.Right - Math.Min(d, q.Width - T.Dpi(10)), q.Y + T.Dpi(6)); } public Point FadeGrip(Clip c, bool head) { Rows(); var row = _rows.First(z => z.T.Clips.Contains(c)); return FadeP(c, RectOf(row, c), head); }
         Rectangle RectOf(Row r, Clip c) { int a = X(c.Start), b = X(c.End); return new Rectangle(a, r.Y, Math.Max(2, b - a), r.H); }
-        Rectangle BladeR { get { int x = X(E.Now), w = T.Dpi(26); return new Rectangle(x - w / 2, T.Dpi(1), w, RulerH - T.Dpi(4)); } }
+        Rectangle BladeR { get { int x = X(E.Now), w = T.Dpi(26); return new Rectangle(x - w / 2, T.Dpi(1), w, T.Dpi(24)); } }
         Hit HitTest(Point p, out Clip c, out Row row)
         {
             c = null; row = null; if (p.Y >= Height - MapH) return Hit.Map; if (E.P.Dur > 0 && BladeR.Contains(p) && p.X >= HeadW) return Hit.Blade; if (p.Y < RulerH) return p.X < HeadW ? Hit.TrackHead : Hit.Ruler; row = _rows.FirstOrDefault(r => p.Y >= r.Y && p.Y < r.Y + r.H); if (_maxY > 0 && p.X >= Width - T.Dpi(12)) return Hit.VBar; if (p.X < HeadW && E.Edition != Edition.Cuts && _rows.Any(z => z.T.Role != "sub" && Math.Abs(p.Y - (z.Y + z.H + T.Dpi(1))) <= T.Dpi(3))) { row = _rows.First(z => z.T.Role != "sub" && Math.Abs(p.Y - (z.Y + z.H + T.Dpi(1))) <= T.Dpi(3)); return Hit.RowEdge; } if (p.X < HeadW) return Hit.TrackHead; if (row == null) return Hit.Empty;
@@ -75,6 +75,20 @@ namespace EditNow
         protected override void OnMouseDown(MouseEventArgs e)
         {
             Focus(); Rows(); if (e.Button == MouseButtons.Right && CancelDrag()) return; var h = HitTest(e.Location, out var c, out var row); _d0 = e.Location; _sx = e.X; _moved = false; _dClip = c; _drop = -1; SnapOff(); _now0 = E.Now;
+            if (e.Button == MouseButtons.Right && e.Y < RulerH && e.X >= HeadW)
+            {
+                var hit = E.P.Markers.Where(m => Math.Abs(X(m.T) - e.X) <= T.Dpi(7))
+                    .OrderBy(m => Math.Abs(X(m.T) - e.X)).FirstOrDefault();
+                if (hit == null && e.Y >= T.Dpi(22))
+                {
+                    var prior = E.P.Markers.Where(m => X(m.T) < e.X).OrderByDescending(m => m.T).FirstOrDefault();
+                    if (prior != null && !string.IsNullOrWhiteSpace(prior.Name) &&
+                        e.X - X(prior.T) <= T.Dpi(7) + Math.Min(T.Dpi(210), TextRenderer.MeasureText(prior.Name, T.Cur.Small).Width))
+                        hit = prior;
+                }
+                (FindForm() as MainForm)?.NameLabel(hit?.T ?? Math.Max(0, At(e.X)));
+                return;
+            }
             if (e.Button == MouseButtons.Right) { if (h == Hit.TrackHead) { if (row != null) TrackMenu?.Invoke(row.T)?.Show(this, e.Location); return; } if (c != null) { if (!E.Sel.Contains(c.Id)) E.Select(c.Id); ClipMenu?.Invoke(c)?.Show(this, e.Location); } return; }
             if (e.Button == MouseButtons.Middle) { _drag = Hit.Empty; _t0 = Prefs.FixedNow ? E.Now : _view; return; } if (e.Button != MouseButtons.Left) return;
             _drag = h; _multi = (ModifierKeys & (Keys.Control | Keys.Shift)) != 0; Capture = true;
@@ -215,7 +229,18 @@ namespace EditNow
                 if (fr) for (long n = E.P.FrameAt(a); E.P.FrameT(n) <= b; n++) { int x = X(E.P.FrameT(n)); g.DrawLine(p2, x, RulerH - T.Dpi(4), x, RulerH - 1); }
                 for (long i = (long)(a / (double)En.TPS / step * sub); i * step / sub <= b / (double)En.TPS; i++) { double s = i * step / sub; int x = X((long)(s * En.TPS)); bool maj = i % sub == 0; g.DrawLine(maj ? p : p2, x, RulerH - T.Dpi(maj ? 8 : 4), x, RulerH - 1); if (maj) TextRenderer.DrawText(g, Sec(s, step), t.Small, new Point(x + T.Dpi(4), T.Dpi(6)), t.SubText, TextFormatFlags.NoPadding | TextFormatFlags.PreserveGraphicsClipping); }
             }
-            foreach (var m in E.P.Markers) { int x = X(m.T); using (var br = new SolidBrush(t.Warn)) g.FillPolygon(br, new[] { new Point(x - T.Dpi(5), RulerH - T.Dpi(12)), new Point(x + T.Dpi(5), RulerH - T.Dpi(12)), new Point(x, RulerH - T.Dpi(2)) }); }
+            var visible = E.P.Markers.Where(m => m.T >= a && m.T <= b).OrderBy(m => m.T).ToList();
+            for (int i = 0; i < visible.Count; ++i)
+            {
+                var m = visible[i];
+                int x = X(m.T);
+                int right = i+1 < visible.Count ? X(visible[i+1].T) : Width;
+                if (!string.IsNullOrWhiteSpace(m.Name) && right-x > T.Dpi(24))
+                    TextRenderer.DrawText(g, m.Name, t.Small,
+                        new Rectangle(x+T.Dpi(7), T.Dpi(22), Math.Min(T.Dpi(210),right-x-T.Dpi(14)), T.Dpi(20)),
+                        t.Warn, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis |
+                        TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter | TextFormatFlags.PreserveGraphicsClipping);
+                using (var br = new SolidBrush(t.Warn)) g.FillPolygon(br, new[] { new Point(x - T.Dpi(5), RulerH - T.Dpi(12)), new Point(x + T.Dpi(5), RulerH - T.Dpi(12)), new Point(x, RulerH - T.Dpi(2)) }); }
         }
         static string Sec(double s, double step) { int h = (int)(s / 3600), m = (int)(s / 60) % 60; double x = s - h * 3600 - m * 60; string f = step < 1 ? x.ToString("00.0#", System.Globalization.CultureInfo.InvariantCulture) : ((int)Math.Round(x)).ToString("00"); return h > 0 ? h + ":" + m.ToString("00") + ":" + f : m + ":" + f; }
         static readonly int[] Hues = { 0x5B8DEF, 0x43B89C, 0xE29A4A, 0xC56BD6, 0xE06C75, 0x7FB347, 0x4FB3D9, 0xB08D57 };
