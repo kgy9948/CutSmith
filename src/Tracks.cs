@@ -56,7 +56,7 @@ namespace EditNow
             if (c.TIn != "") { int w = W(prev ? c.TInDur / 2 : c.TInDur); Tr(r.X, w); } if (nx != null && nx.TIn != "") { int w = W(nx.TInDur / 2); Tr(r.Right - w + 1, w); } if (c.TOut != "" && nx == null) { int w = W(c.TOutDur); Tr(r.Right - w, w); } g.SmoothingMode = SmoothingMode.None;
         }
         // ── 밖에서 끌어다 놓기: 본편이 아닌 자리는 그 시각에 자유롭게 ──
-        bool FreeDrop(Point p, List<Media> ms) { if (E.Edition == Edition.Cuts || E.P.Dur == 0) return false; var row = _rows.FirstOrDefault(r => p.Y >= r.Y && p.Y < r.Y + r.H); bool aud = ms.Count > 0 && ms.All(m => !m.Video); if (row != null && row.T == E.P.Main && !aud) return false; if (row == null && !aud && p.Y >= RulerH && _rows.Count > 0 && p.Y > _rows.First(r => r.T == E.P.Main).Y) return false; _dropTrack = row != null && row.T != E.P.Main && !row.T.Lock && row.T.Role == "" ? row.T : null; _dropT = Math.Max(0, E.P.Snap(SnapTo(At(p.X), null, out _snap))); return true; }
+        bool FreeDrop(Point p, List<Media> ms) { if (E.Edition == Edition.Cuts || E.P.Dur == 0) return false; var row = _rows.FirstOrDefault(r => p.Y >= r.Y && p.Y < r.Y + r.H); bool aud = ms.Count > 0 && ms.All(m => !m.Video); if (row != null && row.T == E.P.Main && !aud) return false; if (row == null && !aud && p.Y >= RulerH && _rows.Count > 0 && p.Y > _rows.First(r => r.T == E.P.Main).Y) return false; _dropTrack = row != null && row.T != E.P.Main && !row.T.Lock && row.T.Role == "" ? row.T : null; _now0 = E.Now; _dropT = Math.Max(0, E.P.Snap(ms.Count == 1 && ms[0].Dur > 0 && Prefs.Snap ? Magnet(At(p.X), new[] { 0, ms[0].Dur }, c => false, true, 8, 12) : SnapTo(At(p.X), null, out _snap))); return true; }
     }
     public sealed partial class Ed
     {

@@ -105,14 +105,18 @@ struct Player
             std::string want; { std::lock_guard<std::mutex> l(mu); want = devId; } devDirty = false; if (SUCCEEDED(hr) && !want.empty()) en->GetDevice(wide(want).c_str(), &dv); if (dv) { DWORD ds = 0; if (FAILED(dv->GetState(&ds)) || ds != DEVICE_STATE_ACTIVE) dv.Reset(); } if (SUCCEEDED(hr) && !dv) hr = en->GetDefaultAudioEndpoint(eRender, eConsole, &dv); if (SUCCEEDED(hr)) hr = dv->Activate(__uuidof(IAudioClient), CLSCTX_ALL, nullptr, (void**)ac.GetAddressOf()); WAVEFORMATEX wf{WAVE_FORMAT_IEEE_FLOAT, 2, SR, SR * 8, 8, 32, 0};
             if (SUCCEEDED(hr)) hr = ac->Initialize(AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, 1500000, 0, &wf, nullptr); if (SUCCEEDED(hr)) hr = ac->GetBufferSize(&bf); if (SUCCEEDED(hr)) hr = ac->GetService(IID_PPV_ARGS(&rc)); if (SUCCEEDED(hr)) hr = ac->GetService(IID_PPV_ARGS(&ck)); if (SUCCEEDED(hr)) ck->GetFrequency(&fr);
             if (FAILED(hr)) { logf("소리 장치 없음 %s", hrStr(hr).c_str()); if (!clkOn) { clkBase = qpc(); clkOn = true; } for (int i = 0; i < 20 && aRun && !quit; i++) Sleep(50); continue; }
-            bool started = false; int64_t s = 0, s0 = 0; UINT64 p0 = 0; int ep = -1; bool lost = false;
+            bool started = false; int64_t s = 0, s0 = 0; UINT64 p0 = 0; double t0 = 0; int ep = -1; bool lost = false;
             while (!quit && aRun && !lost)
             {
                 if (devDirty) { lost = true; break; } if (ep != epoch) { ep = epoch; if (started) { ac->Stop(); ac->Reset(); } started = false; s = s0 = clkTick / TPSMP; aFlush = false; p0 = 0; }
                 TLP t; { std::lock_guard<std::mutex> l(mu); t = tl; } UINT32 pad = 0; if (FAILED(ac->GetCurrentPadding(&pad))) { lost = true; break; } UINT32 room = bf - pad; bool wrote = false;
                 while (room >= 480 && aRun && ep == epoch) { UINT32 n = std::min<UINT32>(room, 960); mix.render(*t, s, n, buf.data()); float v = outVol; if (v != 1) for (UINT32 i = 0; i < n * 2; i++) buf[i] *= v; BYTE* d; if (FAILED(rc->GetBuffer(n, &d))) { lost = true; break; } memcpy(d, buf.data(), (size_t)n * 8); rc->ReleaseBuffer(n, 0); s += n; room -= n; wrote = true; }
-                if (!started && ep == epoch) { if (FAILED(ac->Start())) lost = true; started = true; }
-                UINT64 p = 0, q = 0; if (ep == epoch && SUCCEEDED(ck->GetPosition(&p, &q)) && p > 0) { double played = (double)(p - p0) / fr; clkTick = s0 * TPSMP; clkBase = q / 1e7 - played; clkOn = true; } (void)wrote; Sleep(10);
+                if (!started && ep == epoch) { t0 = qpc(); if (FAILED(ac->Start())) lost = true; started = true; }
+                UINT64 p = 0, q = 0; if (ep == epoch && SUCCEEDED(ck->GetPosition(&p, &q)) && p > 0) 
+                {
+                    // 곧바로 멈췄다 다시 틀면 장치가 잠깐 앞 재생의 위치를 그대로 알려 준다: 튼 지 지난 시간보다 더 들려줬을 수는 없으므로 믿지 않고 기다린다
+                    double now = qpc(), el = now - t0, at = q / 1e7, played = (double)(p - p0) / fr; if (at > now + 0.01 || at < now - 0.5) at = now; if (played > el + 0.05) { if (el > 0.15) p0 = p - std::min<UINT64>(p, (UINT64)(el * fr)); } else { clkTick = s0 * TPSMP; clkBase = at - played; clkOn = true; }
+                } (void)wrote; Sleep(10);
             }
             ac->Stop(); if (lost) logf("소리 장치 바뀜 → 다시 연결"); if (lost && aRun) { clkTick = clock(); clkBase = qpc(); epoch++; }
         }

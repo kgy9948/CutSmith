@@ -2272,3 +2272,33 @@ AI 가 압축 얼룩을 지우고 윤곽을 다시 그립니다. 작게 줄여 �
 잠깐 쓸 파일을 만들 곳이 없습니다.	There is no place for a temporary file.
 그래픽카드 방법은 아직 Windows 에만 있습니다. --up ai · --rate ai 를 쓰세요.	The graphics card method is Windows only for now. Use --up ai or --rate ai.
 이 컴퓨터에서는 AI 로 약 {0} (영상 길이의 {1}배)이 걸려 지금까지의 방식을 골라 두었습니다. AI 를 원하면 위에서 고르세요.	AI would take about {0} on this computer ({1} times the length of the video), so the previous way is chosen. Pick AI above if you want it anyway.
+자석: 가장자리에 달라붙기 켜기 · 끄기 (N)	Magnet: snap to edges on or off (N)
+자석: 가장자리에 달라붙기 (Alt 를 누르면 잠깐 끔)	Magnet: snap to edges (hold Alt to pause it)
+지금 선도 이음매 · 표시에 살짝 걸리기	The playhead also catches lightly on cuts and markers
+자석(달라붙기) 켜기 · 끄기	Magnet (snapping) on or off
+자석을 켰습니다. 가장자리에 달라붙습니다.	Magnet on. Clips snap to edges.
+자석을 껐습니다.	Magnet off.
+가장자리에 달라붙었습니다. Alt 를 누르는 동안은 떨어지고, 자석 단추로 끌 수 있습니다.	Snapped to an edge. Hold Alt to drag freely, or turn it off with the magnet button.
+{0} · 시작	{0} · start
+{0} · 끝	{0} · end
+이음매	Cut
+표시한 구간	Marked range
+타임라인 위의 휠	Wheel over the timeline
+트랙 이름 위에서는 늘 위아래로 움직입니다	Over the track names it always moves up and down
+한꺼번에 고르기	Choose a set
+직접 고름	Custom
+{0} 처럼	Like {0}
+휠	Wheel
+Ctrl + 휠	Ctrl + wheel
+Shift + 휠	Shift + wheel
+Alt + 휠	Alt + wheel
+Ctrl + Shift + 휠	Ctrl + Shift + wheel
+시간 옮기기	Move in time
+시간 크게 옮기기	Move in time, bigger steps
+크게 · 작게 보기	Zoom
+트랙 위아래로	Tracks up and down
+한 장씩	Single frames
+트랙 높이	Track height
+아무것도 안 함	Nothing
+타임라인 위에서	Over the timeline
+Ctrl + 휠: {0} · Shift + 휠: {1} · Alt + 휠: {2}. 설정 › 화면에서 바꿀 수 있습니다.	Ctrl + wheel: {0} · Shift + wheel: {1} · Alt + wheel: {2}. Change them in Settings › Screen.

@@ -45,7 +45,7 @@ namespace EditNow
         }
         /// <summary>k = 화면 1점에 프로젝트 1점이면 1. 0 이면 화면에 맞춤. at 은 그 자리를 붙든 채</summary>
         public void ViewZoom(double k, Point? at = null) { double f = FitK, max = Math.Max(f, Math.Min(8, 4096.0 / Math.Max(E.P.W, E.P.H))); if (k > 0) { k = Math.Max(Math.Min(f, .1), Math.Min(max, k)); if (Math.Abs(k / f - 1) < .04) k = 0; } if (at is Point p && _s.Width > 0) { double u = (p.X - _s.Left) / (double)_s.Width, v = (p.Y - _s.Top) / (double)_s.Height, k2 = k <= 0 ? f : k; _pan = new PointF((float)(u + (_v.Width / 2.0 - p.X) / (E.P.W * k2)), (float)(v + (_v.Height / 2.0 - p.Y) / (E.P.H * k2))); } _zoom = k; PlaceView(); }
-        void Wheel(Point p, MouseEventArgs a) { if (E.P.Dur == 0) return; if ((ModifierKeys & Keys.Control) != 0) { SizeWheel(a.Delta); return; } ViewZoom(Kv * Math.Pow(1.18, a.Delta / 120.0), p); }
+        void Wheel(Point p, MouseEventArgs a) { if (E.P.Dur == 0) return; if ((ModifierKeys & Keys.Alt) != 0) { SizeWheel(a.Delta); return; } ViewZoom(Kv * Math.Pow(1.18, a.Delta / 120.0), p); }
 
         // ── 고른 클립의 네모 ──
         /// <summary>판 위의 네모: 가운데 · 크기 · 각도(도)</summary>

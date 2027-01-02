@@ -13,20 +13,23 @@ namespace EditNow
     {
         readonly Ed E; readonly Panel _host; Control _page; readonly List<Action> _live = new List<Action>(); string _key; public Action Export; bool _busy;
         public Inspector(Ed e) { E = e; Dock = DockStyle.Right; Width = T.Dpi(296); BackColor = T.Cur.Window; _host = new Panel { Dock = DockStyle.Fill, BackColor = T.Cur.Window }; Controls.Add(_host); MakeSides(); E.Changed += Up; E.SelChanged += Up; Cache.Updated += Bg; E.NowChanged += Lv; Build(); }
-        protected override void Dispose(bool d) { E.Changed -= Up; E.SelChanged -= Up; Cache.Updated -= Bg; E.NowChanged -= Lv; base.Dispose(d); }
+        protected override void Dispose(bool d) { E.Changed -= Up; E.SelChanged -= Up; Cache.Updated -= Bg; E.NowChanged -= Lv; _later?.Dispose(); _next?.Dispose(); base.Dispose(d); }
         void Bg() { if (IsHandleCreated && !IsDisposed) try { BeginInvoke(new Action(Lv)); } catch { } }
-        void Lv() { if (IsDisposed || _busy || E.Playing) return; _busy = true; foreach (var a in _live) a(); _busy = false; }
+        void Lv() { if (IsDisposed || _busy || E.Playing || _later != null && _later.Enabled) return; _busy = true; foreach (var a in _live) a(); _busy = false; }
         /// <summary>다른 것을 골랐거나 구성이 바뀌었을 때만 새로 만든다</summary>
         string Key() { var c = E.One; return E.Edition + "|" + _tab + "|" + (E.P.Dur > 0) + "|" + (c == null ? "n" + E.Sel.Count : c.Id + c.Type + ExtraKey(c)); }
-        void Up() { if (IsDisposed) return; if (Key() != _key && !_drag) Build(); else Lv(); }
+        void Up() { if (IsDisposed) return; if (Key() == _key || _drag) { if (_next == null) { _later?.Stop(); Lv(); } return; } if (!IsHandleCreated || !Visible || _made != E.Edition) { Build(); return; }   // 판을 바꿀 때는 창 전체가 한 번에 바뀌어야 하므로 미루지 않는다
+             if (_later == null) { _later = new Timer { Interval = 12 }; _later.Tick += (s, a) => Now(); } _later.Stop(); _later.Start(); }
+        /// <summary>타임라인과 화면이 먼저 바뀌고 나서 정보판을 새로 만든다 (판 하나에 칸이 쉰 개쯤이라 나누기 · 되돌리기가 굼떠 보였다). 잇달아 바뀌면 한 번만</summary>
+        Timer _later; Panel _next; Edition _made; void Now() { _later.Stop(); if (IsDisposed) return; if (Key() != _key) { Make(); _later.Start(); } else if (_next != null) Put(); else Lv(); }   // 만들기와 끼우기를 두 번에 나눠, 한 번에 오래 멈추지 않는다
         readonly bool _drag = false;
-        public void Build()
+        public void Build() { _later?.Stop(); Make(); Put(); }
+        void Make()
         {
-            PickTab(); _key = Key(); _builtW = Width; Heads(); _live.Clear(); var old = _page; Action<Action> fz = a => { _host.SuspendLayout(); a(); _host.ResumeLayout(true); }; fz(() =>
-            {
-                var sc = new Panel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = T.Cur.Window }; var f = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, BackColor = T.Cur.Window, Location = new Point(T.Dpi(8), T.Dpi(6)) }; sc.HandleCreated += (s, a) => Native.DarkScroll(sc); sc.Controls.Add(f); Fill(f); int w = PageW; foreach (Control c in f.Controls) { if (c is TCard card) { card.Body.ColumnStyles[0].SizeType = SizeType.Percent; card.Body.ColumnStyles[0].Width = 100; card.Body.ColumnStyles[1].SizeType = SizeType.Absolute; card.Body.ColumnStyles[1].Width = 0; card.SetWidth(w); } c.Margin = new Padding(0, 0, 0, T.Dpi(8)); } _page = sc; _host.Controls.Add(sc); sc.BringToFront(); if (old != null) { _host.Controls.Remove(old); old.Dispose(); }
-            }); Lv();
+            PickTab(); _key = Key(); _made = E.Edition; _builtW = Width; Heads(); _live.Clear(); _next?.Dispose();
+            var sc = new Panel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = T.Cur.Window }; var f = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, BackColor = T.Cur.Window, Location = new Point(T.Dpi(8), T.Dpi(6)) }; sc.HandleCreated += (s, a) => Native.DarkScroll(sc); sc.Controls.Add(f); f.SuspendLayout(); Fill(f); int w = PageW; foreach (Control c in f.Controls) { if (c is TCard card) { card.SuspendLayout(); card.Body.SuspendLayout(); card.Body.ColumnStyles[0].SizeType = SizeType.Percent; card.Body.ColumnStyles[0].Width = 100; card.Body.ColumnStyles[1].SizeType = SizeType.Absolute; card.Body.ColumnStyles[1].Width = 0; card.SetWidth(w); card.Body.ResumeLayout(false); card.ResumeLayout(false); } c.Margin = new Padding(0, 0, 0, T.Dpi(8)); } f.ResumeLayout(false); _next = sc;
         }
+        void Put() { var sc = _next; _next = null; var old = _page; _host.SuspendLayout(); _page = sc; _host.Controls.Add(sc); sc.BringToFront(); if (old != null) { _host.Controls.Remove(old); old.Dispose(); } _host.ResumeLayout(true); Lv(); }
         Label Val(TCard c, string name, Func<string> get) { var l = new Label { AutoSize = true, MaximumSize = new Size(InW, 0), ForeColor = T.Cur.Text, BackColor = Color.Transparent, Margin = new Padding(0, T.Dpi(2), 0, T.Dpi(2)) }; KitForm.Full(c, l); string last = null; _live.Add(() => { string s = (name == null ? "" : I18n.T(name) + "  ") + get(); if (s != last) { last = s; l.Text = s; } }); return l; }
         void Fill(FlowLayoutPanel f)
         {

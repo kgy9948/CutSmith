@@ -20,7 +20,7 @@ namespace EditNow
         protected GlyphBar() { SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true); Font = T.Cur.Font; BackColor = T.Cur.Window; }
         protected override void Dispose(bool d) { if (d) _tip.Dispose(); base.Dispose(d); }
         Btn Hit(Point p) => Btns.FirstOrDefault(b => b.R.Contains(p) && (b.Enabled == null || b.Enabled()));
-        protected override void OnMouseMove(MouseEventArgs e) { var h = Btns.FirstOrDefault(b => b.R.Contains(e.Location)); if (h != _hot) { _hot = h; Cursor = h != null ? Cursors.Hand : Cursors.Default; _tip.SetToolTip(this, h == null ? null : Keymap.Fill(I18n.T(h.Tip))); Invalidate(); } base.OnMouseMove(e); }
+        protected override void OnMouseMove(MouseEventArgs e) { var h = Btns.FirstOrDefault(b => b.R.Contains(e.Location)); if (h != _hot) { _hot = h; Cursor = h != null ? Cursors.Hand : Cursors.Default; _tip.SetToolTip(this, h == null ? null : Keymap.Fill(h.Key == "in" || h.Key == "out" ? TimelineView.ZoomTip(I18n.T(h.Tip)) : I18n.T(h.Tip))); Invalidate(); } base.OnMouseMove(e); }
         protected override void OnMouseLeave(EventArgs e) { _hot = _down = null; Invalidate(); base.OnMouseLeave(e); }
         protected override void OnMouseDown(MouseEventArgs e) { if (e.Button == MouseButtons.Left) { _down = Hit(e.Location); Invalidate(); } base.OnMouseDown(e); }
         protected override void OnMouseUp(MouseEventArgs e) { var h = Hit(e.Location); if (h != null && h == _down && e.Button == MouseButtons.Left) h.Act?.Invoke(); _down = null; Invalidate(); base.OnMouseUp(e); }
@@ -51,17 +51,26 @@ namespace EditNow
             A(_left, "cuthead", null, "지금 선 앞쪽을 지우기 (Q)", () => E.CutHead(), any).Draw = (g, r, c) => DrawTrim(g, r, c, true); A(_left, "back", "\uE76B", "한 프레임 앞으로 되돌리기 (←)", () => E.Step(-1), any); A(_left, "prev", "\uE892", "이전 이음매 (↑)", E.PrevCut, any);
             A(_right, "cuttail", null, "지금 선 뒤쪽을 지우기 (W)", () => E.CutTail(), any).Draw = (g, r, c) => DrawTrim(g, r, c, false); A(_right, "fwd", "\uE76C", "다음 프레임 (→)", () => E.Step(1), any); A(_right, "next", "\uE893", "다음 이음매 (↓)", E.NextCut, any);
             A(_tools, "undo", "\uE7A7", "되돌리기 (Ctrl+Z) · 오른쪽 단추: 작업 기록", E.Undo, () => E.H.CanUndo); A(_tools, "redo", "\uE7A6", "다시 하기 (Ctrl+Y)", E.Redo, () => E.H.CanRedo); A(_tools, "del", "\uE74D", "고른 클립 지우기 (Delete)", () => E.Delete(), () => E.Sel.Count > 0); A(_tools, "quiet", "\uE74F", "조용한 구간 찾아 지우기", silence, any);
-            A(_end, "fit", "\uE9A6", "전체 보기 (Shift+Z)", () => Fit?.Invoke(), any); A(_end, "in", "\uE8A3", "크게 보기 (Ctrl+휠)", () => ZoomBy?.Invoke(1.5)); A(_end, "out", "\uE71F", "작게 보기 (Ctrl+휠)", () => ZoomBy?.Invoke(1 / 1.5)); A(_end, "mute", "\uE767", "미리 듣기 소리 켜기 · 끄기", () => { if (Prefs.Volume > 0) { Kit.Set("volume.last", Prefs.Volume); Prefs.Volume = 0; } else Prefs.Volume = Math.Max(.1, Kit.GetNum("volume.last", 1)); E.ApplyPlayer(); Invalidate(); });
+            A(_end, "snap", null, "자석: 가장자리에 달라붙기 켜기 · 끄기 (N)", () => (FindForm() as MainForm)?.SnapKey(), null, () => Prefs.Snap).Draw = DrawMagnet; A(_end, "fit", "\uE9A6", "전체 보기 (Shift+Z)", () => Fit?.Invoke(), any); A(_end, "in", "\uE8A3", "크게 보기 (Ctrl+휠)", () => ZoomBy?.Invoke(1.5)); A(_end, "out", "\uE71F", "작게 보기 (Ctrl+휠)", () => ZoomBy?.Invoke(1 / 1.5)); A(_end, "mute", "\uE767", "미리 듣기 소리 켜기 · 끄기", () => { if (Prefs.Volume > 0) { Kit.Set("volume.last", Prefs.Volume); Prefs.Volume = 0; } else Prefs.Volume = Math.Max(.1, Kit.GetNum("volume.last", 1)); E.ApplyPlayer(); Invalidate(); });
             MakeShot(any); E.NowChanged += Redo; E.Changed += Redo; E.SelChanged += Redo;
+        }
+        /// <summary>말굽자석. 꺼져 있으면 빗금</summary>
+        static void DrawMagnet(Graphics g, Rectangle r, Color c)
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias; float u = T.Dpi(16) / 16f, cx = r.X + r.Width / 2f, cy = r.Y + r.Height / 2f, a = 5.2f * u, y0 = cy - 6.5f * u, y1 = cy + 1.2f * u; using (var p = new Pen(c, 3.1f * u)) using (var gp = new GraphicsPath()) { gp.AddLine(cx - a, y0, cx - a, y1); gp.AddArc(cx - a, y1 - a, a * 2, a * 2, 180, -180); gp.AddLine(cx + a, y1, cx + a, y0); g.DrawPath(p, gp); } using (var p = new Pen(T.Cur.Window, 1.3f * u)) { g.DrawLine(p, cx - a - 2 * u, y0 + 3.4f * u, cx - a + 2 * u, y0 + 3.4f * u); g.DrawLine(p, cx + a - 2 * u, y0 + 3.4f * u, cx + a + 2 * u, y0 + 3.4f * u); }
+            if (!Prefs.Snap) { using (var p = new Pen(T.Cur.Window, 3.6f * u)) g.DrawLine(p, cx - 8 * u, cy + 7.5f * u, cx + 8 * u, cy - 7.5f * u); using (var p = new Pen(c, 1.5f * u) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawLine(p, cx - 8 * u, cy + 7.5f * u, cx + 8 * u, cy - 7.5f * u); }
         }
         void Redo() { if (!IsDisposed) Invalidate(); }
         protected override void Dispose(bool d) { E.NowChanged -= Redo; E.Changed -= Redo; E.SelChanged -= Redo; base.Dispose(d); }
+        /// <summary>자석 단추의 자리 (시험)</summary>
+        public Rectangle SnapR { get { Place(); return _end[0].R; } }
         void Place()
         {
             int cx = CenterX?.Invoke() ?? Width / 2, h = Height, big = T.Dpi(42), w = T.Dpi(34), gap = T.Dpi(2); _play.R = new Rectangle(cx - big / 2, (h - big) / 2, big, big); int x = _play.R.Left - T.Dpi(10); foreach (var b in _left) { x -= w; b.R = new Rectangle(x, (h - w) / 2, w, w); x -= gap; } x = _play.R.Right + T.Dpi(10); foreach (var b in _right) { b.R = new Rectangle(x, (h - w) / 2, w, w); x += w + gap; }
             int lim = _left.Last().R.Left - T.Dpi(8), tw = _tools.Count * (w + gap); x = lim - tw - T.Dpi(14); foreach (var b in _tools) { b.R = new Rectangle(x, (h - w) / 2, w, w); x += w + gap; }
-            int vw = T.Dpi(Width >= T.Dpi(1080) ? 76 : Width >= T.Dpi(720) ? 40 : 0); _vol = new Rectangle(Width - T.Dpi(vw > 0 ? 14 : 4) - vw, h / 2 - T.Dpi(9), vw, T.Dpi(18)); x = _vol.Left - T.Dpi(4); int ew = Width >= T.Dpi(1080) ? w : T.Dpi(29); foreach (var b in Enumerable.Reverse(_end)) { x -= ew; b.R = new Rectangle(x, (h - w) / 2, ew, w); x -= Width >= T.Dpi(1080) ? gap : 0; }
-            int lt = _right.Last().R.Right; if (x < lt + T.Dpi(12) + w) { foreach (var b in _end.Take(3)) b.R = Rectangle.Empty; x = _end.Last().R.Left; } PlaceShot(lt, x, h);
+            int vw = T.Dpi(Width >= T.Dpi(1280) ? 76 : Width >= T.Dpi(1080) ? 40 : Width >= T.Dpi(720) ? 36 : 0);   // 자석 단추가 들어온 만큼 소리 막대와 단추 폭에서 덜어, 장면 캡처의 글이 그대로 보이게
+            _vol = new Rectangle(Width - T.Dpi(vw > 0 ? 14 : 4) - vw, h / 2 - T.Dpi(9), vw, T.Dpi(18)); x = _vol.Left - T.Dpi(4); int ew = Width >= T.Dpi(1080) ? w : T.Dpi(24); foreach (var b in Enumerable.Reverse(_end)) { x -= ew; b.R = new Rectangle(x, (h - w) / 2, ew, w); x -= Width >= T.Dpi(1080) ? gap : 0; }
+            int lt = _right.Last().R.Right; if (x < lt + T.Dpi(12) + w) { foreach (var b in _end.Skip(1).Take(3)) b.R = Rectangle.Empty; x = _end.Last().R.Left; } PlaceShot(lt, x, h);
         }
         protected override void OnMouseDown(MouseEventArgs e) { if (_vol.Contains(e.Location)) { _volDrag = true; SetVol(e.X); } base.OnMouseDown(e); }
         protected override void OnMouseMove(MouseEventArgs e) { if (_volDrag) SetVol(e.X); base.OnMouseMove(e); }

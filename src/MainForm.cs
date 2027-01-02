@@ -71,6 +71,10 @@ namespace EditNow
         Edition _ed0; void OnEd() { if (IsHandleCreated && !_asking && !_rebuild && (E.Fresh.Count > 0 || E.First != null)) BeginInvoke(new Action(MatchFresh)); if (E.Edition != _ed0 && IsHandleCreated && !_rebuild) { _ed0 = E.Edition; BeginInvoke(new Action(ApplyEdition)); }   // 더 높은 판의 프로젝트를 열었다 → 화면을 그 판으로
             string s = (E.FilePath != null ? Path.GetFileNameWithoutExtension(E.FilePath) : I18n.T(E.Guest == 1 ? "샘플" : E.Guest == 2 ? "따라 하기" : "새 프로젝트")) + (E.Dirty && E.Guest != 2 ? " •" : ""); if (E.FilePath != null) Names.Keep("CutSmith  ·  " + s); if (s != Subtitle) { Subtitle = s; Invalidate(new Rectangle(0, 0, ClientSize.Width, TitleH)); } _top?.Invalidate(); }
         void OnSel() { }
+#if !LINUX
+        /// <summary>Alt 를 눌렀다 떼면 창 메뉴로 포커스가 가 버리는 것을 막는다 (Alt + 휠 · Alt 로 끌기). Alt+Space 는 그대로</summary>
+        protected override void WndProc(ref Message m) { if (m.Msg == 0x112 && ((long)m.WParam & 0xFFF0) == 0xF100 && m.LParam == IntPtr.Zero) return; base.WndProc(ref m); }
+#endif
         void Note(string s) { if (InvokeRequired) { BeginInvoke(new Action(() => Note(s))); return; } _note.MaximumSize = new Size(Math.Max(T.Dpi(200), _note.Parent.Width - T.Dpi(24)), 0); _note.Text = s; _note.Visible = true; _note.Location = new Point((_note.Parent.Width - _note.Width) / 2, _note.Parent.Height - _note.Height - (_popF == null ? _pv.BarC.Height : 0) - T.Dpi(12)); _noteAt = DateTime.UtcNow.AddSeconds(Math.Max(2, s.Length / 14.0)); }
         // 재생이 계속 끊기면 한 번만 프록시를 권한다
         int _hv0; DateTime _hvAt; bool _hvSaid;

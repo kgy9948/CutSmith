@@ -1,5 +1,45 @@
 # Changelog
 
+## 1.18.0 (2027-01-02) — 자석과 휠 · Magnet and wheel
+**자석** (클립 자석 · 스냅)
+- 타임라인 위쪽 띠에 **자석 단추**가 생겼습니다. `N` 으로도 켜고 끕니다. 처음에는 켜져 있습니다
+- 클립을 끌 때 앞뒤 가장자리가 모두 달라붙습니다. 여러 개를 함께 끌 때, 끝을 다듬을 때, 미디어를 끌어다 놓을 때, 소리와 글자 클립에서도 됩니다
+- 붙는 곳: 모든 트랙의 클립 가장자리, 지금 선, 표시(박자 포함), 표시한 구간, 처음. 노란 선과 함께 **무엇에 붙었는지** 이름이 나옵니다
+- 한번 붙으면 조금 더 끌어야 떨어집니다. 끄는 중에도 `Alt` 를 누르면 그동안은 떨어집니다
+- **지금 선**을 마우스로 옮길 때도 이음매와 표시에 살짝 걸립니다. 설정 › 화면에서 따로 끌 수 있습니다
+- 본편에서 끝을 다듬은 뒤 바로 옆에 아주 좁은 빈자리가 남으면 닫습니다
+
+**휠** (타임라인 위에서)
+- 휠: 시간 · `Ctrl`: 크게 · 작게 (마우스 자리를 그대로 두고) · `Shift`: 시간을 크게 · `Alt`: 트랙 위아래 · `Ctrl+Shift`: 트랙 높이 · 트랙 이름 위: 위아래. 옆으로 굴리는 휠과 터치패드도 됩니다
+- 설정 › 화면에서 하나씩 바꾸거나, Premiere Pro · DaVinci Resolve · Vegas Pro · CapCut 과 비슷한 묶음을 고릅니다. 한 장씩 넘기기도 고를 수 있습니다
+- 빨리 굴리면 모아서 한 번에 그려 더 매끄럽습니다. `Alt` 를 뗄 때 창 메뉴로 넘어가던 것도 없앴습니다
+- 미리보기 위에서 `Ctrl`+휠은 보는 크기, `Alt`+휠은 고른 클립의 크기입니다 (1.17 까지는 `Ctrl`+휠이 클립 크기)
+- 값 막대: 눌러 고른 막대나 `Ctrl` 을 누른 동안만 휠이 듣고, `Shift` 는 10배, `Alt` 는 0.1배씩
+
+**빨라진 것**
+- 나누기 · 되돌리기 · 효과 넣기를 누르면 타임라인과 화면이 먼저 바뀌고, 오른쪽 정보판은 그다음에 따라옵니다. 누르고 타임라인이 바뀌기까지 잰 값은 나누기 73~172 → 2~15 ms, 되돌리기 80~102 → 3~23 ms 입니다
+- 재생을 멈췄다 곧바로 다시 틀 때 드물게 앞으로 건너뛰거나 바로 멈출 수 있던 것을 막았습니다
+
+---
+**Magnet** (snapping)
+- A **magnet button** in the bar above the timeline, also on `N`. On by default
+- While dragging, both edges of a clip snap. Also for several clips at once, trimming, media dropped from the list, sound and text clips
+- It snaps to clip edges on all tracks, the playhead, markers (beats too), the marked range and the start. A yellow line shows the place and **what it snapped to**
+- Once caught, a clip needs a little more movement to let go. Hold `Alt`, also in the middle of a drag, to move freely
+- The **playhead** catches lightly on cuts and markers too; separate switch in Settings › Screen
+- After trimming on the main track, a tiny gap left right beside the clip is closed
+
+**Wheel** (over the timeline)
+- Wheel: time · `Ctrl`: zoom at the mouse position · `Shift`: bigger steps in time · `Alt`: tracks up and down · `Ctrl+Shift`: track height · over the track names: up and down. Sideways wheels and touchpads work too
+- Change each one in Settings › Screen, or pick a set similar to Premiere Pro, DaVinci Resolve, Vegas Pro or CapCut. Single frames are possible as well
+- Fast turns are gathered into one redraw, so they look smoother. Releasing `Alt` no longer moves to the window menu
+- Over the preview `Ctrl` + wheel changes the view size and `Alt` + wheel the size of the selected clip (until 1.17 `Ctrl` + wheel changed the clip)
+- Value sliders follow the wheel only when selected or while `Ctrl` is held; `Shift` is 10x, `Alt` 0.1x
+
+**Faster**
+- After split, undo and adding an effect, the timeline and the picture change first and the panel on the right follows. Measured time until the window answers: split 73 to 172 ms before, 2 to 15 now; undo 80 to 102 before, 3 to 23 now
+- Starting again right after a pause could, rarely, jump ahead or stop at once; that is prevented now
+
 ## 1.17.1 (2027-01-02) — 선을 옮기면 화면이 바로 따라옵니다 · The picture follows the playhead at once
 **선 옮기기가 빨라졌습니다.** 화면 녹화처럼 키프레임이 드문 영상은 선을 옮길 때마다 앞쪽부터 다시 풀어야 해서 화면이 한참 늦게 따라왔습니다
 - 선을 움직이는 동안은 미리 만들어 둔 작은 그림을 바로 보여 주고, 멈추면 원본 화면으로 바뀝니다. 작은 그림도 정확히 그 장입니다

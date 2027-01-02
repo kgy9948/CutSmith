@@ -127,11 +127,16 @@ Windows 10 · 11, 리눅스 · Linux ([linux/README.md](linux/README.md)), Andro
 - **프레임 매치**: 크기나 프레임 속도가 다른 영상이 들어오면 프로젝트를 맞출지, 영상을 맞출지, 그대로 둘지 고릅니다. 맞지 않는 클립에는 ≠ 표시가 붙습니다
 - 처음이라면 2~3분짜리 **따라 하기**나 **샘플 타임라인**으로 시작해 보세요 (설정 › 정보 › 처음 안내 다시). 샘플은 이 PC 에서 직접 만들어 받는 것이 없습니다
 
+## 자석과 휠 (1.18)
+- **자석**: 타임라인 위쪽 띠의 자석 단추나 `N` 으로 켜고 끕니다. 클립 · 소리 · 글자를 끌거나 끝을 다듬을 때 모든 트랙의 가장자리, 지금 선, 표시, 표시한 구간, 처음에 달라붙고, 어디에 붙었는지 노란 선과 이름으로 보입니다. 끄는 중에도 `Alt` 를 누르면 떨어집니다
+- 지금 선도 이음매와 표시에 살짝 걸립니다 (설정 › 화면에서 따로 끕니다)
+- **휠**: 그냥 굴리면 시간, `Ctrl` 크게 · 작게, `Shift` 시간을 크게, `Alt` 트랙 위아래, `Ctrl+Shift` 트랙 높이. 설정 › 화면에서 하나씩 바꾸거나 Premiere Pro · DaVinci Resolve · Vegas Pro · CapCut 과 비슷한 묶음을 고릅니다
+
 ## 배치 (1.11)
 ![미리보기의 손잡이와 양옆 판](docs/img/handles-dark.png)
 
 - 경계를 끌어 크기를 바꾸고, 양옆을 접거나 서로 바꾸고, 미리보기를 다른 모니터에 띄웁니다. 창 위쪽의 배치 단추에 6가지 배치가 있습니다
-- 휠은 보는 크기만, `Ctrl`+휠은 고른 클립의 크기를 바꿉니다. `Ctrl+Alt+0` 은 처음 배치로
+- 미리보기 위에서 휠과 `Ctrl`+휠은 보는 크기만, `Alt`+휠은 고른 클립의 크기를 바꿉니다. `Ctrl+Alt+0` 은 처음 배치로
 
 ## 단축키 (1.10)
 ![CutSmith 단축키](docs/img/keys.png)
@@ -209,6 +214,8 @@ CutSmith 는 **GPL-3.0-or-later** 입니다. x264 · x265 가 들어간 FFmpeg �
 CutSmith keeps the cut point — the **Now line** — fixed in the middle of the screen while the film moves under it. Line it up and press `S` to split, `Q` to trim before, `W` to trim after. **Smart cut** exports at original quality, re-encoding only a few frames at each cut; **keyframe cut** re-encodes nothing. You can also re-encode to H.264, HEVC, AV1 or ProRes.
 
 One install and one project format cover three editions: **Cuts**, **Edits** (tracks, smooth zoom and pan, crop, captions, mixer, transitions, speed, colour) and **Acts** (chroma key, effects, masks, keyframes, sound FX, LUTs, extensions). All three are out. **Convert** videos to the size and frame rate of the project, or to your own, with sharp scaling and optional motion interpolation (`CutSmith convert` on the command line). **Captions from speech** run on your PC only (whisper.cpp; the model is downloaded once), and there are multicam, nested and multiple timelines, and three-point editing. **Capture a scene** (`F`) puts the picture at the Now line on the timeline at once; **cut by text** (`F5`) cuts the video as you delete words; **branches** (`F4`) let you try another cut and take over the parts you like. Move, resize and rotate clips right in the preview, and arrange the window as you like. **Shortcuts** can follow Final Cut Pro, Premiere Pro, DaVinci Resolve, Shotcut or VEGAS Pro, or a file you exported there. Acts adds chroma key, 84 video effects, 43 audio effects, 20 blend modes, masks, adjustment layers and keyframes.
+
+**Magnet and wheel** (1.18): the magnet button (or `N`) snaps clips, trims and dropped media to edges on all tracks, the playhead, markers and the start, and shows what it snapped to; hold `Alt` to drag freely. Over the timeline the wheel moves in time, `Ctrl` zooms, `Shift` takes bigger steps, `Alt` moves the tracks up and down. Each can be changed in Settings › Screen.
 
 **Improve picture and frame rate** (1.17): **Better (AI)** enlarges 2x or 4x while removing compression marks and makes in-between frames; **Fast (graphics card)** is done soon but leaves the marks. The time for both is measured first. Uses Vulkan, so AMD, NVIDIA and Intel work the same way (tested on AMD only), and everything stays on your PC. **Variable frame rate**: leave out repeated frames, follow the movement, set rates per section or clip, or keep the original timing.
 

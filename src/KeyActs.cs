@@ -31,13 +31,14 @@ namespace EditNow
     }
     public sealed partial class MainForm
     {
+        public void SnapKey() { Prefs.Snap = !Prefs.Snap; _bar.Invalidate(); Note(I18n.T(Prefs.Snap ? "자석을 켰습니다. 가장자리에 달라붙습니다." : "자석을 껐습니다.")); }
         /// <summary>1.10 에서 더한 기능. 모르는 이름이면 false</summary>
         bool KeyAct(string id)
         {
             switch (id)
             {
                 case "slowrev": E.Play(-.5); break; case "slow": E.Play(.5); break; case "fastrev": E.Play(-4); break; case "fast": E.Play(4); break; case "playrange": E.PlayRange(); break; case "loop": E.ToggleLoop(); break; case "back5": E.Step(-5); break; case "fwd5": E.Step(5); break; case "back10f": E.Step(-10); break; case "fwd10f": E.Step(10); break;
-                case "headgap": E.TrimGap(true); break; case "tailgap": E.TrimGap(false); break; case "rolltonow": E.RollToNow(); break; case "nudgel": E.Nudge(-1); break; case "nudger": E.Nudge(1); break; case "nudgel5": E.Nudge(-5); break; case "nudger5": E.Nudge(5); break; case "nudgel10": E.Nudge(-10); break; case "nudger10": E.Nudge(10); break; case "snap": Prefs.Snap = !Prefs.Snap; Note(I18n.T(Prefs.Snap ? "가장자리에 달라붙습니다." : "달라붙기를 껐습니다.")); break;
+                case "headgap": E.TrimGap(true); break; case "tailgap": E.TrimGap(false); break; case "rolltonow": E.RollToNow(); break; case "nudgel": E.Nudge(-1); break; case "nudger": E.Nudge(1); break; case "nudgel5": E.Nudge(-5); break; case "nudger5": E.Nudge(5); break; case "nudgel10": E.Nudge(-10); break; case "nudger10": E.Nudge(10); break; case "snap": SnapKey(); break;
                 case "range": E.MarkRange(); break; case "markclip": E.MarkClip(); break; case "goin": E.GoMark(true); break; case "goout": E.GoMark(false); break; case "clearin": E.ClearMark(true); break; case "clearout": E.ClearMark(false); break; case "rangedel": E.RangeDelete(true); break; case "rangelift": E.RangeDelete(false); break; case "nextmark": E.NextMarker(1); break; case "prevmark": E.NextMarker(-1); break;
                 case "srcins": PutPicked(0); break; case "srcover": PutPicked(1); break; case "srcend": PutPicked(2); break; case "srcup": PutPicked(3); break; case "selnone": E.Select(); break; case "selnow": E.SelectNow(); break; case "selprev": E.SelectNext(-1); break; case "selnext": E.SelectNext(1); break; case "unnest": NeedClip(c => { if (c.Type == "seq") E.Unnest(c); }); break; case "detach": NeedClip(c => E.DetachAudio(c)); break; case "volup": E.Louder(1); break; case "voldn": E.Louder(-1); break; case "newseq": E.AddSeq(); break;
                 case "keys": SettingsDlg("keys"); break; case "sheet": KeySheetForm.Toggle(this); break; case "handles": _pv.ToggleHandles(); break; case "sideL": ToggleSide(true); break; case "sideR": ToggleSide(false); break; case "lay0": ResetLay(); break; case "popout": PopOut(_popF == null); break; case "ken": _pv.Ken(); break; case "quick": QuickExport(); break; case "history": HistMenu().Show(_bar, new System.Drawing.Point(_bar.Width / 4, _bar.Height)); break; case "gaps": CloseGaps(); break; case "cover": DoCover(false); break; case "viewfit": _pv.ViewZoom(_pv.ViewFit ? 1 : 0); break; default: return Act14(id);

@@ -129,7 +129,7 @@ namespace EditNow
         /// <summary>담은 장면을 놓는 길이(초) · 놓는 자리 · 보이는 그대로인지. 마지막에 쓴 대로</summary>
         public static double StillSec { get => Math.Max(.04, Math.Min(600, Kit.GetNum("still.sec", 2))); set => Kit.Set("still.sec", Math.Round(value, 3)); } public static int StillAt { get => Math.Max(0, Math.Min(3, (int)Kit.GetNum("still.at", 0))); set => Kit.Set("still.at", value); } public static bool StillLook { get => Kit.GetBool("still.look", true); set => Kit.Set("still.look", value); }
         public static bool FixedNow { get => Kit.GetBool("now.fixed", true); set => Kit.Set("now.fixed", value); }
-        public static bool Snap { get => Kit.GetBool("snap", true); set => Kit.Set("snap", value); }
+        public static bool Snap { get => Kit.GetBool("snap", true); set => Kit.Set("snap", value); } public static bool SnapLine { get => Kit.GetBool("snap.line", true); set => Kit.Set("snap.line", value); }
         public static int AutoSaveSec { get => (int)Kit.GetNum("autosave", 20); set => Kit.Set("autosave", value); }
         public static Edition Edition { get => (Edition)Math.Max(0, Math.Min((int)EditionInfo.Max, (int)Kit.GetNum("edition", 0))); set => Kit.Set("edition", (int)value); }
         public static string OutDev { get => Kit.Get("out.dev", ""); set => Kit.Set("out.dev", value); }
